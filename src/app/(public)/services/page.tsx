@@ -1,29 +1,142 @@
 import Image from "next/image";
 import Link from "next/link";
+import { ArrowRight, Check, Clock3 } from "lucide-react";
 import { getPublicSiteSnapshot } from "@/server/cms/service";
 import { publicPageMetadata } from "@/lib/public-page";
+import { bnNumber, bnTaka } from "@/lib/format";
 import { SectionHead } from "@/components/public/PublicPage";
 import { ContentSections } from "@/components/public/ContentSections";
-import { ServiceCards } from "@/components/public/home/HomeServices";
-import { Button } from "@/components/ui/button";
-import { taka } from "@/lib/format";
+import { ServiceCards } from "@/components/public/ServiceCard";
+import { SectionHeading } from "@/components/public/SectionHeading";
+import { Reveal } from "@/components/public/motion/Reveal";
 
-export async function generateMetadata() { return publicPageMetadata("services"); }
+export async function generateMetadata() {
+  return publicPageMetadata("services");
+}
 
+/**
+ * সার্ভিস ও মূল্য — the owner's editorial service cards when published,
+ * otherwise the live garment catalog (name, price, delivery days all
+ * from admin). Either way the price shown is the owner's own figure.
+ */
 export default async function ServicesPage() {
   const snapshot = await getPublicSiteSnapshot();
   const page = snapshot.pages.services;
-  const editorialServices = page?.sections.filter((section) => section.kind === "service") ?? [];
-  const details = page?.sections.filter((section) => section.kind !== "service" && section.data.sectionKey !== "offerings") ?? [];
-  const offeringsHeading = page?.sections.find((section) => section.data.sectionKey === "offerings");
+  const editorialServices =
+    page?.sections.filter((section) => section.kind === "service") ?? [];
+  const details =
+    page?.sections.filter(
+      (section) =>
+        section.kind !== "service" && section.data.sectionKey !== "offerings",
+    ) ?? [];
+  const offeringsHeading = page?.sections.find(
+    (section) => section.data.sectionKey === "offerings",
+  );
 
-  return <section className="mx-auto max-w-[1280px] px-4 py-12 sm:px-6">
-    <SectionHead eyebrow="সার্ভিস" title={page?.title || "সার্ভিস ও মূল্য"} sub={page?.intro || undefined} />
-    {editorialServices.length > 0 ? <>
-      {offeringsHeading && <div className="mb-6"><div className="smallcaps text-gold-dark">{offeringsHeading.label}</div><h2 className="mt-2 text-[30px] leading-tight sm:text-[36px]">{offeringsHeading.heading}</h2><p className="mt-2 max-w-3xl text-ink-3">{offeringsHeading.body}</p></div>}
-      <ServiceCards sections={editorialServices} garments={snapshot.garments} />
-    </> : <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">{snapshot.garments.map((garment) => <article key={garment.id} className="paper-card flex flex-col overflow-hidden">{garment.imageUrl && <Image src={garment.imageUrl} width={1000} height={700} sizes="(max-width: 768px) 100vw, 33vw" alt={garment.nameBn} className="h-56 w-full object-cover" />}<div className="flex flex-1 flex-col p-6"><h2 className="text-[25px]">{garment.nameBn}</h2>{garment.nameEn && <p className="smallcaps mt-1 text-gold-dark">{garment.nameEn}</p>}{garment.summary && <p className="mt-4 whitespace-pre-line text-[15.5px] leading-relaxed text-ink-3">{garment.summary}</p>}{garment.features.length > 0 && <ul className="mt-4 list-disc space-y-1 pl-5 text-sm text-ink-3">{garment.features.map((feature) => <li key={feature}>{feature}</li>)}</ul>}<div className="mt-6 flex-1" /><dl className="mt-4 space-y-2 border-t border-ink/10 pt-4"><div className="flex justify-between"><dt className="text-sm text-ink-3">মূল্য</dt><dd className="num text-xl font-semibold">{taka(garment.basePrice)}</dd></div><div className="flex justify-between text-sm"><dt className="text-ink-3">সাধারণ ডেলিভারি</dt><dd className="num">{garment.defaultDeliveryDays} দিন</dd></div></dl><Button asChild variant="gold" className="mt-5"><Link href={`/book?garment=${encodeURIComponent(garment.nameBn)}`}>অ্যাপয়েন্টমেন্ট নিন</Link></Button></div></article>)}</div>}
-    {!editorialServices.length && snapshot.garments.length === 0 && <p className="paper-card p-6 text-ink-3">এখনো কোনো সার্ভিস প্রকাশ করা হয়নি।</p>}
-    {details.length > 0 && <div className="mt-12"><ContentSections sections={details} /></div>}
-  </section>;
+  return (
+    <section className="mx-auto max-w-[1280px] px-4 py-12 sm:px-6 sm:py-16">
+      <SectionHead
+        eyebrow="সার্ভিস"
+        title={page?.title || "সার্ভিস ও মূল্য"}
+        sub={page?.intro || undefined}
+      />
+
+      {editorialServices.length > 0 ? (
+        <>
+          {offeringsHeading && (
+            <div className="mb-10 max-w-3xl">
+              <SectionHeading
+                eyebrow={offeringsHeading.label || undefined}
+                title={offeringsHeading.heading}
+                sub={offeringsHeading.body || undefined}
+              />
+            </div>
+          )}
+          <ServiceCards sections={editorialServices} garments={snapshot.garments} />
+        </>
+      ) : snapshot.garments.length > 0 ? (
+        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+          {snapshot.garments.map((garment, index) => (
+            <Reveal key={garment.id} variant="scale" index={index % 3} className="h-full">
+              <article className="lift group flex h-full flex-col overflow-hidden rounded-3xl border border-ink/10 bg-[#fffdf9]">
+                {garment.imageUrl && (
+                  <div className="img-zoom relative overflow-hidden">
+                    <Image
+                      src={garment.imageUrl}
+                      width={1000}
+                      height={700}
+                      sizes="(max-width: 768px) 100vw, 33vw"
+                      alt={garment.nameBn}
+                      className="h-52 w-full object-cover sm:h-56"
+                    />
+                    <div
+                      className="absolute inset-0 bg-gradient-to-t from-ink/45 via-transparent to-transparent"
+                      aria-hidden
+                    />
+                    {garment.category && (
+                      <span className="smallcaps absolute bottom-3 left-4 rounded-full bg-ink/55 px-3 py-1 text-gold-light backdrop-blur-sm">
+                        {garment.category}
+                      </span>
+                    )}
+                  </div>
+                )}
+                <div className="flex flex-1 flex-col p-5 sm:p-6">
+                  <h2 className="text-[23px] font-semibold leading-snug tracking-tight">
+                    {garment.nameBn}
+                  </h2>
+                  {garment.summary && (
+                    <p className="mt-2.5 whitespace-pre-line text-[15px] leading-relaxed text-ink-3">
+                      {garment.summary}
+                    </p>
+                  )}
+                  {garment.features.length > 0 && (
+                    <ul className="mt-4 space-y-1.5 text-sm text-ink-3">
+                      {garment.features.map((feature) => (
+                        <li key={feature} className="flex gap-2">
+                          <Check className="mt-0.5 size-4 shrink-0 text-gold-dark" />
+                          <span>{feature}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <div className="mt-auto flex items-end justify-between gap-3 border-t border-ink/10 pt-4">
+                    <div>
+                      <div className="text-[11px] uppercase tracking-wide text-stone">
+                        সেলাই মজুরি
+                      </div>
+                      <strong className="num text-[22px] font-semibold leading-tight">
+                        {bnTaka(garment.basePrice)}
+                      </strong>
+                      <div className="mt-1 flex items-center gap-1.5 text-[12.5px] text-ink-3">
+                        <Clock3 className="size-3.5 text-gold-dark" />
+                        সাধারণ ডেলিভারি{" "}
+                        <span className="num">{bnNumber(garment.defaultDeliveryDays)}</span> দিন
+                      </div>
+                    </div>
+                    <Link
+                      href={`/book?garment=${encodeURIComponent(garment.nameBn)}`}
+                      className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-sm font-medium text-paper transition hover:bg-ink-2"
+                    >
+                      অ্যাপয়েন্টমেন্ট
+                      <ArrowRight className="size-4 text-gold transition-transform group-hover:translate-x-0.5" />
+                    </Link>
+                  </div>
+                </div>
+              </article>
+            </Reveal>
+          ))}
+        </div>
+      ) : (
+        <p className="rounded-3xl border border-ink/10 bg-[#fffdf9] p-6 text-ink-3">
+          এখনো কোনো সার্ভিস প্রকাশ করা হয়নি।
+        </p>
+      )}
+
+      {details.length > 0 && (
+        <div className="mt-16">
+          <ContentSections sections={details} />
+        </div>
+      )}
+    </section>
+  );
 }

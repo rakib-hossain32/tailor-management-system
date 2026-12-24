@@ -1,13 +1,58 @@
-import { SearchCheck } from "lucide-react";
+import { Check, SearchCheck } from "lucide-react";
 import { TrackForm } from "@/components/TrackForm";
 import type { PublicSection } from "@/server/cms/types";
 import { asList, asText } from "./content";
+import { Reveal } from "../motion/Reveal";
+import { SectionHeading } from "../SectionHeading";
 
+/**
+ * Live order tracking — copy slides in from the left, the form card
+ * from the right. Text is owner-edited; the form itself is the real
+ * tracking lookup (status / delivery date / due only).
+ */
 export function HomeTracking({ section }: { section?: PublicSection }) {
   if (!section) return null;
-  const benefits = asList(section.data.benefits).filter((item): item is string => typeof item === "string");
-  return <section id="track" className="scroll-mt-24 border-y border-ink/10 bg-paper-2/60"><div className="mx-auto grid max-w-[1280px] items-center gap-8 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-[.9fr_1.1fr]">
-    <div><div className="smallcaps flex items-center gap-2 text-gold-dark"><SearchCheck className="size-4" />{section.label}</div><h2 className="mt-3 whitespace-pre-line text-[30px] leading-tight sm:text-[36px]">{section.heading}</h2><p className="mt-4 whitespace-pre-line text-ink-3">{section.body}</p>{benefits.length > 0 && <ul className="mt-5 space-y-2 text-sm text-ink-3">{benefits.map((benefit) => <li key={benefit} className="flex gap-2"><span className="text-gold-dark">✓</span><span>{asText(benefit)}</span></li>)}</ul>}</div>
-    <div className="paper-card p-5 sm:p-7"><TrackForm compact /></div>
-  </div></section>;
+  const benefits = asList(section.data.benefits).filter(
+    (item): item is string => typeof item === "string",
+  );
+  return (
+    <section id="track" className="scroll-mt-24 overflow-hidden bg-paper-2/50">
+      <div className="mx-auto grid max-w-[1280px] items-center gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[.92fr_1.08fr] lg:gap-16">
+        <Reveal variant="slide-left">
+          <SectionHeading
+            eyebrow={section.label || undefined}
+            title={section.heading}
+            sub={section.body || undefined}
+          />
+          {benefits.length > 0 && (
+            <ul className="mt-6 space-y-2.5 text-[15px] text-ink-3">
+              {benefits.map((benefit) => (
+                <li key={benefit} className="flex gap-2.5">
+                  <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-gold/20">
+                    <Check className="size-3.5 text-gold-dark" />
+                  </span>
+                  <span>{asText(benefit)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Reveal>
+        <Reveal variant="slide-right">
+          <div className="relative rounded-3xl border border-ink/10 bg-[#fffdf9] p-5 shadow-[0_24px_50px_-30px_rgba(15,26,44,0.45)] sm:p-8">
+            <div
+              className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-gold/80 to-transparent"
+              aria-hidden
+            />
+            <div className="mb-5 flex items-center gap-2.5 text-ink">
+              <span className="flex size-9 items-center justify-center rounded-full bg-ink text-gold">
+                <SearchCheck className="size-4.5" />
+              </span>
+              <span className="font-medium">আপনার অর্ডারের অবস্থা দেখুন</span>
+            </div>
+            <TrackForm compact />
+          </div>
+        </Reveal>
+      </div>
+    </section>
+  );
 }

@@ -3,12 +3,117 @@ import Image from "next/image";
 import { getPublicSiteSnapshot } from "@/server/cms/service";
 import { publicPageMetadata } from "@/lib/public-page";
 import { SectionHead } from "@/components/public/PublicPage";
+import { Reveal } from "@/components/public/motion/Reveal";
 
-export async function generateMetadata() { return publicPageMetadata("gallery"); }
-export default async function GalleryPage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
-  const [snapshot, search] = await Promise.all([getPublicSiteSnapshot(), searchParams]);
+export async function generateMetadata() {
+  return publicPageMetadata("gallery");
+}
+
+/**
+ * গ্যালারি — the owner's own published photos in a masonry flow with
+ * category filters; captions reveal over a quiet ink gradient.
+ */
+export default async function GalleryPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ category?: string }>;
+}) {
+  const [snapshot, search] = await Promise.all([
+    getPublicSiteSnapshot(),
+    searchParams,
+  ]);
   const page = snapshot.pages.gallery;
-  const categories = [...new Set(snapshot.gallery.map((item) => item.category).filter(Boolean))];
-  const items = search.category ? snapshot.gallery.filter((item) => item.category === search.category) : snapshot.gallery;
-  return <section className="mx-auto max-w-[1280px] px-4 py-12 sm:px-6"><SectionHead eyebrow="গ্যালারি" title={page?.title || "গ্যালারি"} sub={page?.intro || undefined} />{categories.length > 0 && <nav className="mb-8 flex flex-wrap gap-2" aria-label="গ্যালারি বিভাগ"><Link href="/gallery" className={`rounded-full border px-4 py-2 text-sm ${!search.category ? "bg-ink text-paper" : "border-ink/25"}`}>সব</Link>{categories.map((category) => <Link key={category} href={`/gallery?category=${encodeURIComponent(category)}`} className={`rounded-full border px-4 py-2 text-sm ${search.category === category ? "bg-ink text-paper" : "border-ink/25"}`}>{category}</Link>)}</nav>}<div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{items.map((item, index) => <figure key={item.id} className="paper-card overflow-hidden">{item.imageUrl && <Image src={item.imageUrl} alt={item.title} width={1200} height={800} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" loading={index === 0 ? "eager" : "lazy"} className="h-64 w-full object-cover" />}<figcaption className="p-5">{item.category && <div className="smallcaps mb-2 text-gold-dark">{item.category}</div>}<h2 className="text-[23px]">{item.title}</h2>{item.caption && <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed text-ink-3">{item.caption}</p>}</figcaption></figure>)}</div>{items.length === 0 && <p className="paper-card p-6 text-ink-3">এই বিভাগে এখনো কোনো ছবি প্রকাশ করা হয়নি।</p>}</section>;
+  const categories = [
+    ...new Set(snapshot.gallery.map((item) => item.category).filter(Boolean)),
+  ];
+  const items = search.category
+    ? snapshot.gallery.filter((item) => item.category === search.category)
+    : snapshot.gallery;
+
+  return (
+    <section className="mx-auto max-w-[1280px] px-4 py-12 sm:px-6 sm:py-16">
+      <SectionHead
+        eyebrow="গ্যালারি"
+        title={page?.title || "গ্যালারি"}
+        sub={page?.intro || undefined}
+      />
+      {categories.length > 0 && (
+        <nav className="mb-9 flex flex-wrap gap-2" aria-label="গ্যালারি বিভাগ">
+          <Link
+            href="/gallery"
+            className={`min-h-11 rounded-full border px-5 py-2.5 text-sm font-medium transition ${
+              !search.category
+                ? "border-ink bg-ink text-paper"
+                : "border-ink/20 bg-[#fffdf9] hover:border-gold/60"
+            }`}
+          >
+            সব ছবি
+          </Link>
+          {categories.map((category) => (
+            <Link
+              key={category}
+              href={`/gallery?category=${encodeURIComponent(category)}`}
+              className={`min-h-11 rounded-full border px-5 py-2.5 text-sm font-medium transition ${
+                search.category === category
+                  ? "border-ink bg-ink text-paper"
+                  : "border-ink/20 bg-[#fffdf9] hover:border-gold/60"
+              }`}
+            >
+              {category}
+            </Link>
+          ))}
+        </nav>
+      )}
+
+      {items.length > 0 ? (
+        <div className="columns-1 gap-5 sm:columns-2 lg:columns-3">
+          {items.map((item, index) => (
+            <Reveal
+              key={item.id}
+              variant="curtain"
+              index={index % 3}
+              className="mb-5 break-inside-avoid"
+            >
+              <figure className="img-zoom group relative overflow-hidden rounded-3xl border border-ink/10 bg-ink">
+                <Image
+                  src={item.imageUrl}
+                  alt={item.title}
+                  width={1200}
+                  height={900}
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                  loading={index === 0 ? "eager" : "lazy"}
+                  className={`w-full object-cover ${
+                    index % 3 === 0
+                      ? "aspect-[4/5]"
+                      : index % 3 === 1
+                        ? "aspect-[4/3]"
+                        : "aspect-square"
+                  }`}
+                />
+                <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/90 via-ink/45 to-transparent p-5 pt-14 text-paper">
+                  {item.category && (
+                    <div className="smallcaps mb-1.5 text-gold-light">
+                      {item.category}
+                    </div>
+                  )}
+                  <h2 className="text-[21px] font-semibold leading-snug">
+                    {item.title}
+                  </h2>
+                  {item.caption && (
+                    <p className="mt-1 whitespace-pre-line text-[14px] leading-relaxed text-paper/85">
+                      {item.caption}
+                    </p>
+                  )}
+                </figcaption>
+              </figure>
+            </Reveal>
+          ))}
+        </div>
+      ) : (
+        <p className="rounded-3xl border border-ink/10 bg-[#fffdf9] p-6 text-ink-3">
+          এই বিভাগে এখনো কোনো ছবি প্রকাশ করা হয়নি।
+        </p>
+      )}
+    </section>
+  );
 }

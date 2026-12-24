@@ -419,3 +419,133 @@ a.tap-row:hover,
 button.tap-row:hover {
   background: rgba(201, 150, 26, 0.06);
 }
+
+/* ---------- public site v16: modern scrollbar + scroll motion ----------
+   Pure-CSS scroll-driven reveals (animation-timeline: view()) — zero
+   JavaScript, zero libraries, nothing to download. Browsers without
+   scroll-timeline support simply show the content, fully visible.
+   Each home section picks the variant that suits it (rise / fade /
+   slide / scale / curtain); stagger comes from --reveal-shift, which
+   moves the animation range so siblings cascade. */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(125, 91, 6, 0.55) transparent;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-paper-2);
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(201, 150, 26, 0.75), rgba(125, 91, 6, 0.75));
+  border: 2px solid var(--color-paper-2);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-gold-dark);
+}
+
+@keyframes reveal-rise {
+  from { opacity: 0; transform: translateY(34px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes reveal-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes reveal-slide-left {
+  from { opacity: 0; transform: translateX(-42px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes reveal-slide-right {
+  from { opacity: 0; transform: translateX(42px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes reveal-scale {
+  from { opacity: 0; transform: scale(0.94) translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes reveal-curtain {
+  from { opacity: 0; clip-path: inset(0 0 100% 0); }
+  to { opacity: 1; clip-path: inset(0 0 0 0); }
+}
+@keyframes reveal-line {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation-duration: 1ms; /* duration is driven by the timeline */
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-fill-mode: both;
+    animation-timeline: view();
+    animation-range: entry calc(8% + var(--reveal-shift, 0%)) entry calc(72% + var(--reveal-shift, 0%));
+  }
+  .reveal-rise { animation-name: reveal-rise; }
+  .reveal-fade { animation-name: reveal-fade; }
+  .reveal-slide-left { animation-name: reveal-slide-left; }
+  .reveal-slide-right { animation-name: reveal-slide-right; }
+  .reveal-scale { animation-name: reveal-scale; }
+  .reveal-curtain { animation-name: reveal-curtain; }
+  .reveal-line {
+    transform-origin: left center;
+    animation-name: reveal-line;
+  }
+}
+
+/* quiet premium hover: gentle lift + image breath, transform/opacity only */
+.lift {
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease, border-color 0.45s ease;
+}
+@media (hover: hover) {
+  .lift:hover {
+    transform: translateY(-5px);
+    border-color: rgba(201, 150, 26, 0.45);
+    box-shadow:
+      0 2px 4px rgba(15, 26, 44, 0.05),
+      0 24px 44px -24px rgba(15, 26, 44, 0.35);
+  }
+  .img-zoom img {
+    transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .img-zoom:hover img {
+    transform: scale(1.06);
+  }
+}
+
+/* header nav: hairline gold underline that draws itself */
+.nav-link {
+  position: relative;
+}
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -3px;
+  height: 1.5px;
+  background: var(--color-gold);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nav-link:hover::after,
+.nav-link[data-active="true"]::after {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .lift,
+  .img-zoom img,
+  .nav-link::after {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+}

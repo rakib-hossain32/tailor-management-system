@@ -3,6 +3,8 @@ import Link from "next/link";
 import { ArrowRight, MapPin, PhoneCall } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { PublicSection, PublicShop } from "@/server/cms/types";
+import { bnNumber } from "@/lib/format";
+import { Reveal } from "../motion/Reveal";
 
 /**
  * Call-to-action — a floating card on the light page background, clearly
@@ -14,7 +16,7 @@ export function HomeVisitCTA({ section, shop }: { section?: PublicSection; shop:
   if (!section) return null;
   const bg = section.imageUrl || shop.aboutUrl;
   return (
-    <section className="bg-paper px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+    <section className="bg-paper px-4 py-14 sm:px-6 sm:py-20 lg:px-8"><Reveal variant="scale">
       <div className="relative mx-auto max-w-[1280px] overflow-hidden rounded-[2rem] bg-ink text-paper shadow-[0_30px_60px_-30px_rgba(15,26,44,0.5)]">
         {bg && (
           <>
@@ -58,7 +60,7 @@ export function HomeVisitCTA({ section, shop }: { section?: PublicSection; shop:
             </Link>
           </Button>
         </div>
-      </div>
+      </div></Reveal>
     </section>
   );
 }

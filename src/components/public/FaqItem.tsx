@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 export function FaqItem({ heading, body }: { heading: string; body: string }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="paper-card p-5">
+    <div className="h-full rounded-3xl border border-ink/10 bg-[#fffdf9] p-5">
       <Button
         type="button"
         variant="ghost"

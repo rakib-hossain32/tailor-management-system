@@ -1,51 +1,121 @@
 "use client";
 
 import Link from "next/link";
+import { Clock3, Mail, MapPin, PhoneCall } from "lucide-react";
 import { useShop } from "@/components/ShopContext";
 import { ShopLogo } from "@/components/ShopBrand";
+import { bnNumber } from "@/lib/format";
+import { groupedHours } from "./hours";
 
-const LINKS: [string, string][] = [["/services", "সার্ভিস ও মূল্য"], ["/gallery", "গ্যালারি"], ["/about", "আমাদের সম্পর্কে"], ["/contact", "যোগাযোগ"], ["/how-it-works", "কীভাবে কাজ করে"]];
-const CUSTOMER: [string, string][] = [["/track", "অর্ডার ট্র্যাকিং"], ["/book", "অ্যাপয়েন্টমেন্ট"], ["/login", "কাস্টমার পোর্টাল"], ["/terms", "শর্তাবলি"], ["/privacy", "গোপনীয়তা"]];
+const LINKS: [string, string][] = [
+  ["/services", "সার্ভিস ও মূল্য"],
+  ["/gallery", "গ্যালারি"],
+  ["/about", "আমাদের সম্পর্কে"],
+  ["/contact", "যোগাযোগ"],
+  ["/how-it-works", "কীভাবে কাজ করে"],
+];
+const CUSTOMER: [string, string][] = [
+  ["/track", "অর্ডার ট্র্যাকিং"],
+  ["/book", "অ্যাপয়েন্টমেন্ট"],
+  ["/login", "কাস্টমার পোর্টাল"],
+  ["/terms", "শর্তাবলি"],
+  ["/privacy", "গোপনীয়তা"],
+];
 
 /**
- * Footer — deliberately has NO appointment button: the call-to-action
- * section directly above the footer owns that job, so the two never
- * duplicate each other. On mobile the two link groups sit side by side
- * in two columns; brand and contact stack above/below them.
+ * Footer — every fact here is the owner's own: name, tagline, address,
+ * phone, email, social links and opening hours all come from admin
+ * settings, so editing them there changes the footer exactly. No
+ * appointment button: the call-to-action above the footer owns that job.
  */
 export function SiteFooter() {
   const shop = useShop();
+  const hours = groupedHours(shop.hours);
+  const socials: [string, string][] = [
+    ...(shop.facebookUrl ? [["ফেসবুক", shop.facebookUrl] as [string, string]] : []),
+    ...(shop.whatsapp
+      ? [["WhatsApp", `https://wa.me/${shop.whatsapp.replace(/\D/g, "")}`] as [string, string]]
+      : []),
+    ...(shop.email ? [["ইমেইল", `mailto:${shop.email}`] as [string, string]] : []),
+  ];
+
   return (
-    <footer className="no-print border-t border-gold/30 bg-ink text-paper">
-      <div className="mx-auto max-w-[1280px] px-4 py-10 sm:px-6 sm:py-12">
-        <div className="grid gap-9 lg:grid-cols-[1.3fr_2fr_1fr] lg:gap-12">
+    <footer className="no-print relative overflow-hidden bg-ink text-paper">
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold/70 to-transparent"
+        aria-hidden
+      />
+      <div
+        className="pointer-events-none absolute -top-40 right-0 size-96 rounded-full bg-gold/10 blur-3xl"
+        aria-hidden
+      />
+      <div className="relative mx-auto max-w-[1280px] px-4 py-12 sm:px-6 sm:py-16">
+        <div className="grid gap-10 lg:grid-cols-[1.35fr_1.6fr_1.15fr] lg:gap-14">
           <div>
             <div className="flex items-center gap-3">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-gold/15 text-gold">
-                <ShopLogo size={28} />
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-gold/15 text-gold ring-1 ring-gold/30">
+                <ShopLogo size={30} />
               </span>
               <div className="min-w-0">
-                <div className="truncate font-display text-[22px]">{shop.nameBn || shop.nameEn}</div>
-                <div className="smallcaps text-[10px] text-gold">{shop.nameEn}</div>
+                <div className="truncate font-display text-[24px] font-semibold leading-tight">
+                  {shop.nameBn || shop.nameEn}
+                </div>
+                {shop.nameEn && (
+                  <div className="smallcaps text-[10px] text-gold">
+                    {shop.nameEn}
+                    {shop.foundedYear ? (
+                      <>
+                        {" · "}
+                        <span className="num">{bnNumber(shop.foundedYear)}</span>
+                      </>
+                    ) : (
+                      ""
+                    )}
+                  </div>
+                )}
               </div>
             </div>
-            {shop.tagline && <p className="mt-4 whitespace-pre-line text-[15px] leading-relaxed text-paper/75">{shop.tagline}</p>}
-            <div className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-sm">
-              {shop.facebookUrl && <a href={shop.facebookUrl} className="text-paper/80 hover:text-white">ফেসবুক</a>}
-              {shop.whatsapp && <a href={`https://wa.me/${shop.whatsapp.replace(/\D/g, "")}`} className="text-paper/80 hover:text-white">WhatsApp</a>}
-              {shop.email && <a href={`mailto:${shop.email}`} className="text-paper/80 hover:text-white">ইমেইল</a>}
-            </div>
+            {shop.tagline && (
+              <p className="mt-5 max-w-sm whitespace-pre-line text-[15px] leading-relaxed text-paper/75">
+                {shop.tagline}
+              </p>
+            )}
+            {socials.length > 0 && (
+              <div className="mt-6 flex flex-wrap gap-2">
+                {socials.map(([label, href]) => (
+                  <a
+                    key={label}
+                    href={href}
+                    target={href.startsWith("http") ? "_blank" : undefined}
+                    rel={href.startsWith("http") ? "noreferrer" : undefined}
+                    className="rounded-full border border-white/15 px-4 py-1.5 text-sm text-paper/85 transition hover:border-gold/60 hover:text-white"
+                  >
+                    {label}
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
 
-          {/* link groups — two columns on mobile, side by side on desktop too */}
-          <div className="grid grid-cols-2 gap-6 sm:gap-9">
-            {[["তথ্য ও সেবা", LINKS], ["কাস্টমার পরিষেবা", CUSTOMER]].map(([title, entries]) => (
-              <nav key={title as string} aria-label={title as string}>
-                <h2 className="smallcaps mb-4 text-gold">{title as string}</h2>
+          <div className="grid grid-cols-2 gap-8">
+            {(
+              [
+                ["তথ্য ও সেবা", LINKS],
+                ["কাস্টমার পরিষেবা", CUSTOMER],
+              ] as [string, [string, string][]][]
+            ).map(([title, entries]) => (
+              <nav key={title} aria-label={title}>
+                <h2 className="smallcaps mb-4 flex items-center gap-2.5 text-gold">
+                  <span className="h-px w-6 bg-gold/70" aria-hidden />
+                  {title}
+                </h2>
                 <ul className="space-y-2.5">
-                  {(entries as [string, string][]).map(([href, label]) => (
+                  {entries.map(([href, label]) => (
                     <li key={href}>
-                      <Link href={href} className="text-[14.5px] leading-snug text-paper/80 hover:text-white">
+                      <Link
+                        href={href}
+                        className="text-[14.5px] leading-snug text-paper/80 transition hover:text-white"
+                      >
                         {label}
                       </Link>
                     </li>
@@ -56,31 +126,67 @@ export function SiteFooter() {
           </div>
 
           <div>
-            <h2 className="smallcaps mb-4 text-gold">যোগাযোগ</h2>
-            {shop.address && (
-              <address className="whitespace-pre-line text-[14.5px] not-italic leading-relaxed text-paper/80">
-                {shop.address}
-              </address>
+            <h2 className="smallcaps mb-4 flex items-center gap-2.5 text-gold">
+              <span className="h-px w-6 bg-gold/70" aria-hidden />
+              যোগাযোগ ও সময়
+            </h2>
+            <ul className="space-y-3 text-[14.5px] leading-relaxed text-paper/80">
+              {shop.address && (
+                <li className="flex gap-2.5">
+                  <MapPin className="mt-0.5 size-4 shrink-0 text-gold" />
+                  <address className="whitespace-pre-line not-italic">
+                    {shop.address}
+                  </address>
+                </li>
+              )}
+              {shop.phone && (
+                <li>
+                  <a
+                    href={`tel:${shop.phone}`}
+                    className="num flex items-center gap-2.5 text-gold transition hover:text-gold-light"
+                  >
+                    <PhoneCall className="size-4 shrink-0" />
+                    {bnNumber(shop.phone)}
+                  </a>
+                </li>
+              )}
+              {shop.email && (
+                <li>
+                  <a
+                    href={`mailto:${shop.email}`}
+                    className="flex items-center gap-2.5 break-all transition hover:text-white"
+                  >
+                    <Mail className="size-4 shrink-0 text-gold" />
+                    {shop.email}
+                  </a>
+                </li>
+              )}
+            </ul>
+            {hours.length > 0 && (
+              <div className="mt-5 border-t border-white/10 pt-4">
+                <div className="mb-2 flex items-center gap-2 text-sm text-paper/70">
+                  <Clock3 className="size-4 text-gold" />
+                  দোকান খোলার সময়
+                </div>
+                <dl className="space-y-1.5 text-[13.5px]">
+                  {hours.map((group) => (
+                    <div key={group.days} className="flex justify-between gap-4">
+                      <dt className="text-paper/65">{group.days}</dt>
+                      <dd className={group.closed ? "text-chalk-light" : "num text-paper/90"}>
+                        {group.time}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
             )}
-            {shop.phone && (
-              <a href={`tel:${shop.phone}`} className="num mt-3 block text-gold">
-                {shop.phone}
-              </a>
-            )}
-            {shop.email && (
-              <a href={`mailto:${shop.email}`} className="mt-2 block break-all text-sm text-paper/80 hover:text-white">
-                {shop.email}
-              </a>
-            )}
-            <p className="mt-4 text-[13px] leading-relaxed text-paper/55">
-              অ্যাপয়েন্টমেন্টের জন্য উপরের “অ্যাপয়েন্টমেন্ট নিন” বাটনটি ব্যবহার করুন।
-            </p>
           </div>
         </div>
       </div>
-      <div className="border-t border-white/10 px-4 py-5 text-center text-xs text-paper/60">
-        © {new Date().getFullYear()} {shop.nameBn || shop.nameEn}
-        <Link href="/staff-login" className="ml-5 text-gold">
+      <div className="relative border-t border-white/10 px-4 py-5 text-center text-xs text-paper/60">
+        © <span className="num">{bnNumber(new Date().getFullYear())}</span>{" "}
+        {shop.nameBn || shop.nameEn}
+        <Link href="/staff-login" className="ml-5 text-gold transition hover:text-gold-light">
           স্টাফ লগইন
         </Link>
       </div>

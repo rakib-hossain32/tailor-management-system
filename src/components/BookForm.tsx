@@ -385,7 +385,7 @@ export function BookForm({
             id="bk-address"
             value={address}
             onChange={(e) => setAddress(e.target.value)}
-            placeholder="বাসা নং, রোড, এলাকা, ঢাকা"
+            placeholder="বাসা নং, রোড, এলাকা"
             className="min-h-12 text-base"
           />
         </div>

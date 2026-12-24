@@ -1,7 +1,76 @@
 import Image from "next/image";
 import type { PublicSection } from "@/server/cms/types";
+import { bnNumber } from "@/lib/format";
+import { Reveal } from "../motion/Reveal";
+import { SectionHeading } from "../SectionHeading";
 
-export function HomeProcess({ heading, sections }: { heading?: PublicSection; sections: PublicSection[] }) {
+/**
+ * How it works — a connected step timeline. Steps alternate sliding in
+ * from left and right along a hairline thread (vertical on phone,
+ * horizontal on desktop).
+ */
+export function HomeProcess({
+  heading,
+  sections,
+}: {
+  heading?: PublicSection;
+  sections: PublicSection[];
+}) {
   if (!sections.length) return null;
-  return <section className="mx-auto max-w-[1280px] px-4 py-10 sm:px-6 sm:py-14"><div className="mb-8">{heading?.label && <div className="smallcaps text-gold-dark">{heading.label}</div>}<h2 className="mt-2 whitespace-pre-line text-[30px] leading-tight sm:text-[38px]">{heading?.heading}</h2>{heading?.body && <p className="mt-2 text-ink-3">{heading.body}</p>}</div><ol className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{sections.map((section) => <li key={section.id} className="paper-card overflow-hidden"><div className="relative">{section.imageUrl && <Image src={section.imageUrl} width={900} height={650} sizes="(max-width: 640px) 100vw, 50vw" alt={section.heading} className="h-44 w-full object-cover" />}<span className="num absolute right-3 top-3 rounded-full bg-ink px-3 py-1 text-sm text-gold">{section.label}</span></div><div className="p-5"><h3 className="text-[20px] leading-snug">{section.heading}</h3><p className="mt-2 text-[14.5px] leading-relaxed text-ink-3">{section.body}</p></div></li>)}</ol></section>;
+  return (
+    <section className="mx-auto max-w-[1280px] px-4 py-14 sm:px-6 sm:py-20">
+      <div className="mb-12 max-w-3xl">
+        <SectionHeading
+          eyebrow={heading?.label || undefined}
+          title={heading?.heading}
+          sub={heading?.body || undefined}
+        />
+      </div>
+      <ol className="relative grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+        <span
+          className="reveal reveal-line absolute left-6 top-2 hidden h-[calc(100%-1rem)] w-px bg-gradient-to-b from-gold/60 via-ink/15 to-transparent max-lg:block"
+          aria-hidden
+        />
+        <span
+          className="reveal reveal-line absolute left-0 right-0 top-6 hidden h-px bg-gradient-to-r from-gold/60 via-ink/15 to-transparent lg:block"
+          aria-hidden
+        />
+        {sections.map((section, index) => (
+          <Reveal
+            key={section.id}
+            variant={index % 2 === 0 ? "slide-left" : "slide-right"}
+            index={index}
+          >
+            <li className="relative pl-16 lg:pl-0 lg:pt-16">
+              <span className="num absolute left-0 top-0 z-10 flex size-12 items-center justify-center rounded-full bg-ink text-[17px] font-semibold text-gold ring-4 ring-paper">
+                {bnNumber(section.label || String(index + 1).padStart(2, "0"))}
+              </span>
+              <article className="lift overflow-hidden rounded-3xl border border-ink/10 bg-[#fffdf9]">
+                {section.imageUrl && (
+                  <div className="img-zoom overflow-hidden">
+                    <Image
+                      src={section.imageUrl}
+                      width={900}
+                      height={650}
+                      sizes="(max-width: 640px) 100vw, 50vw"
+                      alt={section.heading}
+                      className="h-44 w-full object-cover"
+                    />
+                  </div>
+                )}
+                <div className="p-5">
+                  <h3 className="text-[20px] font-semibold leading-snug tracking-tight">
+                    {section.heading}
+                  </h3>
+                  <p className="mt-2 whitespace-pre-line text-[14.5px] leading-relaxed text-ink-3">
+                    {section.body}
+                  </p>
+                </div>
+              </article>
+            </li>
+          </Reveal>
+        ))}
+      </ol>
+    </section>
+  );
 }

@@ -1,7 +1,68 @@
-import { Star } from "lucide-react";
+import { Quote } from "lucide-react";
 import type { PublicSection } from "@/server/cms/types";
+import { Reveal } from "../motion/Reveal";
+import { SectionHeading } from "../SectionHeading";
 
-export function HomeTestimonials({ heading, sections }: { heading?: PublicSection; sections: PublicSection[] }) {
+/**
+ * Customer words — owner-published testimonials only; nothing is
+ * invented in code. Cards simply fade in, calmly, one after another.
+ */
+export function HomeTestimonials({
+  heading,
+  sections,
+}: {
+  heading?: PublicSection;
+  sections: PublicSection[];
+}) {
   if (!sections.length) return null;
-  return <section className="border-y border-ink/10 bg-paper-2/60"><div className="mx-auto max-w-[1280px] px-4 py-10 sm:px-6 sm:py-14"><div className="mb-8">{heading?.label && <div className="smallcaps text-gold-dark">{heading.label}</div>}<h2 className="mt-2 whitespace-pre-line text-[30px] leading-tight sm:text-[38px]">{heading?.heading}</h2>{heading?.body && <p className="mt-2 text-ink-3">{heading.body}</p>}</div><div className="grid gap-5 lg:grid-cols-3">{sections.map((section) => <figure key={section.id} className="paper-card flex flex-col p-5 sm:p-6"><div className="flex gap-1 text-gold-dark" aria-label="5 աստղ"><Star className="size-4 fill-current" /><Star className="size-4 fill-current" /><Star className="size-4 fill-current" /><Star className="size-4 fill-current" /><Star className="size-4 fill-current" /></div><blockquote className="mt-4 flex-1 text-[15px] leading-relaxed text-ink-2">“{section.body}”</blockquote><figcaption className="mt-5 border-t border-ink/10 pt-4"><div className="font-medium">{section.heading}</div>{section.subtitle && <div className="mt-0.5 text-sm text-ink-3">{section.subtitle}</div>}{section.label && <div className="smallcaps mt-2 text-gold-dark">{section.label}</div>}</figcaption></figure>)}</div></div></section>;
+  return (
+    <section className="border-y border-ink/10 bg-paper-2/50">
+      <div className="mx-auto max-w-[1280px] px-4 py-14 sm:px-6 sm:py-20">
+        <div className="mb-10 max-w-3xl">
+          <SectionHeading
+            eyebrow={heading?.label || undefined}
+            title={heading?.heading}
+            sub={heading?.body || undefined}
+          />
+        </div>
+        <div className="grid gap-5 lg:grid-cols-3">
+          {sections.map((section, index) => (
+            <Reveal key={section.id} variant="fade" index={index} className="h-full">
+              <figure className="lift flex h-full flex-col rounded-3xl border border-ink/10 bg-[#fffdf9] p-6 sm:p-7">
+                <span className="flex size-10 items-center justify-center rounded-full bg-gold/15 text-gold-dark">
+                  <Quote className="size-4.5 fill-current" />
+                </span>
+                <blockquote className="mt-4 flex-1 whitespace-pre-line text-[15.5px] leading-relaxed text-ink-2">
+                  {section.body}
+                </blockquote>
+                <figcaption className="mt-6 flex items-center gap-3 border-t border-ink/10 pt-4">
+                  <span
+                    className="flex size-10 shrink-0 items-center justify-center rounded-full bg-ink font-display text-[16px] font-semibold text-gold"
+                    aria-hidden
+                  >
+                    {(section.personName || section.heading).trim().charAt(0)}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">
+                      {section.personName || section.heading}
+                    </span>
+                    {section.subtitle && (
+                      <span className="block truncate text-sm text-ink-3">
+                        {section.subtitle}
+                      </span>
+                    )}
+                    {section.label && (
+                      <span className="smallcaps mt-0.5 block text-gold-dark">
+                        {section.label}
+                      </span>
+                    )}
+                  </span>
+                </figcaption>
+              </figure>
+            </Reveal>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
 }
