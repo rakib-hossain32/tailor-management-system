@@ -3,7 +3,7 @@
  * Single home for display formatting — pages/components import
  * bnNumber/bnTaka instead of redefining local copies.
  */
-import { toBnDigits } from "./units";
+import { normalizeDigits, toBnDigits } from "./units";
 
 /** Any number/string rendered with Bengali digits (Tiro Bangla face). */
 export function bnNumber(value: number | string): string {
@@ -106,9 +106,9 @@ export function maskPhone(phone: string): string {
   return `${phone.slice(0, 4)}${"*".repeat(Math.max(0, phone.length - 7))}${phone.slice(-3)}`;
 }
 
-/** Accept 01XXXXXXXXX or +8801XXXXXXXXX, store normalized +8801XXXXXXXXX. */
+/** Accept 01XXXXXXXXX or +8801XXXXXXXXX (Bengali digits too), store +8801XXXXXXXXX. */
 export function normalizePhone(raw: string): string {
-  const digits = (raw || "").replace(/\D/g, "");
+  const digits = normalizeDigits(raw || "").replace(/\D/g, "");
   if (digits.startsWith("8801")) return `+${digits}`;
   if (digits.startsWith("01")) return `+88${digits}`;
   if (digits.startsWith("1") && digits.length === 10) return `+880${digits}`;

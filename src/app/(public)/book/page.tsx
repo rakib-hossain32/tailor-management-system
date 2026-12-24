@@ -2,7 +2,11 @@ import { BookForm } from "@/components/BookForm";
 import { ShopContactLine } from "@/components/ShopBrand";
 import { SectionHead } from "@/components/public/PublicPage";
 import { getPublicSiteSnapshot } from "@/server/cms/service";
-export const metadata = { title: "অ্যাপয়েন্টমেন্ট" };
+import { pageMetadata } from "@/lib/seo";
+export async function generateMetadata() {
+  const { shop } = await getPublicSiteSnapshot();
+  return pageMetadata(shop, { title: "অ্যাপয়েন্টমেন্ট", description: "মাপ নেওয়ার জন্য অনলাইনে সময় বুক করুন।", path: "/book" });
+}
 export default async function BookPage({
   searchParams,
 }: {

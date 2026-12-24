@@ -9,6 +9,13 @@ import { takeRateLimit } from "@/lib/rate-limit";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
+// recordCode() is a one-way hash of the UUID, so a lookup must scan ids.
+// Cache positive hits for 5 minutes so repeat scans of the same card do
+// not rescan every appointment/customer (v18 performance pass).
+type Hit = { type: "appointment" | "customer"; id: string; customerId?: string | null; exp: number };
+const cacheState = globalThis as typeof globalThis & { __tailorByCodeCache?: Map<string, Hit> };
+const hitCache = cacheState.__tailorByCodeCache ??= new Map<string, Hit>();
+
 /**
  * Resolve a printed card's 12-digit barcode number to its record.
  *
@@ -41,9 +48,25 @@ export async function GET(request: Request) {
     );
   }
 
+  const cached = hitCache.get(code);
+  if (cached && cached.exp > Date.now()) {
+    if (cached.type === "appointment") {
+      return NextResponse.json({ data: { type: "appointment", id: cached.id, customerId: cached.customerId ?? null } });
+    }
+    if (isAdminRole(session.role)) {
+      return NextResponse.json({ data: { type: "customer", id: cached.id } });
+    }
+  } else if (cached) hitCache.delete(code);
+
+  const remember = (hit: Omit<Hit, "exp">) => {
+    if (hitCache.size >= 5000) hitCache.clear();
+    hitCache.set(code, { ...hit, exp: Date.now() + 5 * 60_000 });
+  };
+
   const apptRows = await db.select({ id: appointments.id, customerId: appointments.customerId }).from(appointments);
   const appt = apptRows.find((r) => recordCode(r.id) === code);
   if (appt) {
+    remember({ type: "appointment", id: appt.id, customerId: appt.customerId });
     return NextResponse.json({ data: { type: "appointment", id: appt.id, customerId: appt.customerId } });
   }
 
@@ -51,6 +74,7 @@ export async function GET(request: Request) {
     const custRows = await db.select({ id: customers.id }).from(customers);
     const cust = custRows.find((r) => recordCode(r.id) === code);
     if (cust) {
+      remember({ type: "customer", id: cust.id });
       return NextResponse.json({ data: { type: "customer", id: cust.id } });
     }
   }

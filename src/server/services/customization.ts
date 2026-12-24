@@ -65,7 +65,10 @@ function sanitize(raw: unknown): Customization {
   const v = raw as Record<string, unknown>;
   if (typeof v.accentColor === "string" && /^#[0-9a-fA-F]{6}$/.test(v.accentColor))
     base.accentColor = v.accentColor.toLowerCase();
-  if (typeof v.logoUrl === "string") base.logoUrl = v.logoUrl.slice(0, 1000);
+  // Only https or site-relative logo URLs; anything else (javascript:,
+  // data:, plain http) is dropped so settings can never break the site.
+  if (typeof v.logoUrl === "string" && (/^https:\/\//i.test(v.logoUrl.trim()) || v.logoUrl.trim().startsWith("/")))
+    base.logoUrl = v.logoUrl.trim().slice(0, 1000);
   if (typeof v.smsEnabled === "boolean") base.smsEnabled = v.smsEnabled;
   if (v.smsTemplates && typeof v.smsTemplates === "object") {
     const t = v.smsTemplates as Record<string, unknown>;

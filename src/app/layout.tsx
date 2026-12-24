@@ -7,14 +7,19 @@ import {
   FeedbackToaster,
   UrlFeedbackBridge,
 } from "@/components/feedback/FeedbackProvider";
+import { localBusinessJsonLd, pageMetadata, shopName, siteUrl } from "@/lib/seo";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { shop } = await getPublicSiteSnapshot();
-  const name = shop.nameBn || shop.nameEn || "টেইলর ব্যবস্থাপনা";
+  const name = shopName(shop);
   return {
+    ...pageMetadata(shop, { path: "/" }),
     title: { default: name, template: `%s · ${name}` },
-    description: shop.tagline || undefined,
+    metadataBase: siteUrl(),
+    manifest: "/manifest.webmanifest",
+    icons: { icon: "/icon.svg", apple: "/apple-icon" },
+    appleWebApp: { capable: true, title: name, statusBarStyle: "default" },
   };
 }
 
@@ -62,6 +67,10 @@ export default async function RootLayout({
           (e.g. __processed_*) into <body> before React loads — that is not
           a site bug, and this keeps the console clean of false warnings. */}
       <body className="antialiased" suppressHydrationWarning>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd(shopWithLogo)) }}
+        />
         <ShopProvider shop={shopWithLogo}>
           {children}
           <FeedbackToaster />

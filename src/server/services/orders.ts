@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, gt, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { customers, garmentTypes, measurementProfiles, measurementSets, orderItems, orderEvents, orderRecords, orderStatusHistory, orders, paymentEntries, payments, tasks, taskRecords, workers } from "@/db/schema";
 import { ApiError, isUuid } from "@/lib/api-route";
@@ -111,6 +111,25 @@ export async function createOrder(staff: Actor, body: Input) {
     if (discountCents > subtotalCents) throw new ApiError(422, "VALIDATION_ERROR", "ছাড় মোট মূল্যের বেশি হতে পারে না");
     const totalCents = subtotalCents - discountCents;
     if (advanceCents > totalCents) throw new ApiError(422, "VALIDATION_ERROR", "অগ্রিম অর্ডারের মোট মূল্যের বেশি হতে পারে না");
+    // Double-submit guard (v18 concurrency pass): order creation is already
+    // serialized by the advisory lock above, so an identical order for the
+    // same customer inside 30 seconds is a retry/double-click, not a new
+    // order. Return the first one instead of duplicating tasks and money.
+    const signature = resolved.map((i) => [i.garmentId, i.setId, i.quantity, i.priceCents].join(":")).sort().join("|");
+    const recent = await tx.select({ id: orderRecords.id, orderNo: orderRecords.orderNo }).from(orderRecords).where(and(
+      eq(orderRecords.customerId, customerId), eq(orderRecords.deliveryDate, deliveryDate), eq(orderRecords.type, type),
+      eq(orderRecords.discount, (discountCents / 100).toFixed(2)),
+      notes ? eq(orderRecords.notes, notes) : isNull(orderRecords.notes),
+      gt(orderRecords.createdAt, new Date(Date.now() - 30_000)),
+    )).orderBy(desc(orderRecords.createdAt)).limit(5);
+    for (const candidate of recent) {
+      const candItems = await tx.select({ garmentTypeId: orderItems.garmentTypeId, measurementSetId: orderItems.measurementSetId, quantity: orderItems.quantity, unitPrice: orderItems.unitPrice })
+        .from(orderItems).where(eq(orderItems.orderId, candidate.id));
+      const candSignature = candItems.map((i) => [i.garmentTypeId, i.measurementSetId, i.quantity, Math.round(Number(i.unitPrice) * 100)].join(":")).sort().join("|");
+      if (candSignature === signature) {
+        return { id: candidate.id, orderNo: candidate.orderNo, receipt: null as string | null, dueThatDay: 0, duplicate: true };
+      }
+    }
     const activeWorkers = await tx.select({ id: workers.id, name: workers.name, role: workers.role }).from(workers).where(eq(workers.isActive, true)).orderBy(asc(workers.name));
     if (assignmentMode === "manual") for (const stage of STAGES) {
       const id = manualWorkers[stage];
@@ -148,19 +167,21 @@ export async function createOrder(staff: Actor, body: Input) {
     if (advanceCents > 0) await tx.insert(paymentEntries).values({ orderId: order.id, amount: (advanceCents / 100).toFixed(2), method: paymentMethod, kind: "advance", receivedByUserId: staff.userId, receiptNo: receipt });
     const [dueCount] = await tx.select({ n: sql<number>`count(*)::int` }).from(orders).where(sql`${orders.deliveryDate} = ${deliveryDate} AND ${orders.status} not in ('delivered','cancelled')`);
     await recordAudit(tx, { actorId: staff.userId, action: "create", entity: "order", entityId: order.id, details: { itemCount: resolved.length, assignmentMode } });
-    return { id: order.id, orderNo, receipt, dueThatDay: dueCount.n };
+    return { id: order.id, orderNo, receipt, dueThatDay: dueCount.n, duplicate: false };
   });
   const warnings = result.dueThatDay > 6 ? [`${result.dueThatDay}টি অর্ডার একই দিনে ডেলিভারির জন্য আছে — চাপ বেশি হতে পারে।`] : [];
-  const [summary] = await db.select().from(orders).where(eq(orders.id, result.id)).limit(1);
-  await queueCustomerSms({
-    event: "orderConfirmed",
-    customerId,
-    orderNo: result.orderNo,
-    orderId: result.id,
-    dueAmount: Number(summary?.dueAmount ?? 0),
-    dateLabel: deliveryDate,
-  });
-  return { id: result.id, order_no: result.orderNo, receipt_no: result.receipt, warnings };
+  if (!result.duplicate) {
+    const [summary] = await db.select().from(orders).where(eq(orders.id, result.id)).limit(1);
+    await queueCustomerSms({
+      event: "orderConfirmed",
+      customerId,
+      orderNo: result.orderNo,
+      orderId: result.id,
+      dueAmount: Number(summary?.dueAmount ?? 0),
+      dateLabel: deliveryDate,
+    });
+  }
+  return { id: result.id, order_no: result.orderNo, receipt_no: result.receipt, warnings, duplicate: result.duplicate };
 }
 
 export async function listOrders(actor: Actor, options: ListOptions & { customerId?: string; status?: string } = {}) {

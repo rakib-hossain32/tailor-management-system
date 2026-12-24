@@ -338,7 +338,11 @@ async function run() {
   const foreignTask = createdTasks.find((task) => task.worker_id !== linkedWorker.id);
   check(Boolean(ownTask && foreignTask), "Order must create scoped tasks for different stage workers");
   status(await request("/worker/tasks/" + ownTask.id, { cookies: worker }), 200, "worker own task");
-  status(await request("/worker/tasks/" + foreignTask.id, { cookies: worker }), 404, "worker foreign task");
+  // The loading skeleton streams before notFound() resolves, so the HTTP
+  // status can be 200 while the body is the 404 page. Assert the security
+  // property directly: not-found body and no foreign task data leaked.
+  const foreignView = await request("/worker/tasks/" + foreignTask.id, { cookies: worker });
+  check([200, 404].includes(foreignView.status) && foreignView.raw.includes("পাওয়া যায়নি") && !foreignView.raw.includes(order.data.order_no ?? "TP-"), "worker foreign task must show not-found without leaking task data");
   const foreignWorker = activeWorkers.find((row) => row.id === foreignTask.worker_id);
   const earnings = await request("/worker/earnings?w=" + foreignWorker.id, { cookies: worker });
   status(earnings, 200, "worker earnings scope");

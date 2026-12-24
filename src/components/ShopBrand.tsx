@@ -1,13 +1,15 @@
 "use client";
 
-import Image from "next/image";
 import { Logo } from "@/components/Logo";
 import { useShop } from "@/components/ShopContext";
 
 export function ShopLogo({ size = 28, className = "" }: { size?: number; className?: string }) {
   const shop = useShop();
   return shop.logoUrl ? (
-    <Image src={shop.logoUrl} alt={shop.nameBn || shop.nameEn || "লোগো"} width={size} height={size} sizes={`${size}px`} className={`object-contain ${className}`} />
+    // Owner-supplied logo from settings; plain img so any URL works and a
+    // non-Cloudinary host can never crash the page (v18 test pass).
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={shop.logoUrl} alt={shop.nameBn || shop.nameEn || "লোগো"} width={size} height={size} className={`object-contain ${className}`} />
   ) : <Logo size={size} className={className} label={shop.nameBn || shop.nameEn || "লোগো"} />;
 }
 
