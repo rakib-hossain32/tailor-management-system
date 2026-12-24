@@ -124,43 +124,38 @@ export default async function PayrollPage({
         </span>
       </div>
 
-      <div className="grid auto-rows-fr grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+      <section className="grid auto-rows-fr grid-cols-2 gap-3 lg:grid-cols-4" aria-label={t("সারসংক্ষেপ")}>
         {[
           {
             label: "জমা মজুরি",
             sub: t("QC পাস হলেই যোগ হয়"),
             value: money(locale, grandEarned),
-            total: false,
           },
           {
             label: "চলমান সম্ভাব্য মজুরি",
             sub: t("কাজ শেষ ও QC পাস হলে"),
             value: money(locale, grandPending),
-            total: false,
           },
           {
             label: "মাসিক বেতন মোট",
             sub: t("{n} জন বেতনভুক্ত কারিগর", { n: digits(locale, salaryRows.length) }),
             value: money(locale, salaryTotal),
-            total: false,
           },
           {
             label: "মোট জমা+চলমান",
             sub: t("সব মিলিয়ে দায়"),
             value: money(locale, grandEarned + grandPending),
-            total: true,
           },
         ].map((card) => (
-          <div
-            key={card.label}
-            className={`payroll-kpi${card.total ? " payroll-kpi-total" : ""}`}
-          >
-            <div className="payroll-kpi-label">{t(card.label)}</div>
-            <div className="payroll-kpi-sub">{card.sub}</div>
-            <div className="payroll-kpi-value num">{card.value}</div>
+          <div key={card.label} className="stat-tile">
+            <div className="smallcaps text-stone">{t(card.label)}</div>
+            <div className="num mt-1.5 text-[24px] leading-none font-semibold sm:text-[27px]">
+              {card.value}
+            </div>
+            <div className="num kpi-sub mt-2 text-ink-3">{card.sub}</div>
           </div>
         ))}
-      </div>
+      </section>
 
       <section className="paper-card p-4 sm:p-5">
         <h2 className="text-xl">{t("পিস-রেট কারিগর")}</h2>

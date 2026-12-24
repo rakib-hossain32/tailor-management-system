@@ -151,7 +151,7 @@ export default async function ReportsPage({
             >
               {k.value}
             </div>
-            <div className="num mt-2 text-[13px] text-ink-3">{t(k.sub)}</div>
+            <div className="num kpi-sub mt-2 text-ink-3">{t(k.sub)}</div>
           </div>
         ))}
       </section>

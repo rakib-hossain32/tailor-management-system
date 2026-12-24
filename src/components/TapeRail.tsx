@@ -28,7 +28,6 @@ import {
   PanelLeftOpen,
   LogOut,
   Database,
-  Globe,
   ChevronDown,
 } from "lucide-react";
 import { BrandMark } from "./ShopBrand";
@@ -131,7 +130,8 @@ const GROUPS: NavGroup[] = [
     items: [
       { href: "/admin/manage", label: "মূল তথ্য বদলান", icon: Database },
       { href: "/admin/notifications", label: "কাস্টমারকে SMS", icon: MessageSquare },
-      { href: "/admin/content", label: "ওয়েবসাইটের লেখা-ছবি", icon: Globe },
+      // ওয়েবসাইটের লেখা-ছবি lives only inside the Settings sub-menu
+      // (owner 2026-12-24: it appeared twice — main route + settings).
       { href: "/admin/settings", label: "দোকানের সেটিংস", icon: Settings, children: SETTINGS_MENU.map((m) => ({ href: m.href, label: m.label, icon: m.icon })) },
     ],
   },
