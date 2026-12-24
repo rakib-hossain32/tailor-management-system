@@ -35,8 +35,8 @@ export function useDt() {
 }
 
 /**
- * Stitched-label language pill for dashboard headers — same woven-ink
- * design as the public masthead (v26), compact for phone headers.
+ * Simple light language pill for dashboard headers — same plain
+ * design as the public masthead (v38), compact for phone headers.
  */
 export function DashboardLanguageSwitch({ compact = true }: { compact?: boolean }) {
   const locale = useDashboardLocale();
@@ -62,15 +62,13 @@ export function DashboardLanguageSwitch({ compact = true }: { compact?: boolean 
     <div
       role="group"
       aria-label={locale === "en" ? "Language" : "ভাষা"}
-      className={`lang-pill relative flex shrink-0 items-center rounded-full p-1 ring-1 ring-gold/50 ${compact ? "h-10" : "h-11"}`}
+      className={`lang-pill relative flex shrink-0 items-center rounded-full p-1 ${compact ? "h-10" : "h-11"}`}
     >
       <span
         aria-hidden
         className="lang-indicator absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
         style={{ transform: locale === "en" ? "translateX(100%)" : "translateX(0)" }}
-      >
-        <span className="absolute right-1.5 top-1/2 size-1.5 -translate-y-1/2 rounded-full bg-[#7a5408] shadow-[0_0_0_2px_rgba(255,255,255,0.35)]" />
-      </span>
+      />
       {options.map((option) => {
         const active = locale === option.value;
         return (
@@ -80,7 +78,7 @@ export function DashboardLanguageSwitch({ compact = true }: { compact?: boolean 
             aria-pressed={active}
             onClick={() => choose(option.value)}
             className={`relative z-10 flex h-full min-w-12 items-center justify-center rounded-full px-2.5 text-[13.5px] font-semibold transition-colors ${
-              active ? "text-ink" : "text-paper/85 hover:text-paper"
+              active ? "text-paper" : "text-ink/55 hover:text-ink"
             }`}
           >
             {option.label}

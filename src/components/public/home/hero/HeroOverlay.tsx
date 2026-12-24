@@ -29,7 +29,7 @@ export async function HeroOverlay({
   const tapeMarks = [34, 36, 38, 40, 42, 44, 46];
   return (
     <div className="relative flex flex-1 flex-col">
-      <div className="mx-auto flex w-full max-w-[880px] flex-1 flex-col items-center justify-center px-4 pb-32 pt-32 text-center sm:px-6 sm:pt-40">
+      <div className="mx-auto flex w-full max-w-[880px] flex-1 flex-col items-center justify-start px-4 pb-36 pt-12 text-center sm:px-6 sm:pt-20 lg:pt-24">
         <div className="hero-rise flex items-center gap-3" style={{ animationDelay: "0.15s" }}>
           <span className="h-px w-10 bg-gold/80" aria-hidden />
           <span className="text-[12.5px] font-semibold uppercase tracking-[0.24em] text-gold">
@@ -39,7 +39,7 @@ export async function HeroOverlay({
         </div>
 
         <h1
-          className="hero-rise mt-6 whitespace-pre-line text-[40px] font-semibold leading-[1.22] tracking-tight text-white [text-shadow:0_2px_30px_rgba(10,18,32,0.8)] sm:text-6xl lg:text-[72px]"
+          className="hero-rise mt-5 whitespace-pre-line text-[38px] font-semibold leading-[1.22] tracking-tight text-white [text-shadow:0_2px_30px_rgba(10,18,32,0.8)] sm:text-6xl lg:text-[72px]"
           style={{ animationDelay: "0.3s" }}
         >
           {heading}
@@ -47,7 +47,7 @@ export async function HeroOverlay({
 
         {body && (
           <p
-            className="hero-rise mt-6 max-w-xl whitespace-pre-line text-base leading-relaxed text-white/85 [text-shadow:0_1px_18px_rgba(10,18,32,0.9)] sm:text-lg"
+            className="hero-rise mt-5 max-w-xl whitespace-pre-line text-[15px] leading-relaxed sm:text-base text-white/85 [text-shadow:0_1px_18px_rgba(10,18,32,0.9)] sm:text-lg"
             style={{ animationDelay: "0.45s" }}
           >
             {body}
@@ -55,17 +55,17 @@ export async function HeroOverlay({
         )}
 
         <div
-          className="hero-rise mt-9 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center"
+          className="hero-rise mt-7 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center"
           style={{ animationDelay: "0.6s" }}
         >
-          <Button asChild variant="gold" size="lg" className="min-h-[54px] w-full whitespace-nowrap rounded-full px-9 text-base shadow-[0_18px_36px_-12px_rgba(200,164,90,0.55)] sm:w-auto">
+          <Button asChild variant="gold" size="lg" className="min-h-[50px] w-full whitespace-nowrap rounded-full px-9 text-base shadow-[0_18px_36px_-12px_rgba(200,164,90,0.55)] sm:w-auto">
             <Link href="/book">{t.home.bookAppointment}</Link>
           </Button>
           <Button
             asChild
             variant="outline"
             size="lg"
-            className="group min-h-[54px] w-full whitespace-nowrap rounded-full border-white/35 bg-white/10 px-8 text-base text-white backdrop-blur-md hover:bg-white/20 hover:text-white sm:w-auto"
+            className="group min-h-[50px] w-full whitespace-nowrap rounded-full border-white/50 bg-ink/50 px-8 text-base text-white backdrop-blur-md hover:bg-ink/65 hover:text-white sm:w-auto"
           >
             <Link href="/services">
               {t.home.seeServices}

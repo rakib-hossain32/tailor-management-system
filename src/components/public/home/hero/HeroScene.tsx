@@ -1,31 +1,37 @@
 /**
- * The cutting-table scene (v26, owner chose it 2026-12-24) — the
- * hero IS the tailor's cutting table seen from the customer's side:
- * dark walnut table in perspective, cloth spread across it with
- * chalk cutting lines, scissors, thread spools, buttons and pins,
- * and a gold seam stitching itself across the cloth (HeroMotion
- * drives --stitch, the seam needle and the cursor needle). The
- * chalked garment outline of v21–v25 is gone — the owner said it
- * did not fit. Copy is woven over the scene by HeroOverlay —
- * deliberately NEVER the split layout (text one side, picture the
- * other); the owner's hard rule. Pure SVG/CSS, no images,
- * transform/opacity/stroke only; props sit at the table's edges so
- * the centred copy stays readable on a phone.
+ * The tailor's atelier (v38) — owner said the v26 table gave no
+ * tailor-shop vibe: on a phone the slice-crop cut the spools and
+ * scissors at the edges clean off, leaving an abstract dark scene.
+ * Now everything that says "tailor" lives in the centre safe zone
+ * every screen keeps: a warm walnut cutting table with a drawer
+ * front, ivory cloth spread across it carrying a chalked shirt
+ * pattern, a yellow measuring tape draped over the cloth, big
+ * scissors, thread spools, a pincushion, buttons and chalk — with
+ * garments hanging on a rail in the lamplight behind. The gold
+ * seam stitches itself across the cloth (HeroMotion drives
+ * --stitch, the seam needle and the cursor needle). Copy is woven
+ * over the scene by HeroOverlay — deliberately NEVER the split
+ * layout (text one side, picture the other); the owner's hard
+ * rule. Pure SVG/CSS, no images, transform/opacity/stroke only.
  */
 export function HeroScene() {
   return (
     <svg
       className="hero-parallax absolute inset-0 h-full w-full"
-      viewBox="0 0 900 700"
+      viewBox="0 0 900 760"
       preserveAspectRatio="xMidYMid slice"
       aria-hidden
       focusable="false"
     >
       <defs>
-        <radialGradient id="hero-glow" cx="50%" cy="34%" r="68%">
-          <stop offset="0%" stopColor="#3d5885" stopOpacity="0.98" />
-          <stop offset="55%" stopColor="#22355a" stopOpacity="0.65" />
+        <radialGradient id="hero-glow" cx="50%" cy="30%" r="66%">
+          <stop offset="0%" stopColor="#46597e" stopOpacity="0.95" />
+          <stop offset="55%" stopColor="#24365a" stopOpacity="0.6" />
           <stop offset="100%" stopColor="#0a1220" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="hero-lamp" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#f3dfae" stopOpacity="0.5" />
+          <stop offset="100%" stopColor="#f3dfae" stopOpacity="0" />
         </radialGradient>
         <linearGradient id="hero-thread" x1="0" y1="0" x2="1" y2="0">
           <stop offset="0%" stopColor="#a87c14" />
@@ -33,102 +39,144 @@ export function HeroScene() {
           <stop offset="100%" stopColor="#c9961a" />
         </linearGradient>
         <linearGradient id="hero-steel" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#f4f7fc" />
-          <stop offset="38%" stopColor="#c3cbdb" />
+          <stop offset="0%" stopColor="#f7fafd" />
+          <stop offset="38%" stopColor="#c9d2e2" />
           <stop offset="62%" stopColor="#8d99b2" />
-          <stop offset="100%" stopColor="#e6ecf6" />
+          <stop offset="100%" stopColor="#e9eff8" />
         </linearGradient>
         <linearGradient id="hero-table" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#6b4a2c" />
-          <stop offset="45%" stopColor="#4f3822" />
-          <stop offset="100%" stopColor="#2e1f13" />
+          <stop offset="0%" stopColor="#8a6238" />
+          <stop offset="40%" stopColor="#6b4a2a" />
+          <stop offset="100%" stopColor="#4a3118" />
+        </linearGradient>
+        <linearGradient id="hero-table-front" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#54381e" />
+          <stop offset="100%" stopColor="#2c1c0e" />
         </linearGradient>
         <linearGradient id="hero-cloth" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#46679c" />
-          <stop offset="55%" stopColor="#33507e" />
-          <stop offset="100%" stopColor="#243d66" />
+          <stop offset="0%" stopColor="#f6efdd" />
+          <stop offset="55%" stopColor="#eadfc6" />
+          <stop offset="100%" stopColor="#d9c9a6" />
         </linearGradient>
+        <pattern id="hero-weave" width="7" height="7" patternUnits="userSpaceOnUse">
+          <path d="M0 3.5 H7 M3.5 0 V7" stroke="#b49b6d" strokeOpacity="0.28" strokeWidth="1" />
+        </pattern>
       </defs>
 
-      <rect width="900" height="700" fill="url(#hero-glow)" />
+      <rect width="900" height="760" fill="url(#hero-glow)" />
+      <ellipse cx="450" cy="215" rx="430" ry="250" fill="url(#hero-lamp)" />
 
       {/* slowly turning chalk ring behind the copy */}
       <circle
         className="hero-ring"
-        cx="450" cy="300" r="265"
-        fill="none" stroke="#e8c877" strokeOpacity="0.20" strokeWidth="1.6"
+        cx="450" cy="300" r="255"
+        fill="none" stroke="#e8c877" strokeOpacity="0.16" strokeWidth="1.6"
         strokeDasharray="4 14" strokeLinecap="round"
       />
-      <circle cx="450" cy="300" r="222" fill="none" stroke="#f8f5ef" strokeOpacity="0.09" strokeWidth="1" strokeDasharray="2 9" />
 
-      {/* hanging thread strands from above, framing the copy */}
-      <g fill="none" stroke="#e8c877" strokeOpacity="0.35" strokeWidth="1.6" strokeLinecap="round">
-        <path d="M96 0 C88 90 108 160 96 238" strokeDasharray="1 7" />
-        <path d="M804 0 C812 90 792 160 804 238" strokeDasharray="1 7" />
+      {/* ── garments hanging on a rail in the lamplight ───────── */}
+      <g opacity="0.5">
+        <line x1="70" y1="86" x2="830" y2="86" stroke="#c9961a" strokeOpacity="0.55" strokeWidth="3" strokeLinecap="round" />
+        {[
+          { x: 168, s: 1, o: 0.55 },
+          { x: 450, s: 1.12, o: 0.16 },
+          { x: 732, s: 1, o: 0.55 },
+        ].map((g) => (
+          <g key={g.x} transform={`translate(${g.x} 86) scale(${g.s})`} opacity={g.o}>
+            {/* hanger */}
+            <path d="M0 0 v14 M0 14 L-52 44 M0 14 L52 44" fill="none" stroke="#e8c877" strokeWidth="3" strokeLinecap="round" />
+            {/* panjabi silhouette, chalk outline */}
+            <path
+              d="M-52 44 L-84 74 L-64 150 L-46 142 L-44 262 L44 262 L46 142 L64 150 L84 74 L52 44 Q26 30 0 30 Q-26 30 -52 44 Z"
+              fill="#16263f" fillOpacity="0.72"
+              stroke="#f8f5ef" strokeOpacity="0.5" strokeWidth="2.4" strokeDasharray="7 6" strokeLinejoin="round"
+            />
+            <line x1="0" y1="52" x2="0" y2="150" stroke="#e8c877" strokeOpacity="0.65" strokeWidth="2.4" strokeDasharray="2 7" strokeLinecap="round" />
+            {[66, 92, 118].map((y) => (
+              <circle key={y} cx="0" cy={y} r="3" fill="#e8c877" />
+            ))}
+          </g>
+        ))}
       </g>
-      <circle cx="96" cy="246" r="4" fill="#e8c877" fillOpacity="0.8" />
-      <circle cx="804" cy="246" r="4" fill="#e8c877" fillOpacity="0.8" />
 
-      {/* ── the cutting table, in perspective ─────────────────── */}
-      <polygon points="60,700 150,452 750,452 840,700" fill="url(#hero-table)" />
+      {/* ── the cutting table (lifted so a phone sees it) ─────── */}
+      <g transform="translate(0 -72)">
+      <polygon points="14,832 130,516 770,516 886,832" fill="url(#hero-table)" />
       {/* plank seams converging to the back edge */}
-      <g stroke="#160d07" strokeOpacity="0.55" strokeWidth="2">
-        <line x1="270" y1="452" x2="240" y2="700" />
-        <line x1="450" y1="452" x2="450" y2="700" />
-        <line x1="630" y1="452" x2="660" y2="700" />
+      <g stroke="#2c1c0e" strokeOpacity="0.5" strokeWidth="2.4">
+        <line x1="290" y1="516" x2="252" y2="760" />
+        <line x1="450" y1="516" x2="450" y2="760" />
+        <line x1="610" y1="516" x2="648" y2="760" />
       </g>
-      {/* wood grain + warm light pooling on the table */}
-      <g fill="none" stroke="#6b4a2c" strokeOpacity="0.35" strokeWidth="1.4">
-        <path d="M120 640 C320 618 580 618 790 644" />
-        <path d="M160 540 C340 524 560 524 748 542" />
+      <g fill="none" stroke="#a97e4c" strokeOpacity="0.4" strokeWidth="1.6">
+        <path d="M110 690 C320 668 580 668 800 694" />
+        <path d="M150 592 C340 576 560 576 756 594" />
       </g>
-      <ellipse cx="450" cy="560" rx="380" ry="115" fill="#e8c877" opacity="0.14" />
-      {/* back edge highlight where table meets the dark */}
-      <line x1="150" y1="452" x2="750" y2="452" stroke="#e8c877" strokeOpacity="0.85" strokeWidth="3" />
+      <ellipse cx="450" cy="628" rx="400" ry="118" fill="#f3dfae" opacity="0.16" />
+      <line x1="130" y1="516" x2="770" y2="516" stroke="#e8c877" strokeOpacity="0.9" strokeWidth="3.4" />
+      {/* drawer front with brass handle — reads as furniture */}
+      <polygon points="150,706 750,706 796,832 104,832" fill="url(#hero-table-front)" />
+      <line x1="150" y1="706" x2="750" y2="706" stroke="#160d07" strokeOpacity="0.7" strokeWidth="3" />
+      <rect x="404" y="724" width="92" height="10" rx="5" fill="url(#hero-thread)" />
+      <circle cx="404" cy="729" r="7" fill="#c9961a" />
+      <circle cx="496" cy="729" r="7" fill="#c9961a" />
 
-      {/* cloth spread across the table, slightly askew */}
-      <g transform="rotate(-1.6 450 565)">
-        <polygon points="238,700 292,478 612,478 668,700" fill="url(#hero-cloth)" />
-        {/* fold shading */}
-        <polygon points="292,478 380,478 356,700 238,700" fill="#ffffff" opacity="0.05" />
-        <polygon points="520,478 612,478 668,700 566,700" fill="#000000" opacity="0.16" />
-        {/* stitched gold border of the cloth */}
-        <polygon
-          points="256,700 306,492 600,492 650,700"
-          fill="none" stroke="#e8c877" strokeOpacity="0.9" strokeWidth="3"
-          strokeDasharray="7 6" strokeLinejoin="round"
-        />
-        {/* chalk cutting lines on the cloth (draw in on load) */}
-        <g fill="none" stroke="#f8f5ef" strokeLinecap="round">
+      {/* ── ivory cloth spread across the table ───────────────── */}
+      <polygon points="252,724 306,540 598,540 654,724" fill="#000000" opacity="0.28" transform="translate(0 10)" />
+      <g transform="rotate(-1.2 450 630)">
+        <polygon points="252,724 306,540 598,540 654,724" fill="url(#hero-cloth)" />
+        <polygon points="252,724 306,540 598,540 654,724" fill="url(#hero-weave)" />
+        {/* folded corner */}
+        <polygon points="598,540 620,640 574,566" fill="#d3bf97" />
+        <polygon points="598,540 620,640 574,566" fill="none" stroke="#a98f5f" strokeOpacity="0.6" strokeWidth="2" />
+        {/* chalked shirt pattern on the cloth */}
+        <g fill="none" stroke="#3d5a86" strokeLinecap="round" strokeLinejoin="round">
           <path
             className="hero-chalk"
             pathLength={100}
-            d="M330 640 C360 560 350 520 392 500 C440 478 520 492 566 522"
-            strokeOpacity="1" strokeWidth="3.6" strokeDasharray="10 7"
+            d="M392 566 L356 584 L330 640 L362 652 L366 700 L500 700 L502 652 L534 640 L508 584 L472 566 Q432 584 392 566 Z"
+            strokeOpacity="0.95" strokeWidth="3.6" strokeDasharray="9 7"
           />
+          <path d="M432 588 V696" strokeOpacity="0.75" strokeWidth="2.8" strokeDasharray="2 7" />
           <path
             className="hero-chalk hero-chalk-late"
             pathLength={100}
-            d="M318 676 C420 646 520 660 606 624"
-            strokeOpacity="0.9" strokeWidth="3" strokeDasharray="10 7"
+            d="M520 668 C552 640 588 646 600 676 C588 700 548 702 520 668 Z"
+            strokeOpacity="0.85" strokeWidth="3" strokeDasharray="9 7"
           />
-          {/* chalk X marks + measure ticks */}
-          <g strokeOpacity="1" strokeWidth="3.4">
-            <path d="M402 596 l14 14 M416 596 l-14 14" />
-            <path d="M520 566 l12 12 M532 566 l-12 12" />
+          {/* chalk X + measure ticks */}
+          <g strokeOpacity="0.95" strokeWidth="3.4">
+            <path d="M398 624 l14 14 M412 624 l-14 14" />
+            <path d="M472 612 l12 12 M484 612 l-12 12" />
           </g>
-          <g strokeOpacity="0.85" strokeWidth="2.6">
-            <path d="M340 512 h26 M353 505 v14" />
-            <path d="M556 640 h26 M569 633 v14" />
+          <g strokeOpacity="0.8" strokeWidth="2.6">
+            <path d="M340 566 h26 M353 559 v14" />
+            <path d="M540 700 h26 M553 693 v14" />
           </g>
         </g>
       </g>
 
-      {/* ── thread spools, left edge of the table ─────────────── */}
+      {/* ── measuring tape draped diagonally over the cloth ───── */}
+      <g transform="translate(452 648) rotate(-13)">
+        <rect x="-196" y="-15" width="392" height="30" rx="4" fill="#f0c93e" />
+        <rect x="-196" y="-15" width="392" height="30" rx="4" fill="none" stroke="#a87c14" strokeOpacity="0.65" strokeWidth="2" />
+        <g stroke="#5d4a08" strokeWidth="2">
+          {Array.from({ length: 27 }, (_, i) => -182 + i * 14).map((x, i) => (
+            <line key={x} x1={x} y1="-15" x2={x} y2={i % 5 === 0 ? 2 : -5} />
+          ))}
+        </g>
+        <g fill="#5d4a08" fontSize="13" fontWeight="700" textAnchor="middle">
+          {[36, 38, 40, 42, 44].map((n, i) => (
+            <text key={n} x={-140 + i * 70} y="11">{n}</text>
+          ))}
+        </g>
+        <rect x="184" y="-17" width="14" height="34" rx="3" fill="url(#hero-steel)" />
+      </g>
+
+      {/* ── thread spools, centre-left on the table ───────────── */}
       {[
-        { x: 162, y: 552, s: 1.3, thread: "#e0aa2e" },
-        { x: 226, y: 600, s: 1.05, thread: "#f2ead8" },
-        { x: 144, y: 634, s: 0.9, thread: "#a03a44" },
+        { x: 322, y: 592, s: 1.18, thread: "#e0aa2e" },
+        { x: 376, y: 628, s: 0.92, thread: "#a03a44" },
       ].map((spool) => (
         <g key={`${spool.x}-${spool.y}`} transform={`translate(${spool.x} ${spool.y}) scale(${spool.s})`}>
           <ellipse cx="0" cy="46" rx="30" ry="7" fill="#000000" opacity="0.35" />
@@ -143,53 +191,59 @@ export function HeroScene() {
           <ellipse cx="0" cy="-44" rx="9" ry="3.4" fill="#5d422a" />
         </g>
       ))}
-      {/* loose gold thread from the big spool toward the seam */}
       <path
-        d="M192 536 C246 512 268 548 318 540"
-        fill="none" stroke="url(#hero-thread)" strokeWidth="2.6" strokeLinecap="round" strokeOpacity="0.9"
+        d="M348 556 C392 534 410 566 452 556"
+        fill="none" stroke="url(#hero-thread)" strokeWidth="2.8" strokeLinecap="round" strokeOpacity="0.95"
       />
 
-      {/* ── tailor's scissors, right edge of the table ────────── */}
-      <g transform="translate(712 584) rotate(24) scale(1.25)">
-        <ellipse cx="6" cy="58" rx="52" ry="9" fill="#000000" opacity="0.35" />
-        <path d="M0 0 L-16 -118 L-2 -124 L10 -6 Z" fill="url(#hero-steel)" />
-        <path d="M0 0 L26 -112 L38 -104 L12 4 Z" fill="url(#hero-steel)" opacity="0.88" />
-        <circle cx="2" cy="-4" r="6" fill="#5d6a82" />
-        <circle cx="2" cy="-4" r="2.4" fill="#e8c877" />
-        <path d="M-2 2 C-26 18 -34 44 -22 58 C-10 70 8 58 6 38 C5 24 -2 12 -2 2" fill="none" stroke="url(#hero-steel)" strokeWidth="7" />
-        <path d="M10 4 C30 14 42 34 34 50 C26 64 6 56 6 38" fill="none" stroke="url(#hero-steel)" strokeWidth="7" opacity="0.9" />
+      {/* ── pincushion with pins, centre-right ────────────────── */}
+      <g transform="translate(592 566)">
+        <ellipse cx="0" cy="24" rx="42" ry="8" fill="#000000" opacity="0.3" />
+        <path d="M-40 22 Q-42 -16 0 -18 Q42 -16 40 22 Q0 32 -40 22 Z" fill="#b03040" />
+        <path d="M-40 22 Q0 32 40 22" fill="none" stroke="#7d1f2c" strokeWidth="3" />
+        <g stroke="#dbe3f0" strokeWidth="2.4" strokeLinecap="round">
+          <line x1="-18" y1="-12" x2="-30" y2="-40" />
+          <line x1="2" y1="-16" x2="0" y2="-46" />
+          <line x1="20" y1="-10" x2="32" y2="-36" />
+        </g>
+        <circle cx="-31" cy="-43" r="6" fill="#f0c93e" />
+        <circle cx="0" cy="-50" r="6" fill="#f8f5ef" />
+        <circle cx="33" cy="-39" r="6" fill="#3d5a86" />
       </g>
 
-      {/* buttons + pins scattered on the table */}
+      {/* ── big tailor's scissors on the cloth ────────────────── */}
+      <g transform="translate(548 656) rotate(28) scale(1.05)">
+        <ellipse cx="4" cy="56" rx="50" ry="9" fill="#000000" opacity="0.28" />
+        <path d="M0 0 L-18 -122 L-3 -128 L10 -6 Z" fill="url(#hero-steel)" stroke="#5d6a82" strokeOpacity="0.5" strokeWidth="1.4" />
+        <path d="M0 0 L28 -116 L40 -108 L12 4 Z" fill="url(#hero-steel)" opacity="0.9" stroke="#5d6a82" strokeOpacity="0.5" strokeWidth="1.4" />
+        <circle cx="2" cy="-4" r="6.4" fill="#5d6a82" />
+        <circle cx="2" cy="-4" r="2.6" fill="#e8c877" />
+        <path d="M-2 2 C-28 18 -36 46 -23 60 C-11 72 9 60 7 38 C6 24 -2 12 -2 2" fill="none" stroke="#c9961a" strokeWidth="7.5" />
+        <path d="M10 4 C32 14 44 36 36 52 C28 66 7 58 7 38" fill="none" stroke="#c9961a" strokeWidth="7.5" opacity="0.92" />
+      </g>
+
+      {/* buttons + chalk piece on the table */}
       <g>
         {[
-          [648, 512, 10], [676, 540, 8], [626, 656, 9], [262, 508, 8],
+          [428, 700, 10], [462, 714, 8], [316, 686, 8],
         ].map(([cx, cy, r]) => (
           <g key={`${cx}-${cy}`}>
-            <circle cx={cx} cy={cy} r={r} fill="#101a2c" stroke="#e8c877" strokeOpacity="0.75" strokeWidth="1.8" />
+            <circle cx={cx} cy={cy} r={r} fill="#16263f" stroke="#e8c877" strokeOpacity="0.8" strokeWidth="1.8" />
             <circle cx={cx - r / 3} cy={cy} r="1.5" fill="#e8c877" />
             <circle cx={cx + r / 3} cy={cy} r="1.5" fill="#e8c877" />
           </g>
         ))}
-        <g stroke="#dbe3f0" strokeWidth="2.2" strokeLinecap="round">
-          <line x1="300" y1="552" x2="330" y2="530" />
-          <line x1="606" y1="596" x2="634" y2="578" />
+        <g transform="translate(636 692) rotate(-14)">
+          <polygon points="0,0 46,-8 50,5 4,13" fill="#f8f5ef" />
+          <polygon points="0,0 46,-8 47,-1 2,7" fill="#ffffff" />
         </g>
-        <circle cx="332" cy="529" r="5" fill="#c0392b" />
-        <circle cx="636" cy="577" r="5" fill="#e8c877" />
-      </g>
-
-      {/* chalk piece resting by the cloth */}
-      <g transform="translate(640 470) rotate(-14)">
-        <polygon points="0,0 44,-7 48,5 4,12" fill="#f2ead8" />
-        <polygon points="0,0 44,-7 45,-1 2,6" fill="#ffffff" opacity="0.65" />
       </g>
 
       {/* the seam: dashed guide, gold thread sewn over it */}
       <path
-        d="M318 592 C408 532 500 626 596 556"
+        d="M330 614 C410 566 492 640 578 586"
         fill="none"
-        stroke="#f8f5ef"
+        stroke="#3d5a86"
         strokeOpacity="0.55"
         strokeWidth="2.2"
         strokeDasharray="2 6"
@@ -198,7 +252,7 @@ export function HeroScene() {
       <path
         data-stitch-path
         pathLength={100}
-        d="M318 592 C408 532 500 626 596 556"
+        d="M330 614 C410 566 492 640 578 586"
         fill="none"
         stroke="url(#hero-thread)"
         strokeWidth="5.6"
@@ -206,10 +260,8 @@ export function HeroScene() {
         className="hero-seam"
       />
       {/* needle riding the seam (HeroMotion places it; rests at the
-          seam's end with no JS / reduced motion) — big tapered steel
-          body, sharp point on the seam, eye with gold thread looped
-          through it and trailing behind (v25). */}
-      <g data-needle transform="translate(596 556) rotate(-38) scale(1.3)">
+          seam's end with no JS / reduced motion) */}
+      <g data-needle transform="translate(578 586) rotate(-38) scale(1.3)">
         <circle className="hero-needle-halo" cx="-40" cy="0" r="30" fill="rgba(232,200,119,0.35)" />
         <path
           d="M-84 0 C-102 -20 -116 4 -134 -16"
@@ -233,11 +285,13 @@ export function HeroScene() {
         />
       </g>
 
-      {/* chalk dust drifting over the table — ambient life */}
+      </g>
+
+      {/* chalk dust drifting in the lamplight */}
       <g fill="#f8f5ef">
         {[
-          [210, 180, 0], [660, 150, 1.2], [300, 430, 2.1], [620, 440, 0.6],
-          [450, 90, 1.7], [180, 360, 2.8], [720, 350, 0.3], [520, 660, 1.9],
+          [330, 200, 0], [580, 170, 1.2], [400, 430, 2.1], [540, 450, 0.6],
+          [450, 110, 1.7], [300, 360, 2.8], [610, 340, 0.3],
         ].map(([cx, cy, delay]) => (
           <circle
             key={`${cx}-${cy}`}
