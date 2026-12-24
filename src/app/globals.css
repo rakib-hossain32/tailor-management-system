@@ -366,19 +366,56 @@
   -webkit-print-color-adjust: exact;
 }
 
-/* Admin & worker shells: cool navy-tinted canvas + crisp white cards so the
-   navy/gold rail and the content area belong to the same colour family. */
+/* Admin & worker shells — quiet premium canvas: a soft cool gradient,
+   crisp white cards with generous radius and layered soft shadows, one
+   accent colour (owner-customizable from settings via --color-gold).
+   No loud bands; luxury comes from space, type and restraint. */
+.admin-shell {
+  background:
+    radial-gradient(1100px 480px at 85% -10%, rgba(201, 150, 26, 0.07), transparent 60%),
+    linear-gradient(180deg, #eef1f6 0%, #f4f2ec 340px, #f6f4ef 100%);
+}
 .admin-shell .paper-card,
 .admin-shell .luxury-card {
   background: #ffffff;
-  border-color: #e3e7ee;
+  border: 1px solid rgba(15, 26, 44, 0.07);
+  border-radius: 1rem;
   box-shadow:
     0 1px 2px rgba(15, 26, 44, 0.04),
-    0 10px 26px -22px rgba(15, 26, 44, 0.45);
+    0 12px 32px -24px rgba(15, 26, 44, 0.35);
 }
 .admin-shell .ledger-row {
-  border-bottom-color: rgba(15, 26, 44, 0.08);
+  border-bottom-color: rgba(15, 26, 44, 0.07);
 }
 .admin-shell .ledger-row:hover {
-  background: rgba(201, 150, 26, 0.07);
+  background: rgba(201, 150, 26, 0.06);
+}
+
+/* Stat/KPI tiles: label small, figure large in Tiro, hint quiet. */
+.stat-tile {
+  background: #ffffff;
+  border: 1px solid rgba(15, 26, 44, 0.07);
+  border-radius: 1rem;
+  box-shadow:
+    0 1px 2px rgba(15, 26, 44, 0.04),
+    0 12px 32px -24px rgba(15, 26, 44, 0.35);
+}
+
+/* Phone-first list rows that replace wide tables on small screens:
+   whole row is the tap target, min height for thumbs. */
+.tap-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.75rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid rgba(15, 26, 44, 0.07);
+  transition: background-color 0.15s ease;
+}
+.tap-row:last-child {
+  border-bottom: 0;
+}
+a.tap-row:hover,
+button.tap-row:hover {
+  background: rgba(201, 150, 26, 0.06);
 }

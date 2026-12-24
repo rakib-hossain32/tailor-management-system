@@ -1,17 +1,20 @@
 import { viewFields } from "@/server/repositories/views";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireAdminPage } from "@/lib/page-auth";
 import Link from "next/link";
-import { asc, eq, sql } from "drizzle-orm";
+import { Phone } from "lucide-react";
+import { asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { customers, garmentTypes, orderItems, orders } from "@/db/schema";
 import { PageHead, Empty } from "@/components/admin/PageHead";
 import { StatusBadge, DueBadge, UrgentBadge } from "@/components/StatusBadge";
 import { QuickStatus } from "@/components/QuickStatus";
-import { dateShort, daysUntil, relativeDay } from "@/lib/format";
+import { Button } from "@/components/ui/button";
+import { dateBn, daysUntil, relativeDay, taka, bnNumber as bn } from "@/lib/format";
 import { isOverdue } from "@/lib/order-status";
+import { toBnDigits } from "@/lib/units";
 
 export const dynamic = "force-dynamic";
+
 
 export default async function OverduePage() {
   await requireAdminPage();
@@ -19,126 +22,143 @@ export default async function OverduePage() {
     .select({ o: viewFields(orders), c: viewFields(customers) })
     .from(orders)
     .innerJoin(customers, eq(orders.customerId, customers.id))
-    .where(sql`${orders.status} not in ('delivered','cancelled')`)
+    .where(sql`${orders.status} not in ('delivered','cancelled','draft')`)
     .orderBy(asc(orders.deliveryDate))
     .limit(300);
-
-  const items = await db
-    .select({ oi: orderItems, g: viewFields(garmentTypes) })
-    .from(orderItems)
-    .innerJoin(garmentTypes, eq(orderItems.garmentTypeId, garmentTypes.id));
-  const byOrder = new Map<string, string[]>();
-  for (const it of items) {
-    const arr = byOrder.get(it.oi.orderId) ?? [];
-    if (!arr.includes(it.g.nameBn)) arr.push(it.g.nameBn);
-    byOrder.set(it.oi.orderId, arr);
-  }
 
   const late = rows.filter(({ o }) => isOverdue(o.status, o.deliveryDate));
   const next3 = rows.filter(({ o }) => {
     const d = daysUntil(o.deliveryDate);
     return !isOverdue(o.status, o.deliveryDate) && d !== null && d <= 3;
   });
+  const shown = [...late, ...next3];
+
+  const byOrder = new Map<string, string[]>();
+  if (shown.length > 0) {
+    const items = await db
+      .select({ orderId: orderItems.orderId, garment: garmentTypes.nameBn })
+      .from(orderItems)
+      .innerJoin(garmentTypes, eq(orderItems.garmentTypeId, garmentTypes.id))
+      .where(inArray(orderItems.orderId, shown.map(({ o }) => o.id)));
+    for (const it of items) {
+      const arr = byOrder.get(it.orderId) ?? [];
+      if (!arr.includes(it.garment)) arr.push(it.garment);
+      byOrder.set(it.orderId, arr);
+    }
+  }
+
   const totalDueLate = late.reduce((s, r) => s + Number(r.o.dueAmount), 0);
 
   return (
     <div className="space-y-5">
       <PageHead
-        eyebrow="ডেডলাইন"
-        title="ওভারডিউ ও আসন্ন ডেলিভারি"
-        sub="ডেলিভারি তারিখ পেরোগে যাওয়া অর্ডার সবার আগে। সঙ্গে দুই-তিন দিনের মধ্যে ডেলিভারি।"
+        eyebrow="বিক্রি ও অর্ডার"
+        title="দেরি হওয়া অর্ডার"
+        sub="ডেলিভারির তারিখ পেরিয়ে যাওয়া অর্ডার সবার আগে — কাস্টমারকে ফোন করুন, কাজ এগিয়ে নিন। সঙ্গে আগামী ৩ দিনের ডেলিভারিও দেখুন।"
         actions={
           <>
-            <span className={`rounded-sm px-4 py-2.5 text-[15px] ${late.length ? "bg-chalk text-paper" : "border border-ink/25"}`}>
-              ওভারডিউ <b className="num">{late.length}</b>
+            <span
+              className={`num inline-flex min-h-11 items-center rounded-full px-4 text-[15px] font-medium ${
+                late.length ? "bg-chalk text-paper" : "border border-ink/15 bg-white"
+              }`}
+            >
+              দেরি {bn(late.length)}টি
             </span>
-            <span className="rounded-sm border border-ink/25 px-4 py-2.5 text-[15px]">
-              আসন্ন <b className="num">{next3.length}</b>
+            <span className="num inline-flex min-h-11 items-center rounded-full border border-ink/15 bg-white px-4 text-[15px]">
+              আসন্ন {bn(next3.length)}টি
             </span>
-            <Link href="/admin/orders/board" className="rounded-sm bg-ink px-4 py-2.5 text-[15px] text-paper hover:bg-ink-2">
-              কানবান বোর্ড
-            </Link>
+            <Button asChild size="lg">
+              <Link href="/admin/orders/board">অর্ডার কোন ধাপে</Link>
+            </Button>
           </>
         }
       />
 
       {late.length > 0 && (
-        <p className="rounded-sm border border-chalk/40 bg-chalk-light px-4 py-3 text-[15.5px] text-chalk">
-          {late.length}টি অর্ডার দেরিতে — মোট বকেয়া ৳{Math.round(totalDueLate).toLocaleString("en-US")}। কাস্টমারকে
-          ফোন/ SMS করে জানান।
+        <p className="num rounded-2xl border border-chalk/30 bg-chalk-light px-4 py-3.5 text-[15.5px] leading-relaxed text-chalk">
+          {bn(late.length)}টি অর্ডার দেরিতে আছে — এগুলোতে মোট বকেয়া{" "}
+          {bn(taka(totalDueLate))}। কাস্টমারদের ফোন করে নতুন তারিখ জানিয়ে দিন।
         </p>
       )}
 
       {[
-        { key: "late", title: "ওভারডিউ", list: late },
+        { key: "late", title: "দেরি হয়ে গেছে", list: late },
         { key: "soon", title: "আগামী ৩ দিনে ডেলিভারি", list: next3 },
       ].map((section) => (
-        <section key={section.key} className="paper-card overflow-hidden">
-          <div className="flex items-center justify-between border-b border-ink/15 px-5 py-3.5">
+        <section key={section.key} className="paper-card p-4 sm:p-5">
+          <div className="flex items-baseline justify-between gap-3">
             <h2 className="text-xl">{section.title}</h2>
-            <span className="num text-[15px] text-stone">{section.list.length}টি</span>
+            <span className="num text-[15px] text-stone">{bn(section.list.length)}টি</span>
           </div>
-          <div className="overflow-x-auto">
-            <Table className="w-full min-w-[860px] text-[14.5px]">
-              <TableHeader>
-                <TableRow className="border-b border-ink/25 text-left">
-                  {["অর্ডার নং", "কাস্টমার", "পোশাক", "স্ট্যাটাস", "ডেলিভারি", "বকেয়া", "অ্যাকশন"].map((h) => (
-                    <TableHead key={h} className="smallcaps px-4 py-2.5 font-medium text-stone">
-                      {h}
-                    </TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {section.list.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={7}>
-                      <Empty>
-                        {section.key === "late" ? "✓ কোনো অর্ডার দেরিতে নেই।" : "আগামী ৩ দিনে ডেলিভারি নেই।"}
-                      </Empty>
-                    </TableCell>
-                  </TableRow>
-                )}
-                {section.list.map(({ o, c }) => {
-                  const d = daysUntil(o.deliveryDate);
-                  return (
-                    <TableRow key={o.id} className="ledger-row align-top">
-                      <TableCell className="px-4 py-3">
-                        <Link href={`/admin/orders/${o.id}`} className="chalk-link num">
-                          {o.orderNo}
-                        </Link>
-                        <div className="mt-1">
+          {section.list.length === 0 ? (
+            <Empty>
+              {section.key === "late"
+                ? "কোনো অর্ডার দেরিতে নেই — সব সময়মতো চলছে।"
+                : "আগামী ৩ দিনে কোনো ডেলিভারি নেই।"}
+            </Empty>
+          ) : (
+            <ul className="mt-2 divide-y divide-ink/6">
+              {section.list.map(({ o, c }) => {
+                const d = daysUntil(o.deliveryDate);
+                return (
+                  <li key={o.id} className="py-3.5">
+                    <div className="flex items-start gap-3">
+                      <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-gold-light text-[17px] font-semibold text-gold-dark">
+                        {c.name.charAt(0)}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Link
+                            href={`/admin/orders/${o.id}`}
+                            className="font-medium underline-offset-4 hover:underline"
+                          >
+                            {c.name}
+                          </Link>
+                          <span className="code text-[13px] text-stone">{o.orderNo}</span>
+                          <StatusBadge status={o.status} />
                           {o.priority === "urgent" && <UrgentBadge />}
                         </div>
-                      </TableCell>
-                      <TableCell className="px-4 py-3">
-                        {c.name}
-                        <span className="num block text-[12.5px] text-stone">{c.phone.replace("+88", "")}</span>
-                      </TableCell>
-                      <TableCell className="px-4 py-3 text-ink-3">{(byOrder.get(o.id) ?? []).join(", ")}</TableCell>
-                      <TableCell className="px-4 py-3">
-                        <StatusBadge status={o.status} />
-                      </TableCell>
-                      <TableCell className={`px-4 py-3 ${section.key === "late" ? "text-chalk" : ""}`}>
-                        <span className="num">{dateShort(o.deliveryDate)}</span>
-                        <span className="block text-[12.5px]">
-                          {section.key === "late"
-                            ? `${Math.abs(d ?? 0)} দিন দেরি`
-                            : relativeDay(o.deliveryDate)}
-                        </span>
-                      </TableCell>
-                      <TableCell className="px-4 py-3">
-                        {Number(o.dueAmount) > 0 ? <DueBadge due={o.dueAmount} /> : <span className="text-stone">—</span>}
-                      </TableCell>
-                      <TableCell className="px-4 py-3">
-                        <QuickStatus orderId={o.id} current={o.status} due={Number(o.dueAmount)} />
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
+                        <p className="num mt-0.5 text-[13.5px] text-ink-3">
+                          {(byOrder.get(o.id) ?? []).join(", ")} · ডেলিভারি{" "}
+                          {bn(dateBn(o.deliveryDate))}{" "}
+                          <span
+                            className={
+                              section.key === "late" ? "font-medium text-chalk" : ""
+                            }
+                          >
+                            (
+                            {section.key === "late"
+                              ? `${bn(Math.abs(d ?? 0))} দিন দেরি`
+                              : bn(relativeDay(o.deliveryDate))}
+                            )
+                          </span>
+                        </p>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        {Number(o.dueAmount) > 0 ? (
+                          <DueBadge due={o.dueAmount} />
+                        ) : (
+                          <span className="text-[13.5px] text-stone">বকেয়া নেই</span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="mt-2.5 ml-14 flex flex-wrap items-center gap-2">
+                      <QuickStatus orderId={o.id} current={o.status} due={Number(o.dueAmount)} />
+                      <Button asChild variant="outline" size="sm" className="min-h-10">
+                        <a href={`tel:${c.phone}`}>
+                          <Phone aria-hidden />
+                          <span className="num">{bn(c.phone.replace("+88", ""))}</span>
+                        </a>
+                      </Button>
+                      <Button asChild variant="ghost" size="sm" className="min-h-10">
+                        <Link href={`/admin/orders/${o.id}`}>অর্ডার খুলুন →</Link>
+                      </Button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </section>
       ))}
     </div>

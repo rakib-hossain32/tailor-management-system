@@ -103,6 +103,9 @@ interface NewOrderFormProps {
   /** Guided chain step 2 hands over the chosen profile + garment. */
   initialProfileId?: string;
   initialGarmentId?: string;
+  /** Shop-wide defaults from দোকানের সেটিংস. */
+  shopDefaultDeliveryDays?: number;
+  trialDaysBefore?: number;
 }
 
 function newLine(garment: Garment, key: number): Line {
@@ -148,6 +151,8 @@ function NewOrderFields({
   initialCustomerId,
   initialProfileId,
   initialGarmentId,
+  shopDefaultDeliveryDays = 7,
+  trialDaysBefore = 2,
   draft,
 }: NewOrderFormProps & { draft: OrderDraft | null }) {
   const initialGarment = garments.find((g) => g.id === initialGarmentId) ?? garments[0];
@@ -163,9 +168,23 @@ function NewOrderFields({
   const [delivery, setDelivery] = useState<Date | undefined>(() => {
     if (draft?.delivery) return new Date(`${draft.delivery}T00:00:00`);
     const d = new Date();
-    d.setDate(d.getDate() + initialGarment.defaultDeliveryDays);
+    // Shop setting is the general promise; a garment that needs longer
+    // keeps its own longer time.
+    d.setDate(
+      d.getDate() + Math.max(shopDefaultDeliveryDays, initialGarment.defaultDeliveryDays),
+    );
     return d;
   });
+  const [trial, setTrial] = useState<Date | undefined>(() => {
+    const base = new Date();
+    base.setDate(
+      base.getDate() +
+        Math.max(shopDefaultDeliveryDays, initialGarment.defaultDeliveryDays) -
+        trialDaysBefore,
+    );
+    return base;
+  });
+  const [trialCalendarOpen, setTrialCalendarOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [priority, setPriority] = useState<"normal" | "urgent">(draft?.priority ?? "normal");
   const [assignmentMode, setAssignmentMode] = useState<"auto" | "manual" | "unassigned">(
@@ -410,6 +429,7 @@ function NewOrderFields({
           customer_id: customer.id,
           priority,
           delivery_date: delivery ? iso(delivery) : "",
+          trial_date: trial ? iso(trial) : "",
           discount: Number(discount) || 0,
           notes: notes || undefined,
           payment: { amount: Number(advance) || 0, method },
@@ -953,6 +973,41 @@ function NewOrderFields({
                   </Button>
                 ))}
               </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>ট্রায়ালের তারিখ</Label>
+              <Popover open={trialCalendarOpen} onOpenChange={setTrialCalendarOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full justify-between font-normal text-ink"
+                  >
+                    <span className="num">
+                      {trial
+                        ? `${dateShort(trial)} (${relativeDay(iso(trial))})`
+                        : "ট্রায়াল নেই"}
+                    </span>
+                    <CalendarIcon className="size-4 text-stone" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent align="start" className="w-auto p-0">
+                  <Calendar
+                    mode="single"
+                    selected={trial}
+                    onSelect={(d) => {
+                      if (d) setTrial(d);
+                      setTrialCalendarOpen(false);
+                    }}
+                    disabled={{ before: new Date() }}
+                  />
+                </PopoverContent>
+              </Popover>
+              <p className="text-[13px] text-stone">
+                ডেলিভারির আগে কাস্টমার পরে দেখে নেবেন — তারিখটা সেটিংস অনুযায়ী
+                আগে থেকে বসানো, চাইলে বদলে দিন।
+              </p>
             </div>
 
             <div className="space-y-1.5">

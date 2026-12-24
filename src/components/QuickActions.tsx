@@ -14,11 +14,11 @@ import {
 import { PlusCircleIcon } from "lucide-react";
 
 const ITEMS: { href: string; label: string; hint: string }[] = [
-  { href: "/admin/start", label: "নতুন অর্ডার শুরু", hint: "কাস্টমার → মাপ → অর্ডার" },
+  { href: "/admin/start", label: "নতুন অর্ডার নিন", hint: "কাস্টমার → মাপ → অর্ডার" },
   { href: "/admin/customers/new", label: "নতুন কাস্টমার", hint: "নাম ও ফোন" },
   { href: "/admin/customers", label: "মাপ নিন", hint: "কাস্টমার বেছে মাপ নেওয়া" },
   { href: "/admin/payments", label: "পেমেন্ট / বকেয়া", hint: "আয় ও বকেয়া" },
-  { href: "/admin/expenses", label: "খরচ এন্ট্রি", hint: "দৈনন্দিন খরচ" },
+  { href: "/admin/expenses", label: "খরচ এন্ট্রি", hint: "দোকানের খরচ" },
   { href: "/admin/appointments", label: "অ্যাপয়েন্টমেন্ট", hint: "স্লট বুকিং" },
 ];
 

@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { AuthError, requireOwnerOrManager, type StaffSession } from "@/lib/access";
 import { ApiError } from "@/lib/api-route";
 import { createWorker as saveWorker, getWorker, updateWorker } from "@/server/services/workers";
+import { parseMoneyInput } from "@/lib/units";
 
 async function perform(work: (actor: StaffSession) => Promise<unknown>, message: string) {
   try { await work(await requireOwnerOrManager()); }
@@ -19,7 +20,7 @@ async function perform(work: (actor: StaffSession) => Promise<unknown>, message:
 export async function createWorker(form: FormData): Promise<void> {
   await perform((actor) => saveWorker(actor, {
     name: String(form.get("name") ?? ""), phone: String(form.get("phone") ?? ""), email: String(form.get("login_email") ?? ""), password: String(form.get("login_password") ?? ""),
-    role: String(form.get("role") ?? "stitching"), payType: String(form.get("pay_type") ?? "piece_rate"), monthlySalary: Number(form.get("monthly_salary")),
+    role: String(form.get("role") ?? "stitching"), payType: String(form.get("pay_type") ?? "piece_rate"), monthlySalary: parseMoneyInput(form.get("monthly_salary")),
     skillTags: String(form.get("skill_tags") ?? "").split(",").map((tag) => tag.trim()).filter(Boolean), joinedOn: String(form.get("joined_on") ?? "") || undefined,
   }), "কারিগর প্রোফাইল সংরক্ষিত হয়েছে");
 }

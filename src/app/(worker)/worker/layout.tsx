@@ -5,6 +5,7 @@ import { getStaffSession } from "@/lib/access";
 import { logoutStaff } from "@/app/(public)/staff-login/actions";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
+import { getShopProfile } from "@/server/services/shop-profile";
 
 /**
  * Worker view — its own shell, deliberately separate from the admin panel.
@@ -13,6 +14,7 @@ import { Button } from "@/components/ui/button";
 export default async function WorkerLayout({ children }: { children: React.ReactNode }) {
   const session = await getStaffSession();
   if (!session || session.role !== "worker") redirect("/staff-login?next=/worker");
+  const shop = await getShopProfile();
 
   return (
     <div className="admin-shell min-h-screen bg-[#EFF1F5]">
@@ -27,7 +29,7 @@ export default async function WorkerLayout({ children }: { children: React.React
                 কারিগর ভিউ
               </span>
               <span className="smallcaps block truncate text-[9.5px] text-gold">
-                রহমান টেইলার্স · শুধু আমার কাজ
+                {shop.nameBn} · শুধু আমার কাজ
               </span>
             </span>
           </Link>

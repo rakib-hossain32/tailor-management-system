@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/admin/SubmitButton";
 import { requireAdminPage } from "@/lib/page-auth";
 import Link from "next/link";
 import { CalendarClock } from "lucide-react";
@@ -85,15 +86,15 @@ export default async function StartOrderPage({
         <form action={openCustomerFromAppointment}>
           <input type="hidden" name="id" value={a.id} />
           <input type="hidden" name="return_path" value="/admin/start" />
-          <Button
-            type="submit"
+          <SubmitButton
+           
             size="lg"
             variant="gold"
             className="min-h-12"
             title="বুকিংয়ের নাম-ফোন দিয়েই কাস্টমার খাতা তৈরি হবে — আবার টাইপ করতে হবে না, সোজা মাপের পেজে নিয়ে যাবে"
           >
             কাস্টমার খাতায় নিন →
-          </Button>
+          </SubmitButton>
         </form>
       )}
     </li>

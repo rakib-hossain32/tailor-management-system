@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/admin/SubmitButton";
 import { requireAdminPage } from "@/lib/page-auth";
 import Link from "next/link";
 import { eq } from "drizzle-orm";
@@ -96,9 +97,9 @@ export default async function AppointmentsPage({
   return (
     <div className="space-y-5">
       <PageHead
-        eyebrow="অ্যাপয়েন্টমেন্ট"
-        title="ক্যালেন্ডার ও স্লট"
-        sub="কাস্টমার অনলাইনে বুক করে বা রিসেপশন ফোনে নেন। প্রতি স্লট ৩০ মিনিট, শুক্রবার ছুটি।"
+        eyebrow="কাস্টমার সেবা"
+        title="কাস্টমার বুকিং"
+        sub="কে কখন মাপ দিতে আসবেন — অনলাইন বুকিং আর ফোনে নেওয়া বুকিং এক জায়গায়। কাস্টমার এলে “কাস্টমার খাতায় নিন” চাপলেই মাপের পেজ খুলবে।"
         actions={
           <Button asChild variant="outline">
             <Link href="/book">পাবলিক বুকিং পেজ ↗</Link>
@@ -139,9 +140,9 @@ export default async function AppointmentsPage({
               <form action={openCustomerFromAppointment} className="pt-1">
                 <input type="hidden" name="id" value={focusRow.id} />
                 <input type="hidden" name="return_path" value={returnPath} />
-                <Button type="submit" size="sm" variant="gold">
+                <SubmitButton size="sm" variant="gold">
                   কাস্টমার খাতায় নিন → (বুকিংয়ের তথ্য দিয়েই তৈরি হবে)
-                </Button>
+                </SubmitButton>
               </form>
             )}
           </CardHeader>
@@ -236,14 +237,14 @@ export default async function AppointmentsPage({
                           <form action={openCustomerFromAppointment}>
                             <input type="hidden" name="id" value={a.id} />
                             <input type="hidden" name="return_path" value={returnPath} />
-                            <Button
-                              type="submit"
+                            <SubmitButton
+                             
                               variant="gold"
                               className="min-h-12 w-full text-[15.5px]"
                               title="বুকিংয়ের নাম-ফোন দিয়েই কাস্টমার খাতা তৈরি হবে — আবার টাইপ করতে হবে না, সোজা মাপের পেজে নিয়ে যাবে"
                             >
                               কাস্টমার খাতায় নিন →
-                            </Button>
+                            </SubmitButton>
                           </form>
                         )}
                         <div className="grid grid-cols-4 gap-1.5">
@@ -270,13 +271,13 @@ export default async function AppointmentsPage({
                                 <input type="hidden" name="id" value={a.id} />
                                 <input type="hidden" name="status" value={s} />
                                 <input type="hidden" name="return_path" value={returnPath} />
-                                <Button
-                                  type="submit"
+                                <SubmitButton
+                                 
                                   variant={s === "confirmed" ? "default" : "outline"}
                                   className={`min-h-11 w-full px-1 text-[13.5px] ${s === "cancelled" || s === "no_show" ? "text-chalk" : ""}`}
                                 >
                                   {label}
-                                </Button>
+                                </SubmitButton>
                               </form>
                             );
                           })}
@@ -358,9 +359,9 @@ export default async function AppointmentsPage({
                 <Label htmlFor="ap-notes">নোট</Label>
                 <Textarea id="ap-notes" name="notes" rows={2} placeholder="ঐচ্ছিক" />
               </div>
-              <Button type="submit" className="w-full">
+              <SubmitButton className="w-full">
                 যোগ করুন
-              </Button>
+              </SubmitButton>
             </form>
           </CardContent>
         </Card>

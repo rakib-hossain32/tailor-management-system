@@ -55,7 +55,7 @@ export default async function CustomersPage({
     .select({ customerId: customers.id, due: sql<string>`coalesce(sum(${orders.dueAmount}),0)` })
     .from(orders)
     .innerJoin(customers, eq(orders.customerId, customers.id))
-    .where(sql`${orders.status} not in ('delivered','cancelled')`)
+    .where(sql`${orders.status} <> 'cancelled'`)
     .groupBy(customers.id);
   const dueByCustomer = new Map(dueRows.map((d) => [d.customerId, Number(d.due)]));
 
@@ -63,12 +63,12 @@ export default async function CustomersPage({
     <div className="space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="smallcaps text-stone">কাস্টমার ব্যবস্থাপনা</div>
-          <h1 className="mt-1 text-3xl sm:text-4xl">কাস্টমার খাতা</h1>
-          <p className="mt-1 text-[15px] text-ink-3">মোট {rows.length} জন — ফোন নম্বর দিয়ে দ্রুত খুঁজুন</p>
+          <div className="smallcaps text-stone">কাস্টমার সেবা</div>
+          <h1 className="mt-1 text-3xl sm:text-4xl">সব কাস্টমার</h1>
+          <p className="mt-1 text-[15px] text-ink-3">মোট <span className="num">{rows.length} জন</span> — নাম বা ফোন নম্বর দিয়ে খুঁজুন, কার্ডে চাপ দিলে মাপ, অর্ডার আর বকেয়া দেখা যাবে।</p>
         </div>
         <Button asChild size="lg">
-          <Link href="/admin/customers/new">+ নতুন কাস্টমার</Link>
+          <Link href="/admin/customers/new">+ নতুন কাস্টমার যোগ</Link>
         </Button>
       </header>
 

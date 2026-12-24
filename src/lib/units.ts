@@ -90,6 +90,23 @@ export function parseMeasurementInput(raw: string): number {
   return Number.isFinite(asNumber) ? asNumber : NaN;
 }
 
+/**
+ * Parse a money/quantity entry typed by the owner. Bengali digits,
+ * thousand commas and a leading ৳ are all accepted ("২,৫০০", "৳2500",
+ * "২.৫") — the forms invite Bengali typing, so the server must
+ * understand it. Returns NaN for anything unparseable.
+ */
+export function parseMoneyInput(raw: unknown): number {
+  if (typeof raw === "number") return Number.isFinite(raw) ? raw : NaN;
+  if (raw == null) return NaN;
+  const normalized = normalizeDigits(String(raw))
+    .replace(/[৳,\s]/g, "")
+    .trim();
+  if (normalized === "") return NaN;
+  const asNumber = Number(normalized);
+  return Number.isFinite(asNumber) ? asNumber : NaN;
+}
+
 export function inchToCm(inch: number): number {
   return round2(inch * CM_PER_INCH);
 }

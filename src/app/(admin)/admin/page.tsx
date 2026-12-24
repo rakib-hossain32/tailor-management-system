@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/admin/SubmitButton";
 import { viewFields } from "@/server/repositories/views";
 import { requireAdminPage } from "@/lib/page-auth";
 import Link from "next/link";
@@ -199,7 +200,7 @@ export default async function DashboardPage({
   const kpis = [
     { label: "আজকের নতুন অর্ডার", value: String(newToday.length), sub: "নতুন এন্ট্রি" },
     { label: "আজ ডেলিভারি", value: String(dueToday.length), sub: "হাতে দিতে হবে" },
-    { label: "ওভারডিউ", value: String(overdue.length), sub: "দেরি হয়েছে", alert: overdue.length > 0 },
+    { label: "দেরি হওয়া অর্ডার", value: String(overdue.length), sub: "দেরি হয়েছে", alert: overdue.length > 0 },
     { label: "আজকের আয়", value: taka(incomeToday), sub: "ক্যাশ + ডিজিটাল" },
     { label: "মোট বকেয়া", value: taka(totalDue), sub: `${active.length}টি খোলা অর্ডার` },
   ];
@@ -208,8 +209,8 @@ export default async function DashboardPage({
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="smallcaps text-stone">অ্যাডমিন কন্ট্রোল সেন্টার</div>
-          <h1 className="mt-1 text-3xl sm:text-4xl">দোকানের দৈনন্দিন হিসাব ও কাজ বণ্টন</h1>
+          <div className="smallcaps text-stone">ড্যাশবোর্ড</div>
+          <h1 className="mt-1 text-3xl sm:text-4xl">আজকের কাজ</h1>
           <p className="mt-1 text-[15px] text-ink-3">
             {dateShort(today)} · শুক্রবার ছুটি বাদে প্রতিদিন সকাল ১০টা – রাত ৯টা
           </p>
@@ -217,10 +218,10 @@ export default async function DashboardPage({
         <div className="flex flex-wrap items-center gap-2.5">
           <BarcodeScanner />
           <Button asChild size="default">
-            <Link href="/admin/start">+ নতুন অর্ডার শুরু</Link>
+            <Link href="/admin/start">+ নতুন অর্ডার নিন</Link>
           </Button>
           <Button asChild variant="outline" size="default">
-            <Link href="/admin/tasks">কাজ বণ্টন বোর্ড</Link>
+            <Link href="/admin/tasks">কাজ বণ্টন ও QC</Link>
           </Button>
           <QuickActions />
         </div>
@@ -264,7 +265,7 @@ export default async function DashboardPage({
             </CardDescription>
           </div>
           <Button asChild variant="gold">
-            <Link href="/admin/start">+ নতুন অর্ডার শুরু করুন</Link>
+            <Link href="/admin/start">+ নতুন অর্ডার নিন করুন</Link>
           </Button>
         </CardHeader>
         <CardContent className="pt-3">
@@ -385,10 +386,10 @@ export default async function DashboardPage({
               {/* 1-Click Auto Distribute All Unassigned Tasks */}
               <form action={autoDistributeTasks}>
                 <input type="hidden" name="return_path" value="/admin" />
-                <Button type="submit" variant="gold">
+                <SubmitButton variant="gold">
                   <Sparkles className="size-4" />
                   স্বয়ংক্রিয়ভাবে সব কাজ বণ্টন করুন
-                </Button>
+                </SubmitButton>
               </form>
 
               {/* Default Policy Switcher */}
@@ -404,9 +405,9 @@ export default async function DashboardPage({
                     <SelectItem value="unassigned">নীতি: বণ্টন ছাড়া রাখা</SelectItem>
                   </SelectContent>
                 </Select>
-                <Button type="submit" variant="outline">
+                <SubmitButton variant="outline">
                   নীতি সেভ
-                </Button>
+                </SubmitButton>
               </form>
             </div>
           </div>
@@ -508,9 +509,9 @@ export default async function DashboardPage({
                               ))}
                             </SelectContent>
                           </Select>
-                          <Button type="submit" size="default" variant="default">
+                          <SubmitButton size="default" variant="default">
                             বণ্টন করুন
-                          </Button>
+                          </SubmitButton>
                         </form>
 
                         {/* 1-click Auto for this single task */}
@@ -518,10 +519,10 @@ export default async function DashboardPage({
                           <form action={autoDistributeTasks}>
                             <input type="hidden" name="task_id" value={t.id} />
                             <input type="hidden" name="return_path" value="/admin" />
-                            <Button type="submit" variant="gold" size="default" title="স্বয়ংক্রিয়ভাবে কম চাপের কারিগরকে দিন">
+                            <SubmitButton variant="gold" size="default" title="স্বয়ংক্রিয়ভাবে কম চাপের কারিগরকে দিন">
                               <Sparkles className="size-3.5" />
                               অটো
-                            </Button>
+                            </SubmitButton>
                           </form>
                         )}
                       </div>
@@ -541,7 +542,7 @@ export default async function DashboardPage({
           <CardHeader className="flex flex-row items-center justify-between border-b border-ink/10 pb-3.5">
             <div>
               <CardTitle className="text-xl">খোলা অর্ডার — ডেডলাইন অনুযায়ী</CardTitle>
-              <CardDescription>ওভারডিউ এবং আসন্ন ডেলিভারি সবার উপরে</CardDescription>
+              <CardDescription>দেরি হওয়া ও আসন্ন ডেলিভারি সবার উপরে</CardDescription>
             </div>
             <Button asChild variant="outline" size="sm">
               <Link href="/admin/orders">সব অর্ডার →</Link>

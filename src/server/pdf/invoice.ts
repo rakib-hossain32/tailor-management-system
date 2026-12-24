@@ -10,9 +10,10 @@ import {
   orderItems,
   orders,
   payments,
-  settings,
 } from "@/db/schema";
 import { viewFields } from "@/server/repositories/views";
+import { getShopProfile } from "@/server/services/shop-profile";
+import { getCustomization } from "@/server/services/customization";
 import { getPinnedMeasurementSchemas } from "@/server/repositories/measurement-schema";
 import { dateBn, dateShort, taka } from "@/lib/format";
 import { formatMeasurement, toBnDigits } from "@/lib/units";
@@ -70,17 +71,17 @@ export async function buildInvoicePdf(
   if (!head.length) return null;
   const { o, c } = head[0];
 
-  const [items, pays, shopRows, profiles] = await Promise.all([
+  const [items, pays, shop, customization, profiles] = await Promise.all([
     db
       .select({ oi: orderItems, g: viewFields(garmentTypes) })
       .from(orderItems)
       .innerJoin(garmentTypes, eq(orderItems.garmentTypeId, garmentTypes.id))
       .where(eq(orderItems.orderId, id)),
     db.select().from(payments).where(eq(payments.orderId, id)).orderBy(asc(payments.receivedAt)),
-    db.select().from(settings).where(eq(settings.key, "shop")).limit(1),
+    getShopProfile(),
+    getCustomization(),
     db.select().from(measurementProfiles).where(eq(measurementProfiles.customerId, c.id)),
   ]);
-  const shop = (shopRows[0]?.value ?? {}) as Record<string, string>;
   const setIds = items.map((i) => i.oi.measurementSetId).filter(Boolean) as string[];
   const sets = setIds.length
     ? await db.select().from(measurementSets).where(inArray(measurementSets.id, setIds))
@@ -100,7 +101,7 @@ export async function buildInvoicePdf(
     barcolor: "000000",
   });
 
-  const shopName = shop.name_bn ?? "রহমান টেইলার্স";
+  const shopName = shop.nameBn;
   const typeLabel =
     o.type === "alteration" ? "অল্টারেশন" : o.type === "bulk" ? "গ্রুপ অর্ডার" : "নতুন অর্ডার";
 
@@ -125,7 +126,7 @@ export async function buildInvoicePdf(
       const shopMeta = [
         shop.address,
         shop.phone ? `ফোন: ${toBnDigits(shop.phone.replace("+88", ""))}` : null,
-        shop.hours,
+        shop.hoursLine || null,
       ]
         .filter(Boolean)
         .join(" · ");
@@ -267,8 +268,9 @@ export async function buildInvoicePdf(
         T(toBnDigits(taka(p.amount)), M + 128, ty, { width: 62, size: 9.5, color: INK, align: "right", lineBreak: false });
         ty += 13.5;
       }
-      if (shop.invoice_footer) {
-        ty = T(shop.invoice_footer, M, ty + 4, { width: 190, size: 8.5, color: GRAY, lineGap: 1.3 });
+      const receiptFooter = customization.receiptFooter || shop.invoiceFooter;
+      if (receiptFooter) {
+        ty = T(receiptFooter, M, ty + 4, { width: 190, size: 8.5, color: GRAY, lineGap: 1.3 });
       }
 
       let sy = y;

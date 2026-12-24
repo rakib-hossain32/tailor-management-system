@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/admin/SubmitButton";
 import { requireAdminPage } from "@/lib/page-auth";
 import Link from "next/link";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -27,7 +28,7 @@ export default async function NewCustomerPage({
   return (
     <div className="space-y-5">
       <Link href="/admin/customers" className="chalk-link text-[14.5px] text-gold-dark">
-        ← কাস্টমার খাতা
+        ← সব কাস্টমার
       </Link>
 
       <PageHead
@@ -148,9 +149,9 @@ export default async function NewCustomerPage({
             </Card>
 
             <div className="flex flex-col gap-3">
-              <Button type="submit" size="lg">
+              <SubmitButton size="lg">
                 তৈরি করুন ও মাপ নিন →
-              </Button>
+              </SubmitButton>
               <Button asChild type="button" variant="outline" size="lg">
                 <Link href="/admin/customers">বাতিল</Link>
               </Button>

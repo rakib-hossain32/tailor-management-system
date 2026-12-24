@@ -8,6 +8,8 @@ import { authSecret, SESSION_MAX_AGE } from "@/lib/auth";
 import { sign, SESSION_COOKIE } from "@/lib/session";
 import { requestClientKey, takeRateLimit } from "@/lib/rate-limit";
 
+import { getShopProfile } from "@/server/services/shop-profile";
+
 export const dynamic = "force-dynamic";
 const TTL_MS = 5 * 60_000;
 type Pending = { digest: string; exp: number; attempts: number };
@@ -52,7 +54,7 @@ export async function POST(req: Request) {
         const sent = await fetch(url, {
           method: "POST",
           headers: { "content-type": "application/json", authorization: `Bearer ${process.env.SMS_WEBHOOK_TOKEN}` },
-          body: JSON.stringify({ to: phone, message: `আপনার রহমান টেইলার্স লগইন কোড: ${code}। মেয়াদ ৫ মিনিট।`, code, expires_in_seconds: 300 }),
+          body: JSON.stringify({ to: phone, message: `আপনার ${(await getShopProfile()).nameBn} লগইন কোড: ${code}। মেয়াদ ৫ মিনিট।`, code, expires_in_seconds: 300 }),
           signal: AbortSignal.timeout(10000),
         });
         if (!sent.ok) return fail("SMS_FAILED", "কোড পাঠানো যায়নি — কিছুক্ষণ পরে চেষ্টা করুন", 503);

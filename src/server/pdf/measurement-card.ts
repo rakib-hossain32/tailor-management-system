@@ -8,9 +8,9 @@ import {
   measurementProfiles,
   measurementSets,
   orders,
-  settings,
 } from "@/db/schema";
 import { viewFields } from "@/server/repositories/views";
+import { getShopProfile } from "@/server/services/shop-profile";
 import { getPinnedMeasurementSchemas } from "@/server/repositories/measurement-schema";
 import { dateBn, dateShort, formatPhone } from "@/lib/format";
 import { formatMeasurement, toBnDigits } from "@/lib/units";
@@ -74,8 +74,8 @@ export async function buildMeasurementCardPdf(
   if (!rows.length) return null;
   const { s, p, c, g } = rows[0];
 
-  const [shopRows, recentOrders] = await Promise.all([
-    db.select().from(settings).where(eq(settings.key, "shop")).limit(1),
+  const [shop, recentOrders] = await Promise.all([
+    getShopProfile(),
     db
       .select({ o: viewFields(orders) })
       .from(orders)
@@ -83,7 +83,6 @@ export async function buildMeasurementCardPdf(
       .orderBy(descOrd(orders.createdAt))
       .limit(6),
   ]);
-  const shop = (shopRows[0]?.value ?? {}) as Record<string, string>;
 
   const pinned = (await getPinnedMeasurementSchemas([s])).get(s.garmentSchemaVersionId)!;
   const schema = pinned.measurementSchema as unknown as MeasurementSchema;
@@ -110,7 +109,7 @@ export async function buildMeasurementCardPdf(
     barcolor: "000000",
   });
 
-  const shopName = shop.name_bn ?? "রহমান টেইলার্স";
+  const shopName = shop.nameBn;
 
   const buffer = await renderDynamicPdf({
     width: PAGE_W,

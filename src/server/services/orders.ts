@@ -11,6 +11,7 @@ import { viewFields } from "@/server/repositories/views";
 import { recordAudit } from "@/server/audit";
 import { canTransition, statusMeta } from "@/lib/order-status";
 import { getCurrentStageRates } from "./garments";
+import { queueCustomerSms } from "./notifications";
 import { authorize, bool, changedFields, page, present, searchTerms, uuid, type Actor, type Input, type ListOptions } from "./ops-common";
 const STAGES = ["cutting", "stitching", "finishing"] as const;
 type Stage = (typeof STAGES)[number];
@@ -150,6 +151,15 @@ export async function createOrder(staff: Actor, body: Input) {
     return { id: order.id, orderNo, receipt, dueThatDay: dueCount.n };
   });
   const warnings = result.dueThatDay > 6 ? [`${result.dueThatDay}টি অর্ডার একই দিনে ডেলিভারির জন্য আছে — চাপ বেশি হতে পারে।`] : [];
+  const [summary] = await db.select().from(orders).where(eq(orders.id, result.id)).limit(1);
+  await queueCustomerSms({
+    event: "orderConfirmed",
+    customerId,
+    orderNo: result.orderNo,
+    orderId: result.id,
+    dueAmount: Number(summary?.dueAmount ?? 0),
+    dateLabel: deliveryDate,
+  });
   return { id: result.id, order_no: result.orderNo, receipt_no: result.receipt, warnings };
 }
 
@@ -227,6 +237,19 @@ export async function changeOrderStatus(actor: Actor, id: string, input: Input) 
     await tx.insert(orderEvents).values({ orderId, fromStatus: current.status, toStatus: to, note: note ?? (to === "delivered" && override ? `বকেয়া সহ ডেলিভারি: ${reason}` : null), actorId: actor.userId });
     await recordAudit(tx, { actorId: actor.userId, action: "status", entity: "order", entityId: orderId, details: { from: current.status, to, override, reason } });
   });
+  if (to === "ready" || to === "delivered") {
+    const [summary] = await db.select().from(orders).where(eq(orders.id, orderId)).limit(1);
+    if (summary) {
+      await queueCustomerSms({
+        event: to === "ready" ? "orderReady" : "orderDelivered",
+        customerId: summary.customerId,
+        orderNo: summary.orderNo,
+        orderId,
+        dueAmount: Number(summary.dueAmount),
+        dateLabel: summary.deliveryDate,
+      });
+    }
+  }
   return { ok: true, status: to };
 }
 

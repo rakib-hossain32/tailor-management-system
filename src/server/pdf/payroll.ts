@@ -1,8 +1,9 @@
 import "server-only";
 import { asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { settings, tasks, workers } from "@/db/schema";
+import { tasks, workers } from "@/db/schema";
 import { viewFields } from "@/server/repositories/views";
+import { getShopProfile } from "@/server/services/shop-profile";
 import { dateBn, taka } from "@/lib/format";
 import { toBnDigits } from "@/lib/units";
 import {
@@ -28,23 +29,29 @@ import {
 const PAGE_W = 595.3; // A4 width
 const MIN_H = 420;
 
-export async function buildPayrollPdf(): Promise<{ buffer: Buffer; fileName: string }> {
+export async function buildPayrollPdf(
+  period?: { from: string; to: string } | null,
+): Promise<{ buffer: Buffer; fileName: string }> {
   // Same aggregation as the payroll page: per-worker totals in a
   // subquery first (a view has no PK for functional dependency).
   const totals = db
     .select({
       workerId: tasks.workerId,
       total: sql<string>`coalesce(sum(${tasks.pieceRate}),0)`.as("total"),
-      earned: sql<string>`coalesce(sum(${tasks.pieceRate}) filter (where ${tasks.status} = 'qc_passed'),0)`.as("earned"),
+      earned: period
+        ? sql<string>`coalesce(sum(${tasks.pieceRate}) filter (where ${tasks.status} = 'qc_passed' and ${tasks.completedAt} >= ${new Date(`${period.from}T00:00:00`)} and ${tasks.completedAt} < ${new Date(new Date(`${period.to}T00:00:00`).getTime() + 86_400_000)}),0)`.as("earned")
+        : sql<string>`coalesce(sum(${tasks.pieceRate}) filter (where ${tasks.status} = 'qc_passed'),0)`.as("earned"),
       pending: sql<string>`coalesce(sum(${tasks.pieceRate}) filter (where ${tasks.status} in ('assigned','in_progress','rework','done')),0)`.as("pending"),
-      passed: sql<number>`count(*) filter (where ${tasks.status} = 'qc_passed')::int`.as("passed"),
+      passed: period
+        ? sql<number>`count(*) filter (where ${tasks.status} = 'qc_passed' and ${tasks.completedAt} >= ${new Date(`${period.from}T00:00:00`)} and ${tasks.completedAt} < ${new Date(new Date(`${period.to}T00:00:00`).getTime() + 86_400_000)})::int`.as("passed")
+        : sql<number>`count(*) filter (where ${tasks.status} = 'qc_passed')::int`.as("passed"),
       rework: sql<number>`count(*) filter (where ${tasks.status} = 'rework')::int`.as("rework"),
       open: sql<number>`count(*) filter (where ${tasks.status} in ('assigned','in_progress','rework','done'))::int`.as("open"),
     })
     .from(tasks)
     .groupBy(tasks.workerId)
     .as("task_totals");
-  const [rawRows, shopRows] = await Promise.all([
+  const [rawRows, shop] = await Promise.all([
     db
       .select({
         w: viewFields(workers),
@@ -59,7 +66,7 @@ export async function buildPayrollPdf(): Promise<{ buffer: Buffer; fileName: str
       .leftJoin(totals, eq(totals.workerId, workers.id))
       .where(eq(workers.isActive, true))
       .orderBy(asc(workers.name)),
-    db.select().from(settings).where(eq(settings.key, "shop")).limit(1),
+    getShopProfile(),
   ]);
   const rows = rawRows.map((r) => ({
     ...r,
@@ -69,8 +76,7 @@ export async function buildPayrollPdf(): Promise<{ buffer: Buffer; fileName: str
     rework: r.rework ?? 0,
     open: r.open ?? 0,
   }));
-  const shop = (shopRows[0]?.value ?? {}) as Record<string, string>;
-  const shopName = shop.name_bn ?? "রহমান টেইলার্স";
+  const shopName = shop.nameBn;
   const grandEarned = rows.reduce((s, r) => s + r.earned, 0);
   const grandPending = rows.reduce((s, r) => s + r.pending, 0);
   const today = new Date();
@@ -93,7 +99,12 @@ export async function buildPayrollPdf(): Promise<{ buffer: Buffer; fileName: str
       T(`তারিখ: ${toBnDigits(dateBn(today))}`, M, y, { width: W, size: 8.5, color: GRAY, align: "right", lineBreak: false });
       y += 13;
       y = T(shopName, M, y, { width: W, size: 19, color: INK }) + 1;
-      y = T("কারিগরের মজুরি হিসাব — পিস-রেট অনুযায়ী, QC পাস হলেই জমা মজুরিতে যোগ হয়", M, y, { width: W, size: 10, color: DARK }) + 6;
+      y = T(
+        period
+          ? `কারিগরের মজুরি হিসাব — ${toBnDigits(dateBn(period.from))} থেকে ${toBnDigits(dateBn(period.to))} পর্যন্ত QC পাস হওয়া কাজ`
+          : "কারিগরের মজুরি হিসাব — সব সময়ের, QC পাস হলেই জমা মজুরিতে যোগ হয়",
+        M, y, { width: W, size: 10, color: DARK },
+      ) + 6;
       y = drawRule(doc, M, y, W, 1.6, INK) + 9;
 
       // summary strip

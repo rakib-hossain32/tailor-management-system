@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
+import { parseMoneyInput, toBnDigits } from "@/lib/units";
 import { useRouter } from "next/navigation";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -32,6 +33,7 @@ export function QuickPayment({
   receivedBy?: string;
 }) {
   const router = useRouter();
+  const amountId = useId();
   const [amount, setAmount] = useState(due > 0 ? String(Math.round(due)) : "");
   const [method, setMethod] = useState("cash");
   const [txn, setTxn] = useState("");
@@ -43,6 +45,10 @@ export function QuickPayment({
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (submitting.current) return;
+    if (!(parseMoneyInput(amount) > 0)) {
+      setMsg({ ok: false, text: "টাকার পরিমাণ ঠিকভাবে লিখুন — যেমন ৫০০" });
+      return;
+    }
     submitting.current = true;
     setBusy(true);
     setMsg(null);
@@ -51,14 +57,14 @@ export function QuickPayment({
       if (pendingPayment.current?.fingerprint !== fingerprint) {
         pendingPayment.current = {
           fingerprint, key: crypto.randomUUID(),
-          kind: Number(amount) >= due && due > 0 ? "final" : "installment",
+          kind: parseMoneyInput(amount) >= due && due > 0 ? "final" : "installment",
         };
       }
       const res = await fetch(`/api/v1/orders/${orderId}/payments`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          amount,
+          amount: parseMoneyInput(amount),
           method,
           txnId: txn || undefined,
           kind: pendingPayment.current.kind,
@@ -72,7 +78,7 @@ export function QuickPayment({
         pendingPayment.current = null;
         setMsg({
           ok: true,
-          text: `রসিদ ${data.receipt_no} — বকেয়া ৳${Number(data.due_amount).toLocaleString("en-US")}`,
+          text: `রসিদ ${data.receipt_no} — বকেয়া ৳${toBnDigits(Number(data.due_amount).toLocaleString("en-US"))}`,
         });
         setTxn("");
         setAmount("");
@@ -94,9 +100,9 @@ export function QuickPayment({
     <form onSubmit={submit} className="space-y-3">
       <div className="grid grid-cols-2 gap-2.5">
         <div className="space-y-1.5">
-          <Label htmlFor="pay-amount">টাকার পরিমাণ</Label>
+          <Label htmlFor={amountId}>টাকার পরিমাণ</Label>
           <Input
-            id="pay-amount"
+            id={amountId}
             inputMode="decimal"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
@@ -130,7 +136,7 @@ export function QuickPayment({
       )}
 
       <Button type="submit" disabled={busy} className="w-full">
-        {busy ? "সেভ হচ্ছে…" : `পেমেন্ট গ্রহণ — ৳${Number(amount || 0).toLocaleString("en-US")}`}
+        {busy ? "সেভ হচ্ছে…" : `পেমেন্ট গ্রহণ — ৳${toBnDigits((parseMoneyInput(amount) || 0).toLocaleString("en-US"))}`}
       </Button>
 
       {msg && (

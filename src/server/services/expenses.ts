@@ -10,7 +10,11 @@ import { amount, authorize, bool, changedFields, choice, date, page, present, re
 function fields(input: Input, current?: typeof expenseRecords.$inferSelect) {
   const value = amount(input.amount ?? (current ? Number(current.amount) : undefined), "খরচ");
   if (Number(value) <= 0) throw new ApiError(422, "VALIDATION_ERROR", "খরচের পরিমাণ শূন্যের বেশি দিন");
-  return { category: required(input.category ?? current?.category, "খরচের ক্যাটাগরি", 100), amount: value, date: date(input.date ?? current?.date, "তারিখ")!,
+  const expenseDate = date(input.date ?? current?.date, "তারিখ")!;
+  const todayLocal = new Date();
+  const todayIso = `${todayLocal.getFullYear()}-${String(todayLocal.getMonth() + 1).padStart(2, "0")}-${String(todayLocal.getDate()).padStart(2, "0")}`;
+  if (expenseDate > todayIso) throw new ApiError(422, "VALIDATION_ERROR", "ভবিষ্যতের তারিখে খরচ লেখা যাবে না — আজ বা আগের তারিখ দিন");
+  return { category: required(input.category ?? current?.category, "খরচের ক্যাটাগরি", 100), amount: value, date: expenseDate,
     method: choice(input.method, ["cash", "bkash", "nagad", "rocket", "card", "bank"], "পেমেন্ট মাধ্যম", current?.method ?? "cash"), note: input.note === undefined ? current?.note ?? null : text(input.note, "নোট", 2000) || null, isActive: bool(input.isActive, current?.isActive ?? true) };
 }
 export async function listExpenses(actor: Actor, options?: ListOptions) {

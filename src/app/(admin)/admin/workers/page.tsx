@@ -1,11 +1,14 @@
 import { requireAdminPage } from "@/lib/page-auth";
-import { ClickableRow } from "@/components/admin/ClickableRow";
 import Link from "next/link";
 import { asc, inArray } from "drizzle-orm";
 import { HardHat, PlusCircle, UserCheck, UserX } from "lucide-react";
 import { db } from "@/db";
 import { tasks, workers } from "@/db/schema";
-import { PageHead } from "@/components/admin/PageHead";
+import { PageHead, Empty } from "@/components/admin/PageHead";
+import { LiveSearchInput } from "@/components/admin/LiveFilters";
+import { SubmitButton } from "@/components/admin/SubmitButton";
+import { DateField } from "@/components/DateField";
+import { normalizeDigits, toBnDigits } from "@/lib/units";
 import { Pagination } from "@/components/admin/Pagination";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -20,14 +23,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { createWorker, toggleWorker } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -43,7 +38,7 @@ const ROLE_BN: Record<string, string> = {
 export default async function WorkersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; ok?: string; error?: string }>;
+  searchParams: Promise<{ page?: string; q?: string; ok?: string; error?: string }>;
 }) {
   const session = await requireAdminPage();
   const canManage = ["owner", "manager"].includes(session.role);
@@ -74,25 +69,37 @@ export default async function WorkersPage({
     if (t.status === "qc_passed") s.earned += Number(t.pieceRate ?? 0);
   }
 
-  const totalPages = Math.max(1, Math.ceil(allWorkers.length / PAGE_SIZE));
+  const q = (sp.q ?? "").trim();
+  const qNorm = normalizeDigits(q).toLowerCase();
+  const filtered = q
+    ? allWorkers.filter((w) =>
+        [w.name, w.phone ?? "", ROLE_BN[w.role] ?? w.role, ...w.skillTags]
+          .join(" ")
+          .toLowerCase()
+          .includes(qNorm) ||
+        normalizeDigits(w.phone ?? "").includes(qNorm),
+      )
+    : allWorkers;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
-  const rows = allWorkers.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const rows = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const isOwner = session.role === "owner";
 
   const activeCount = allWorkers.filter((w) => w.isActive).length;
 
   return (
     <div className="space-y-5">
       <PageHead
-        eyebrow="কারিগর ব্যবস্থাপনা"
-        title="কারিগর তালিকা"
-        sub={`মোট ${allWorkers.length} জন কারিগর (${activeCount} জন সক্রিয়)। নতুন কারিগর যোগ করুন, কাজের চাপ দেখুন এবং মজুরি হিসাব করুন।`}
+        eyebrow="কারিগর ও কাজ"
+        title="সব কারিগর"
+        sub={`মোট ${toBnDigits(allWorkers.length)} জন কারিগর (${toBnDigits(activeCount)} জন সক্রিয়)। নতুন কারিগর যোগ করুন, কার হাতে কত কাজ আছে দেখুন, মজুরির হিসাব খুলুন।`}
         actions={
           <>
             {canManage && <Button asChild variant="outline">
-              <Link href="/admin/workers/payroll">পেরোল শিট</Link>
+              <Link href="/admin/workers/payroll">কারিগরের মজুরি</Link>
             </Button>}
             <Button asChild variant="default">
-              <Link href="/admin/tasks">কাজ বণ্টন বোর্ড</Link>
+              <Link href="/admin/tasks">কাজ বণ্টন ও QC</Link>
             </Button>
           </>
         }
@@ -109,55 +116,71 @@ export default async function WorkersPage({
         <Card>
           <CardHeader>
             <CardTitle>কারিগর তালিকা</CardTitle>
-            <CardDescription>নামে ক্লিক করলে বিস্তারিত কাজ ও মজুরি দেখা যাবে।</CardDescription>
+            <CardDescription>
+              {canManage
+                ? "নামে চাপ দিলে তাঁর কাজের ইতিহাস ও মজুরি দেখা যাবে।"
+                : "কার হাতে কত কাজ চলছে, এখানে দেখা যাবে।"}
+            </CardDescription>
+            <LiveSearchInput
+              value={q}
+              params={{}}
+              placeholder="নাম, ফোন নম্বর বা দক্ষতা দিয়ে খুঁজুন…"
+              className="mt-3"
+            />
           </CardHeader>
           <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>কারিগর</TableHead>
-                  <TableHead>ধরন</TableHead>
-                  <TableHead>দক্ষতা</TableHead>
-                  <TableHead>খোলা কাজ</TableHead>
-                  <TableHead>সম্পন্ন</TableHead>
-                  {canManage && <TableHead>জমা মজুরি</TableHead>}
-                  <TableHead className="text-right">অবস্থা</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+            {rows.length === 0 ? (
+              <Empty>
+                {q
+                  ? `“${q}” দিয়ে কোনো কারিগর পাওয়া যায়নি। নাম বা ফোন নম্বর মিলিয়ে আবার খুঁজুন।`
+                  : "এখনো কোনো কারিগর যোগ করা হয়নি। পাশের ফর্ম থেকে প্রথম কারিগর যোগ করুন।"}
+              </Empty>
+            ) : (
+              <ul className="divide-y divide-ink/6">
                 {rows.map((w) => {
-                  const s = stats.get(w.id) ?? { open: 0, done: 0, earned: 0 };
-                  return (
-                    <ClickableRow key={w.id} href={`/admin/workers/${w.id}`}>
-                      <TableCell>
-                        {canManage ? <Link href={`/admin/workers/${w.id}`} className="chalk-link font-medium">
-                          {w.name}
-                        </Link> : <span className="font-medium">{w.name}</span>}
-                        <span className="num block text-[13px] text-stone">
-                          {w.phone ? w.phone.replace("+88", "") : "ফোন নেই"}
+                  const st = stats.get(w.id) ?? { open: 0, done: 0, earned: 0 };
+                  const inner = (
+                    <>
+                      <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-gold-light text-[17px] font-semibold text-gold-dark">
+                        {w.name.charAt(0)}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span className="font-medium">{w.name}</span>
+                          <Badge variant="outline">{ROLE_BN[w.role] ?? w.role}</Badge>
+                          {!w.isActive && <Badge variant="secondary">নিষ্ক্রিয়</Badge>}
                         </span>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline">{ROLE_BN[w.role] ?? w.role}</Badge>
-                      </TableCell>
-                      <TableCell className="text-[13.5px] text-ink-3">
-                        {w.skillTags.length ? w.skillTags.join(", ") : "—"}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={s.open > 3 ? "destructive" : s.open > 0 ? "gold" : "secondary"}>
-                          {s.open}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="num text-ink-3">{s.done}</TableCell>
-                      {canManage && <TableCell className="num font-medium">৳{s.earned.toLocaleString("en-US")}</TableCell>}
-                      <TableCell className="text-right">
-                        <form action={toggleWorker}>
+                        <span className="num mt-0.5 block text-[13.5px] text-stone">
+                          {w.phone ? toBnDigits(w.phone.replace("+88", "")) : "ফোন নেই"}
+                          {w.skillTags.length ? ` · ${w.skillTags.join(", ")}` : ""}
+                        </span>
+                        <span className="num mt-0.5 block text-[13.5px] text-ink-3">
+                          চলমান কাজ {toBnDigits(st.open)}টি · সম্পন্ন {toBnDigits(st.done)}টি
+                          {canManage ? ` · জমা মজুরি ৳${toBnDigits(st.earned.toLocaleString("en-US"))}` : ""}
+                        </span>
+                      </span>
+                    </>
+                  );
+                  return (
+                    <li key={w.id} className="flex items-center gap-2">
+                      {canManage ? (
+                        <Link
+                          href={`/admin/workers/${w.id}`}
+                          className="tap-row min-w-0 flex-1 !border-b-0"
+                        >
+                          {inner}
+                        </Link>
+                      ) : (
+                        <span className="tap-row min-w-0 flex-1 !border-b-0">{inner}</span>
+                      )}
+                      {canManage && (
+                        <form action={toggleWorker} className="shrink-0">
                           <input type="hidden" name="id" value={w.id} />
-                          <Button
-                            type="submit"
-                            disabled={!canManage}
+                          <SubmitButton
                             size="sm"
                             variant={w.isActive ? "outline" : "secondary"}
+                            pendingText="…"
+                            aria-label={w.isActive ? `${w.name}কে নিষ্ক্রিয় করুন` : `${w.name}কে সক্রিয় করুন`}
                           >
                             {w.isActive ? (
                               <>
@@ -168,21 +191,21 @@ export default async function WorkersPage({
                                 <UserX className="size-3.5" /> নিষ্ক্রিয়
                               </>
                             )}
-                          </Button>
+                          </SubmitButton>
                         </form>
-                      </TableCell>
-                    </ClickableRow>
+                      )}
+                    </li>
                   );
                 })}
-              </TableBody>
-            </Table>
+              </ul>
+            )}
 
             <div className="-mx-5 mt-2">
               <Pagination
                 page={safePage}
                 totalPages={totalPages}
                 basePath="/admin/workers"
-                total={allWorkers.length}
+                total={filtered.length}
                 label="কারিগর"
               />
             </div>
@@ -197,7 +220,7 @@ export default async function WorkersPage({
               নতুন কারিগর যোগ করুন
             </CardTitle>
             <CardDescription>
-              নতুন কারিগর যোগ করলেই কাজ বণ্টন বোর্ডে তাঁকে বেছে নেওয়া যাবে।
+              নতুন কারিগর যোগ করলেই কাজ বণ্টন ও QC পেজে তাঁকে বেছে নেওয়া যাবে।
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -218,15 +241,24 @@ export default async function WorkersPage({
                 />
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="w-login-email">লগইন ইমেইল (ঐচ্ছিক)</Label>
-                <Input id="w-login-email" name="login_email" type="email" autoComplete="off" className="num" />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="w-login-password">লগইন পাসওয়ার্ড (ঐচ্ছিক)</Label>
-                <Input id="w-login-password" name="login_password" type="password" minLength={8} autoComplete="new-password" />
-                <p className="text-[13px] text-stone">ফোন নম্বর ও অন্তত ৮ অক্ষরের পাসওয়ার্ড দিলে নিজের কাজ দেখার লগইন চালু হবে।</p>
-              </div>
+              {isOwner ? (
+                <>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="w-login-email">লগইন ইমেইল (ঐচ্ছিক)</Label>
+                    <Input id="w-login-email" name="login_email" type="email" autoComplete="off" className="num" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="w-login-password">লগইন পাসওয়ার্ড (ঐচ্ছিক)</Label>
+                    <Input id="w-login-password" name="login_password" type="password" minLength={10} autoComplete="new-password" />
+                    <p className="text-[13px] text-stone">ফোন নম্বর ও অন্তত ১০ অক্ষরের পাসওয়ার্ড দিলে কারিগর নিজের কাজ দেখার লগইন পাবেন।</p>
+                  </div>
+                </>
+              ) : (
+                <p className="rounded-lg bg-paper px-3.5 py-2.5 text-[13.5px] text-ink-3">
+                  কারিগরের লগইন শুধু মালিক তৈরি করতে পারেন। আপনি প্রোফাইল যোগ করে
+                  দিন, মালিক পরে লগইন চালু করে দেবেন।
+                </p>
+              )}
 
               <div className="space-y-1.5">
                 <Label>কারিগরের ধরন *</Label>
@@ -256,14 +288,19 @@ export default async function WorkersPage({
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="w-salary">মাসিক বেতন (ঐচ্ছিক, শুধু salary হলে)</Label>
+                <Label htmlFor="w-salary">মাসিক বেতন (শুধু মাসিক বেতনের কারিগরের জন্য)</Label>
                 <Input
                   id="w-salary"
                   name="monthly_salary"
                   inputMode="decimal"
-                  placeholder="যেমন 18000"
+                  placeholder="যেমন ১৮,০০০"
                   className="num"
                 />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label>যোগদানের তারিখ (ঐচ্ছিক)</Label>
+                <DateField name="joined_on" />
               </div>
 
               <div className="space-y-1.5">
@@ -271,10 +308,10 @@ export default async function WorkersPage({
                 <Input id="w-skills" name="skill_tags" placeholder="পাঞ্জাবি, শার্ট, কুর্তা" />
               </div>
 
-              <Button type="submit" className="w-full">
+              <SubmitButton className="w-full" pendingText="যোগ হচ্ছে…">
                 <HardHat className="size-4" />
                 কারিগর যোগ করুন
-              </Button>
+              </SubmitButton>
             </form>
           </CardContent>
         </Card>}

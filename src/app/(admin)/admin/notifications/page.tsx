@@ -1,88 +1,51 @@
 import { requireAdminPage } from "@/lib/page-auth";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import Link from "next/link";
 import { desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { notifications, orders } from "@/db/schema";
 import { PageHead, Empty } from "@/components/admin/PageHead";
+import { LiveSearchInput } from "@/components/admin/LiveFilters";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { dateBn, bnNumber as bn } from "@/lib/format";
+import { normalizeDigits, toBnDigits } from "@/lib/units";
+import { getCustomization } from "@/server/services/customization";
 
 export const dynamic = "force-dynamic";
 
-const TEMPLATES = [
-  {
-    code: "order.confirmed",
-    event: "অর্ডার নিশ্চিত",
-    to: "কাস্টমার",
-    body: "আসসালামু আলাইকুম {নাম}, আপনার অর্ডার {অর্ডার_নং} গৃহীত হয়েছে। ডেলিভারি: {তারিখ}। বকেয়া: {টাকা}৳। — {দোকান}",
-    on: true,
-  },
-  {
-    code: "order.trial_ready",
-    event: "ট্রায়ালের জন্য ডাক",
-    to: "কাস্টমার",
-    body: "আপনার পোশাকের ট্রায়ালের জন্য {তারিখ}-এর মধ্যে দোকানে আসুন। — {দোকান}",
-    on: true,
-  },
-  {
-    code: "order.ready",
-    event: "রেডি",
-    to: "কাস্টমার",
-    body: "আপনার অর্ডার {অর্ডার_নং} তৈরি। বকেয়া {টাকা}৳। আসার সময়: {সময়}। — {দোকান}",
-    on: true,
-  },
-  {
-    code: "payment.due_reminder",
-    event: "বকেয়া রিমাইন্ডার",
-    to: "কাস্টমার",
-    body: "আপনার অর্ডারের বকেয়া {টাকা}৳ পরিশোধ করুন। — {দোকান}",
-    on: true,
-  },
-  {
-    code: "appointment.reminder",
-    event: "অ্যাপয়েন্টমেন্ট রিমাইন্ডার",
-    to: "কাস্টমার",
-    body: "আপনার অ্যাপয়েন্টমেন্ট {তারিখ} {সময়}। প্রয়োজনে বাতিল করতে জানান। — {দোকান}",
-    on: true,
-  },
-  {
-    code: "order.overdue",
-    event: "ওভারডিউ (ইন-অ্যাপ)",
-    to: "ম্যানেজার",
-    body: "{অর্ডার_নং} ডেলিভারি তারিখ পেরিয়ে গেছে — জরুরি দৃষ্টি দিন।",
-    on: true,
-  },
-  {
-    code: "stock.low",
-    event: "লো-স্টক (ইন-অ্যাপ)",
-    to: "ম্যানেজার",
-    body: "{কাপড়} স্টক রিঅর্ডার লেভেলের নিচে নেমেছে।",
-    on: true,
-  },
-  {
-    code: "festival.reminder",
-    event: "ঈদ অফার (মার্কেটিং)",
-    to: "কাস্টমার (opt-in)",
-    body: "ঈদের অর্ডারের সময় এসে গেছে — আগে বুকিং করলে সময়মতো পাবেন। বন্ধ করতে STOP লিখুন।",
-    on: false,
-  },
-];
 
-const STATUS_BN: Record<string, { label: string; fg: string; bg: string }> = {
-  queued: { label: "কিউতে", fg: "#46546C", bg: "#ECE7DE" },
-  sent: { label: "পাঠানো", fg: "#1B4F8F", bg: "#DCE9F8" },
-  delivered: { label: "ডেলিভারড", fg: "#1D6B3F", bg: "#D9F0E1" },
-  failed: { label: "ব্যর্থ", fg: "#8E2C22", bg: "#F8DEDA" },
+const EVENT_BN: Record<string, string> = {
+  order_confirmed: "অর্ডার নিশ্চিত",
+  order_ready: "অর্ডার তৈরি",
+  order_delivered: "ডেলিভারি সম্পন্ন",
+  appointment_confirmed: "বুকিং নিশ্চিত",
 };
 
-/** Unicode Bangla SMS: ~70 chars per segment (16-bit). */
+const STATUS_BN: Record<string, { label: string; fg: string; bg: string }> = {
+  queued: { label: "তালিকায় জমা", fg: "#46546C", bg: "#ECE7DE" },
+  sent: { label: "পাঠানো হয়েছে", fg: "#1B4F8F", bg: "#DCE9F8" },
+  delivered: { label: "পৌঁছেছে", fg: "#1D6B3F", bg: "#D9F0E1" },
+  failed: { label: "পাঠানো যায়নি", fg: "#8E2C22", bg: "#F8DEDA" },
+};
+
+/** Unicode Bangla SMS: ~70 chars per segment. */
 function segments(body: string): number {
   return Math.max(1, Math.ceil(body.length / 70));
 }
 
-export default async function NotificationsPage() {
+export default async function NotificationsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
   await requireAdminPage();
-  const [rows, counts] = await Promise.all([
+  const sp = await searchParams;
+  const q = (sp.q ?? "").trim();
+
+  const [rows, counts, customization] = await Promise.all([
     db
-      .select({ n: notifications, orderNo: orders.orderNo })
+      .select({ n: notifications, orderNo: orders.orderNo, orderId: orders.id })
       .from(notifications)
       .leftJoin(orders, eq(notifications.relatedOrderId, orders.id))
       .orderBy(desc(notifications.createdAt))
@@ -91,128 +54,162 @@ export default async function NotificationsPage() {
       .select({ status: notifications.status, n: sql<number>`count(*)::int` })
       .from(notifications)
       .groupBy(notifications.status),
+    getCustomization(),
   ]);
 
   const countMap = Object.fromEntries(counts.map((c) => [c.status, c.n]));
+  const qNorm = normalizeDigits(q).toLowerCase();
+  const visible = q
+    ? rows.filter(
+        ({ n, orderNo }) =>
+          n.body.toLowerCase().includes(qNorm) ||
+          normalizeDigits(n.recipient).includes(qNorm) ||
+          (orderNo ?? "").toLowerCase().includes(qNorm) ||
+          (EVENT_BN[n.templateCode] ?? "").includes(q),
+      )
+    : rows;
+
+  const templates = [
+    { event: "অর্ডার নিশ্চিত হলে", body: customization.smsTemplates.orderConfirmed },
+    { event: "অর্ডার তৈরি হলে", body: customization.smsTemplates.orderReady },
+    { event: "ডেলিভারি হলে", body: customization.smsTemplates.orderDelivered },
+    { event: "বুকিং নিশ্চিত হলে", body: customization.smsTemplates.appointmentConfirmed },
+  ];
 
   return (
     <div className="space-y-5">
       <PageHead
-        eyebrow="নোটিফিকেশন"
-        title="SMS লগ ও টেমপ্লেট"
-        sub="সব বার্তা কিউয়ের মাধ্যমে যায়, প্রযোজকের সঙ্গে সংযোগ না থাকলে পুনরায় চেষ্টা করা হয়। বাংলা বার্তা Unicode — অক্ষর সীমা মেনে টেমপ্লেট রাখুন।"
+        eyebrow="কাস্টমার সেবা"
+        title="কাস্টমারকে SMS"
+        sub="অর্ডার নিশ্চিত, তৈরি ও ডেলিভারির সময় কাস্টমারের জন্য বার্তা তৈরি হয়। কোন বার্তা কাকে গেছে বা জমা আছে, এখানে দেখুন।"
         actions={
-          <div className="flex flex-wrap gap-2 text-[14.5px]">
-            {(["delivered", "sent", "queued", "failed"] as const).map((s) => (
-              <span key={s} className="rounded-sm border border-ink/25 px-3 py-1.5">
-                {STATUS_BN[s].label} <b className="num">{countMap[s] ?? 0}</b>
-              </span>
-            ))}
-          </div>
+          <Button asChild size="lg" variant="outline">
+            <Link href="/admin/settings#settings-sms">বার্তার লেখা বদলান</Link>
+          </Button>
         }
       />
 
+      <Alert>
+        <AlertDescription>
+          {customization.smsEnabled ? (
+            <>
+              বার্তা তৈরি <b>চালু</b> আছে। তবে সৎ কথা: এখনো কোনো SMS কোম্পানির
+              সঙ্গে সংযোগ করা হয়নি, তাই বার্তাগুলো এখানে তালিকায় জমা হয় —
+              কাস্টমারের ফোনে এখনো পৌঁছায় না। সংযোগ হলেই এই লেখাতেই পাঠানো
+              শুরু হবে।
+            </>
+          ) : (
+            <>
+              বার্তা তৈরি <b>বন্ধ</b> আছে — নতুন কোনো বার্তা তৈরি হচ্ছে না।
+              চালু করতে{" "}
+              <Link
+                href="/admin/settings#settings-sms"
+                className="font-medium text-gold-dark underline-offset-4 hover:underline"
+              >
+                দোকানের সেটিংসে
+              </Link>{" "}
+              যান।
+            </>
+          )}
+        </AlertDescription>
+      </Alert>
+
+      <div className="flex flex-wrap gap-2 text-[14.5px]">
+        {(["queued", "sent", "delivered", "failed"] as const).map((s) => (
+          <span
+            key={s}
+            className="num rounded-full border border-ink/12 bg-white px-3.5 py-1.5"
+          >
+            {STATUS_BN[s].label} <b>{bn(countMap[s] ?? 0)}টি</b>
+          </span>
+        ))}
+      </div>
+
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)]">
-        <section className="paper-card overflow-hidden">
-          <div className="border-b border-ink/15 px-5 py-3.5">
-            <h2 className="text-xl">সাম্প্রতিক বার্তা</h2>
-          </div>
-          <div className="overflow-x-auto">
-            <Table className="w-full min-w-[720px] text-[14.5px]">
-              <TableHeader>
-                <TableRow className="border-b border-ink/25 text-left">
-                  {["ইভেন্ট", "প্রাপক", "বার্তা", "স্ট্যাটাস", "সময়"].map((h) => (
-                    <TableHead key={h} className="smallcaps px-4 py-2.5 font-medium text-stone">
-                      {h}
-                    </TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={5}>
-                      <Empty>কোনো বার্তা পাঠানো হয়নি।</Empty>
-                    </TableCell>
-                  </TableRow>
-                )}
-                {rows.map(({ n, orderNo }) => {
-                  const st = STATUS_BN[n.status] ?? STATUS_BN.queued;
-                  return (
-                    <TableRow key={n.id} className="ledger-row align-top">
-                      <TableCell className="px-4 py-3">
-                        <span className="code text-[13px] text-stone">{n.templateCode}</span>
-                        {orderNo && <span className="code block text-[13px]">{orderNo}</span>}
-                      </TableCell>
-                      <TableCell className="num px-4 py-3 text-ink-3">{n.recipient}</TableCell>
-                      <TableCell className="px-4 py-3 text-[14px] text-ink-2">
-                        {n.body}
-                        <span className="mt-1 block text-[12px] text-stone">
-                          {n.body.length} অক্রিষ্ট · {segments(n.body)} সেগমেন্ট
-                        </span>
-                      </TableCell>
-                      <TableCell className="px-4 py-3">
-                        <span
-                          className="rounded-full px-2.5 py-0.5 text-[13px]"
-                          style={{ color: st.fg, backgroundColor: st.bg }}
+        <section className="paper-card p-4 sm:p-5">
+          <h2 className="text-xl">সাম্প্রতিক বার্তা</h2>
+          <LiveSearchInput
+            value={q}
+            params={{}}
+            placeholder="নাম, ফোন নম্বর বা অর্ডার নম্বর দিয়ে খুঁজুন…"
+            className="mt-3"
+          />
+          {visible.length === 0 ? (
+            <Empty>
+              {q
+                ? `“${q}” দিয়ে কোনো বার্তা পাওয়া যায়নি।`
+                : "এখনো কোনো বার্তা তৈরি হয়নি। নতুন অর্ডার নিশ্চিত হলেই এখানে বার্তা জমা হবে।"}
+            </Empty>
+          ) : (
+            <ul className="mt-2 divide-y divide-ink/6">
+              {visible.map(({ n, orderNo, orderId }) => {
+                const st = STATUS_BN[n.status] ?? STATUS_BN.queued;
+                return (
+                  <li key={n.id} className="py-3.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium">
+                        {EVENT_BN[n.templateCode] ?? n.templateCode}
+                      </span>
+                      <span
+                        className="rounded-full px-2.5 py-0.5 text-[13px]"
+                        style={{ color: st.fg, backgroundColor: st.bg }}
+                      >
+                        {st.label}
+                      </span>
+                      {orderNo && orderId && (
+                        <Link
+                          href={`/admin/orders/${orderId}`}
+                          className="code text-[13px] text-gold-dark underline-offset-4 hover:underline"
                         >
-                          {st.label}
-                        </span>
-                      </TableCell>
-                      <TableCell className="num px-4 py-3 text-[13px] text-stone">
-                        {n.sentAt
-                          ? new Date(n.sentAt).toLocaleString("en-GB", {
-                              timeZone: "Asia/Dhaka",
-                              day: "2-digit",
-                              month: "2-digit",
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })
-                          : "—"}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
+                          {orderNo}
+                        </Link>
+                      )}
+                      <span className="num ml-auto text-[13px] text-stone">
+                        {bn(dateBn(n.createdAt))}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 rounded-xl bg-paper px-3.5 py-2.5 text-[14.5px] leading-relaxed text-ink-2">
+                      {n.body}
+                    </p>
+                    <p className="num mt-1.5 text-[13px] text-stone">
+                      প্রাপক {bn(n.recipient.replace("+88", ""))} · {bn(n.body.length)}{" "}
+                      অক্ষর · {bn(segments(n.body))}টি SMS অংশ
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </section>
 
-        <section className="paper-card">
-          <div className="border-b border-ink/15 px-5 py-3.5">
-            <h2 className="text-xl">টেমপ্লেট</h2>
-            <p className="text-[13.5px] text-stone">
-              প্রতিটি ইভেন্ট চালু/বন্ধ করা যায়; {"{চলক}"} নাম দিয়ে বার্তা তৈরি হয়।
-            </p>
-          </div>
-          <ul className="divide-y divide-ink/10">
-            {TEMPLATES.map((t) => (
-              <li key={t.code} className="px-5 py-3.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[15.5px] font-medium">{t.event}</span>
-                  <span className="rounded-full bg-gold-light px-2 py-0.5 text-[12.5px] text-gold-dark">{t.to}</span>
-                  <span
-                    className={`ml-auto rounded-sm px-2 py-0.5 text-[12.5px] ${
-                      t.on ? "bg-[#D9F0E1] text-[#1D6B3F]" : "bg-paper-3 text-stone"
-                    }`}
-                  >
-                    {t.on ? "চালু" : "বন্ধ"}
-                  </span>
+        <section className="paper-card h-fit p-4 sm:p-5">
+          <h2 className="text-xl">বার্তার লেখা</h2>
+          <p className="mt-1 text-[13.5px] leading-relaxed text-stone">
+            এই লেখাতেই বার্তা তৈরি হয়। বদলাতে চাইলে সেটিংসে যান —{" "}
+            {"{name}"}, {"{order}"}, {"{due}"}, {"{date}"}, {"{shop}"}{" "}
+            জায়গায় আসল তথ্য বসে।
+          </p>
+          <ul className="mt-3 divide-y divide-ink/6">
+            {templates.map((t) => (
+              <li key={t.event} className="py-3">
+                <div className="flex items-center gap-2">
+                  <span className="font-medium">{t.event}</span>
+                  <Badge variant={customization.smsEnabled ? "success" : "secondary"}>
+                    {customization.smsEnabled ? "চালু" : "বন্ধ"}
+                  </Badge>
                 </div>
-                <p className="mt-1.5 text-[14px] text-ink-3">{t.body}</p>
-                <div className="code mt-1 text-[12px] text-stone">
-                  {t.code} · {t.body.length} অক্রিষ্ট · {segments(t.body)} সেগমেন্ট
-                </div>
+                <p className="mt-1 text-[14px] leading-relaxed text-ink-3">{t.body}</p>
+                <p className="num mt-1 text-[12.5px] text-stone">
+                  {bn(t.body.length)} অক্ষর · {bn(segments(t.body))}টি SMS অংশ
+                </p>
               </li>
             ))}
           </ul>
+          <Button asChild variant="outline" className="mt-3 min-h-11 w-full">
+            <Link href="/admin/settings#settings-sms">সেটিংসে লেখা বদলান →</Link>
+          </Button>
         </section>
       </div>
-
-      <p className="text-[14px] text-stone">
-        প্রযোজক: SSL Wireless / Alpha SMS (গেটওয়ে অ্যাবস্ট্রাকশন — বদলানো সহজ)। মার্কেটিং বার্তা শুধু sms_opt_in =
-        true কাস্টমারকে, সঙ্গে “বন্ধ করতে STOP” নির্দেশনা।
-      </p>
     </div>
   );
 }

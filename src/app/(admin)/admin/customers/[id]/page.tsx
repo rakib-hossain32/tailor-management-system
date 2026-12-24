@@ -34,11 +34,11 @@ export default async function CustomerDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; ok?: string; error?: string }>;
 }) {
   await requireAdminPage();
   const { id } = await params;
-  const { tab = "overview" } = await searchParams;
+  const { tab = "overview", ok, error } = await searchParams;
 
   const cRows = await db.select().from(customers).where(eq(customers.id, id)).limit(1);
   if (cRows.length === 0) notFound();
@@ -55,7 +55,7 @@ export default async function CustomerDetailPage({
   ]);
 
   const totalDue = custOrders
-    .filter((r) => !["delivered", "cancelled"].includes(r.o.status))
+    .filter((r) => r.o.status !== "cancelled")
     .reduce((s, r) => s + Number(r.o.dueAmount), 0);
   const totalSpent = custPayments.reduce((s, p) => s + Number(p.amount), 0);
 
@@ -89,7 +89,7 @@ export default async function CustomerDetailPage({
   return (
     <div className="space-y-5">
       <Link href="/admin/customers" className="chalk-link inline-block text-[14.5px] text-gold-dark">
-        ← কাস্টমার খাতা
+        ← সব কাস্টমার
       </Link>
 
       <header className="paper-card p-5 sm:p-6">
@@ -132,7 +132,7 @@ export default async function CustomerDetailPage({
         <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-ink/15 pt-4 sm:grid-cols-4">
           {[
             { l: "মোট অর্ডার", v: String(custOrders.length) },
-            { l: "খোলা বকেয়া", v: taka(totalDue), alert: totalDue > 0 },
+            { l: "মোট বকেয়া", v: taka(totalDue), alert: totalDue > 0 },
             { l: "মোট পরিশোধ", v: taka(totalSpent) },
             { l: "মাপ প্রোফাইল", v: String(profiles.length) },
           ].map((s) => (
@@ -144,6 +144,8 @@ export default async function CustomerDetailPage({
         </dl>
       </header>
 
+      {ok && <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-[15px] text-emerald-900">{ok}</p>}
+      {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-[15px] text-red-900">{error}</p>}
       <nav className="flex flex-wrap gap-2">
         {TABS.map((t) => (
           <Link
@@ -365,6 +367,7 @@ export default async function CustomerDetailPage({
         <section className="paper-card">
           <div className="flex items-center justify-between border-b border-ink/15 px-5 py-3.5">
             <h2 className="text-xl">পেমেন্ট ইতিহাস</h2>
+            <a href="/admin/payments" className="text-[14px] font-medium text-gold-dark underline underline-offset-4">বকেয়া থেকে টাকা নিন →</a>
             <span className="num text-[15px]">
               মোট {taka(totalSpent)} {totalDue > 0 && <span className="text-chalk">· বকেয়া {taka(totalDue)}</span>}
             </span>

@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/admin/SubmitButton";
 import { viewFields } from "@/server/repositories/views";
 import { requireAdminPage } from "@/lib/page-auth";
 import Link from "next/link";
@@ -99,22 +100,22 @@ export default async function TasksPage({
     <div className="space-y-5">
       <PageHead
         eyebrow="কাজ বণ্টন ও QC"
-        title="কারিগরের কাজের বোর্ড"
+        title="কাজ বণ্টন ও QC"
         sub={`প্রতি পৃষ্ঠায় সর্বোচ্চ ${PAGE_SIZE}টি কাজ দেখানো হয় — এতে ফ্রন্টএন্ড ও সার্ভার দুটোই হালকা থাকে। মোট ${filtered.length}টি কাজ, ${openCount}টি চলমান এবং ${unassignedCount}টি অবণ্টিত।`}
         actions={
           <>
             <form action={autoDistributeTasks}>
               <input type="hidden" name="return_path" value="/admin/tasks" />
-              <Button type="submit" variant="gold">
+              <SubmitButton variant="gold">
                 <Sparkles className="size-4" />
                 স্বয়ংক্রিয় বণ্টন
-              </Button>
+              </SubmitButton>
             </form>
             <Button asChild variant="outline">
-              <Link href="/admin/workers">কারিগর তালিকা</Link>
+              <Link href="/admin/workers">সব কারিগর</Link>
             </Button>
             <Button asChild variant="default">
-              <Link href="/admin/orders/board">কানবান বোর্ড</Link>
+              <Link href="/admin/orders/board">অর্ডার কোন ধাপে</Link>
             </Button>
           </>
         }
@@ -247,9 +248,9 @@ export default async function TasksPage({
                                 name="return_path"
                                 value={`/admin/tasks?worker=${sp.worker ?? "all"}&page=${safePage}`}
                               />
-                              <Button type="submit" className="h-10 w-full">
+                              <SubmitButton className="h-10 w-full">
                                 শুরু করলাম
-                              </Button>
+                              </SubmitButton>
                             </form>
                           )}
 
@@ -261,9 +262,9 @@ export default async function TasksPage({
                                 name="return_path"
                                 value={`/admin/tasks?worker=${sp.worker ?? "all"}&page=${safePage}`}
                               />
-                              <Button type="submit" variant="gold" className="h-10 w-full">
+                              <SubmitButton variant="gold" className="h-10 w-full">
                                 <Sparkles className="size-4" /> অটো বণ্টন
-                              </Button>
+                              </SubmitButton>
                             </form>
                           )}
 
@@ -276,9 +277,9 @@ export default async function TasksPage({
                                 name="return_path"
                                 value={`/admin/tasks?worker=${sp.worker ?? "all"}&page=${safePage}`}
                               />
-                              <Button type="submit" className="h-10 w-full">
+                              <SubmitButton className="h-10 w-full">
                                 শেষ করলাম
-                              </Button>
+                              </SubmitButton>
                             </form>
                           )}
 
@@ -292,12 +293,12 @@ export default async function TasksPage({
                                   name="return_path"
                                   value={`/admin/tasks?worker=${sp.worker ?? "all"}&page=${safePage}`}
                                 />
-                                <Button
-                                  type="submit"
+                                <SubmitButton
+                                 
                                   className="h-10 w-full bg-[#1D6B3F] text-white hover:bg-[#1D6B3F]/90"
                                 >
                                   ✓ QC পাস
-                                </Button>
+                                </SubmitButton>
                               </form>
                               <form action={moveTask}>
                                 <input type="hidden" name="id" value={t.id} />
@@ -307,9 +308,9 @@ export default async function TasksPage({
                                   name="return_path"
                                   value={`/admin/tasks?worker=${sp.worker ?? "all"}&page=${safePage}`}
                                 />
-                                <Button type="submit" variant="destructive" className="h-10 w-full">
+                                <SubmitButton variant="destructive" className="h-10 w-full">
                                   রিওয়ার্ক
-                                </Button>
+                                </SubmitButton>
                               </form>
                             </div>
                           )}

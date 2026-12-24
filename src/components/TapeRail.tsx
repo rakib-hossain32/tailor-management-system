@@ -1,5 +1,6 @@
 "use client";
 
+import { SubmitButton } from "@/components/admin/SubmitButton";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -80,52 +81,52 @@ interface NavGroup {
  * run the shop. The dashboard stands alone above the groups.
  */
 const TOP_ITEMS: NavItem[] = [
-  { href: "/admin", label: "ড্যাশবোর্ড", icon: LayoutDashboard },
+  { href: "/admin", label: "আজকের কাজ", icon: LayoutDashboard },
 ];
 
 const GROUPS: NavGroup[] = [
   {
     title: "বিক্রি ও অর্ডার",
     items: [
-      { href: "/admin/orders", label: "অর্ডার তালিকা", icon: ClipboardList, badge: "orders", badgeTone: "soft" },
-      { href: "/admin/start", label: "নতুন অর্ডার শুরু", icon: PlusCircle },
-      { href: "/admin/orders/board", label: "কানবান বোর্ড", icon: Kanban },
-      { href: "/admin/orders/overdue", label: "ওভারডিউ তালিকা", icon: AlertTriangle, badge: "overdue", badgeTone: "red" },
+      { href: "/admin/orders", label: "সব অর্ডার", icon: ClipboardList, badge: "orders", badgeTone: "soft" },
+      { href: "/admin/start", label: "নতুন অর্ডার নিন", icon: PlusCircle },
+      { href: "/admin/orders/board", label: "অর্ডার কোন ধাপে", icon: Kanban },
+      { href: "/admin/orders/overdue", label: "দেরি হওয়া অর্ডার", icon: AlertTriangle, badge: "overdue", badgeTone: "red" },
     ],
   },
   {
     title: "কাস্টমার সেবা",
     items: [
-      { href: "/admin/customers", label: "কাস্টমার খাতা", icon: Users },
-      { href: "/admin/customers/new", label: "নতুন কাস্টমার", icon: UserPlus },
-      { href: "/admin/measurements", label: "মাপের কার্ড", icon: Ruler },
-      { href: "/admin/appointments", label: "অ্যাপয়েন্টমেন্ট", icon: CalendarClock, badge: "appointments", badgeTone: "gold" },
+      { href: "/admin/customers", label: "সব কাস্টমার", icon: Users },
+      { href: "/admin/customers/new", label: "নতুন কাস্টমার যোগ", icon: UserPlus },
+      { href: "/admin/measurements", label: "সবার মাপের খাতা", icon: Ruler },
+      { href: "/admin/appointments", label: "কাস্টমার বুকিং", icon: CalendarClock, badge: "appointments", badgeTone: "gold" },
     ],
   },
   {
     title: "কারিগর ও কাজ",
     items: [
-      { href: "/admin/tasks", label: "কাজ বণ্টন বোর্ড", icon: Scissors, badge: "tasks", badgeTone: "soft" },
-      { href: "/admin/workers", label: "কারিগর তালিকা", icon: HardHat },
-      { href: "/admin/workers/payroll", label: "মজুরি ও পেরোল", icon: Banknote },
+      { href: "/admin/tasks", label: "কাজ বণ্টন ও QC", icon: Scissors, badge: "tasks", badgeTone: "soft" },
+      { href: "/admin/workers", label: "সব কারিগর", icon: HardHat },
+      { href: "/admin/workers/payroll", label: "কারিগরের মজুরি", icon: Banknote },
     ],
   },
   {
     title: "হিসাব-নিকাশ",
     items: [
-      { href: "/admin/payments", label: "পেমেন্ট ও বকেয়া", icon: Wallet },
-      { href: "/admin/expenses", label: "দৈনন্দিন খরচ", icon: Receipt },
-      { href: "/admin/inventory", label: "কাপড় ও স্টক", icon: Package },
-      { href: "/admin/reports", label: "আর্থিক রিপোর্ট", icon: BarChart3 },
+      { href: "/admin/payments", label: "টাকা ও বকেয়া", icon: Wallet },
+      { href: "/admin/expenses", label: "দোকানের খরচ", icon: Receipt },
+      { href: "/admin/inventory", label: "কাপড়ের মজুত", icon: Package },
+      { href: "/admin/reports", label: "আয়-খরচের রিপোর্ট", icon: BarChart3 },
     ],
   },
   {
     title: "দোকান ব্যবস্থাপনা",
     items: [
-      { href: "/admin/manage", label: "তথ্য যোগ ও সম্পাদনা", icon: Database },
-      { href: "/admin/notifications", label: "SMS ও নোটিফিকেশন", icon: MessageSquare },
-      { href: "/admin/content", label: "ওয়েবসাইট কনটেন্ট", icon: Globe },
-      { href: "/admin/settings", label: "দোকান সেটিংস", icon: Settings },
+      { href: "/admin/manage", label: "মূল তথ্য বদলান", icon: Database },
+      { href: "/admin/notifications", label: "কাস্টমারকে SMS", icon: MessageSquare },
+      { href: "/admin/content", label: "ওয়েবসাইটের লেখা-ছবি", icon: Globe },
+      { href: "/admin/settings", label: "দোকানের সেটিংস", icon: Settings },
     ],
   },
 ];
@@ -169,7 +170,7 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function TapeRail({ defaultCollapsed = false, badges }: { defaultCollapsed?: boolean; badges?: NavBadges }) {
+export function TapeRail({ defaultCollapsed = false, badges, shopName = "রহমান টেইলার্স", logoUrl = null }: { defaultCollapsed?: boolean; badges?: NavBadges; shopName?: string; logoUrl?: string | null }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   // Desktop sidebar collapse — icon-only rail. The initial state comes
@@ -178,6 +179,14 @@ export function TapeRail({ defaultCollapsed = false, badges }: { defaultCollapse
   // (globals.css .admin-main) follows the rail's width, and saved back
   // to the cookie for the next visit.
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
+  const brandMark = (size: number) =>
+    logoUrl ? (
+      // Owner-supplied logo from settings; plain img so any URL works.
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={logoUrl} alt={shopName} width={size} height={size} className="object-contain" />
+    ) : (
+      <Logo size={size} />
+    );
   useEffect(() => {
     document.body.dataset.adminSidebar = collapsed ? "collapsed" : "expanded";
     document.cookie = `admin-sidebar=${collapsed ? "collapsed" : "expanded"}; path=/; max-age=31536000; samesite=lax`;
@@ -195,11 +204,11 @@ export function TapeRail({ defaultCollapsed = false, badges }: { defaultCollapse
         <div className="shrink-0">
           <div className={`flex items-center gap-3 border-b border-white/10 py-3.5 ${collapsed ? "justify-center px-2" : "px-5"}`}>
             <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-gold/15 text-gold ring-1 ring-gold/40">
-              <Logo size={24} />
+              {brandMark(24)}
             </div>
             {!collapsed && (
               <div className="min-w-0 flex-1 leading-tight">
-                <div className="truncate font-display text-[16.5px] text-white">রহমান টেইলার্স</div>
+                <div className="truncate font-display text-[16.5px] text-white">{shopName}</div>
                 <div className="smallcaps text-[9.5px] text-gold">TailorPro · অ্যাডমিন</div>
               </div>
             )}
@@ -266,8 +275,8 @@ export function TapeRail({ defaultCollapsed = false, badges }: { defaultCollapse
         <div className="shrink-0 border-t border-white/10 bg-black/20 px-4 py-2.5">
           {collapsed ? (
             <form action={logoutStaff} className="flex justify-center">
-              <Button
-                type="submit"
+              <SubmitButton
+               
                 variant="ghost"
                 size="icon"
                 className="size-8 text-white/75 hover:bg-white/10 hover:text-gold"
@@ -275,7 +284,7 @@ export function TapeRail({ defaultCollapsed = false, badges }: { defaultCollapse
                 title="লগআউট"
               >
                 <LogOut className="size-4" />
-              </Button>
+              </SubmitButton>
             </form>
           ) : (
             <div className="flex items-center justify-between gap-2 text-[12.5px]">
@@ -287,15 +296,15 @@ export function TapeRail({ defaultCollapsed = false, badges }: { defaultCollapse
                 সেটিংস
               </Link>
               <form action={logoutStaff}>
-                <Button
-                  type="submit"
+                <SubmitButton
+                 
                   variant="ghost"
                   size="sm"
                   className="h-auto gap-1.5 px-1.5 py-1 text-[12.5px] text-white/75 hover:bg-white/10 hover:text-gold"
                 >
                   <LogOut className="size-3.5" />
                   লগআউট
-                </Button>
+                </SubmitButton>
               </form>
             </div>
           )}
@@ -307,10 +316,10 @@ export function TapeRail({ defaultCollapsed = false, badges }: { defaultCollapse
         <div className="flex items-center justify-between gap-3 px-4 py-3">
           <Link href="/admin" className="flex items-center gap-2.5">
             <div className="flex size-8 items-center justify-center rounded-md bg-gold/15 text-gold ring-1 ring-gold/40">
-              <Logo size={20} />
+              {brandMark(20)}
             </div>
             <div className="leading-tight">
-              <span className="block font-display text-[15.5px] text-white">রহমান টেইলার্স</span>
+              <span className="block font-display text-[15.5px] text-white">{shopName}</span>
               <span className="smallcaps block text-[9px] text-gold">অ্যাডমিন প্যানেল</span>
             </div>
           </Link>
@@ -339,10 +348,10 @@ export function TapeRail({ defaultCollapsed = false, badges }: { defaultCollapse
         <DialogContent className="flex max-h-[92dvh] w-[92vw] max-w-sm flex-col overflow-hidden border-gold/30 bg-ink p-0 text-white">
           <div className="flex shrink-0 items-center gap-2.5 border-b border-white/10 px-5 py-4 pr-14">
             <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-gold/15 text-gold">
-              <Logo size={20} />
+              {brandMark(20)}
             </span>
             <DialogTitle className="truncate font-display text-lg text-white">
-              রহমান টেইলার্স · মেনু
+              {shopName} · মেনু
             </DialogTitle>
             {/* close (single cross) is rendered by DialogContent */}
           </div>
@@ -427,15 +436,15 @@ export function TapeRail({ defaultCollapsed = false, badges }: { defaultCollapse
               সেটিংস
             </Link>
             <form action={logoutStaff}>
-              <Button
-                type="submit"
+              <SubmitButton
+               
                 variant="ghost"
                 size="sm"
                 className="h-auto gap-1.5 px-1.5 py-1 text-[14px] text-white/85 hover:bg-white/10 hover:text-gold"
               >
                 <LogOut className="size-4" />
                 লগআউট
-              </Button>
+              </SubmitButton>
             </form>
           </div>
         </DialogContent>

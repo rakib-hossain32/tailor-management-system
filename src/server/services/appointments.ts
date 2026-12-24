@@ -8,6 +8,7 @@ import { dhakaDate } from "@/lib/appointments";
 import { recordAudit } from "@/server/audit";
 import { resolvePerson, type Transaction } from "@/server/repositories/people";
 import { validateBusinessSlot } from "@/server/cms/booking";
+import { queueCustomerSms } from "./notifications";
 import { garmentsByAppointment, hasGarmentsColumn, mergeGarmentsIntoNotes } from "./appointment-garments";
 import { authorize, changedFields, choice, page, personFields, present, searchTerms, labelTerm, required, uuid, type Actor, type Input, type ListOptions } from "./ops-common";
 
@@ -148,7 +149,16 @@ export async function updateAppointment(actor: Actor, id: string, input: Input) 
   return getAppointment(actor, appointmentId);
 }
 export async function changeAppointmentStatus(actor: Actor, id: string, status: string) {
-  return updateAppointment(actor, id, { status });
+  const updated = await updateAppointment(actor, id, { status });
+  if (status === "confirmed") {
+    await queueCustomerSms({
+      event: "appointmentConfirmed",
+      name: updated.name,
+      phone: updated.phone,
+      dateLabel: `${updated.date} ${updated.slot}`,
+    });
+  }
+  return updated;
 }
 export async function cancelAppointment(actor: Actor, id: string) {
   return changeAppointmentStatus(actor, id, "cancelled");

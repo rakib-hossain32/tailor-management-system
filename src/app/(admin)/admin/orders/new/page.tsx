@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { garmentTypes, settings, tasks, workers } from "@/db/schema";
 import { NewOrderForm } from "@/components/NewOrderForm";
 import { FlowSteps } from "@/components/admin/FlowSteps";
+import { getCustomization } from "@/server/services/customization";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,7 @@ export default async function NewOrderPage({
   await requireAdminPage();
   const sp = await searchParams;
 
-  const [garments, workerRows, openTasks, policyRow] = await Promise.all([
+  const [garments, workerRows, openTasks, policyRow, customization] = await Promise.all([
     db
       .select()
       .from(garmentTypes)
@@ -34,6 +35,7 @@ export default async function NewOrderPage({
       .from(tasks)
       .where(inArray(tasks.status, ["assigned", "in_progress", "rework"])),
     db.select().from(settings).where(eq(settings.key, "assignment_policy")).limit(1),
+    getCustomization(),
   ]);
 
   const loadByWorker = new Map<string, number>();
@@ -92,6 +94,8 @@ export default async function NewOrderPage({
         initialCustomerId={sp.customer}
         initialProfileId={sp.profile}
         initialGarmentId={sp.garment}
+        shopDefaultDeliveryDays={customization.defaultDeliveryDays}
+        trialDaysBefore={customization.trialDaysBefore}
       />
     </div>
   );

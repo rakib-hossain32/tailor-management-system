@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 import { getPublicSiteSnapshot } from "@/server/cms/service";
+import { getCustomization } from "@/server/services/customization";
 import { ShopProvider } from "@/components/ShopContext";
 import {
   FeedbackToaster,
@@ -32,9 +33,20 @@ export default async function RootLayout({
 }: {
   children: ReactNode;
 }) {
-  const { shop } = await getPublicSiteSnapshot();
+  const [{ shop }, customization] = await Promise.all([
+    getPublicSiteSnapshot(),
+    getCustomization(),
+  ]);
+  const shopWithLogo = customization.logoUrl
+    ? { ...shop, logoUrl: customization.logoUrl }
+    : shop;
   return (
-    <html lang="bn" data-scroll-behavior="smooth" suppressHydrationWarning>
+    <html
+      lang="bn"
+      data-scroll-behavior="smooth"
+      suppressHydrationWarning
+      style={{ "--color-gold": customization.accentColor } as React.CSSProperties}
+    >
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
@@ -50,7 +62,7 @@ export default async function RootLayout({
           (e.g. __processed_*) into <body> before React loads — that is not
           a site bug, and this keeps the console clean of false warnings. */}
       <body className="antialiased" suppressHydrationWarning>
-        <ShopProvider shop={shop}>
+        <ShopProvider shop={shopWithLogo}>
           {children}
           <FeedbackToaster />
           <Suspense fallback={null}>

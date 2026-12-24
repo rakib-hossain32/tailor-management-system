@@ -8,11 +8,13 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { appointmentRecords } from "@/db/schema";
 import { createExpense } from "@/server/services/expenses";
-import { adjustStock } from "@/server/services/inventory";
+import { adjustStock, createFabric } from "@/server/services/inventory";
 import { createCustomer } from "@/server/services/customers";
 import { createAppointment as createBooking, changeAppointmentStatus } from "@/server/services/appointments";
 import { autoDistributeTasks as distribute, moveTask as transitionTask, updateAssignmentPolicy as savePolicy } from "@/server/services/tasks";
 import { getAdminSiteContent, saveSiteContent } from "@/server/cms/admin";
+import { parseMoneyInput } from "@/lib/units";
+import { saveCustomization } from "@/server/services/customization";
 
 function returnPath(form: FormData, fallback: string) {
   const path = String(form.get("return_path") ?? "");
@@ -38,17 +40,89 @@ async function perform(form: FormData, fallback: string, guard: () => Promise<St
 const value = (form: FormData, key: string) => String(form.get(key) ?? "");
 
 export async function addExpense(form: FormData): Promise<void> {
-  await perform(form, "/admin/expenses", requireOwnerOrManager, (actor) => createExpense(actor, { category: value(form, "category"), amount: Number(form.get("amount")), date: value(form, "date"), method: value(form, "method") || "cash", note: value(form, "note") }), "খরচ সংরক্ষিত হয়েছে");
+  await perform(form, "/admin/expenses", requireOwnerOrManager, (actor) => createExpense(actor, { category: value(form, "category"), amount: parseMoneyInput(form.get("amount")), date: value(form, "date"), method: value(form, "method") || "cash", note: value(form, "note") }), "খরচ সংরক্ষিত হয়েছে");
 }
 export async function addStockMovement(form: FormData): Promise<void> {
-  await perform(form, "/admin/inventory", requireAdmin, (actor) => adjustStock(actor, value(form, "fabric_id"), Number(form.get("qty")), value(form, "note")), "স্টক লেজারে পরিবর্তন সংরক্ষিত হয়েছে");
+  await perform(form, "/admin/inventory", requireAdmin, (actor) => adjustStock(actor, value(form, "fabric_id"), parseMoneyInput(form.get("qty")), value(form, "note")), "স্টক লেজারে পরিবর্তন সংরক্ষিত হয়েছে");
+}
+export async function addFabric(form: FormData): Promise<void> {
+  await perform(form, "/admin/inventory", requireOwnerOrManager, (actor) => createFabric(actor, {
+    code: value(form, "code"), name: value(form, "name"), type: value(form, "type") || "cotton",
+    color: value(form, "color"), unit: value(form, "unit") || "yard",
+    costPrice: parseMoneyInput(form.get("cost_price")), sellPrice: parseMoneyInput(form.get("sell_price")),
+    reorderLevel: parseMoneyInput(form.get("reorder_level")), supplier: value(form, "supplier"),
+    openingStock: parseMoneyInput(form.get("opening_stock")) || 0,
+  }), "নতুন কাপড় মজুতে যোগ হয়েছে");
 }
 export async function updateShopInfo(form: FormData): Promise<void> {
   await perform(form, "/admin/settings", requireOwnerOrManager, async (actor) => {
     const { shop } = await getAdminSiteContent(actor);
-    await saveSiteContent("shop", { ...shop, nameBn: value(form, "name_bn"), nameEn: value(form, "name_en"), tagline: value(form, "tagline"), address: value(form, "address"), phone: value(form, "phone"), invoiceFooter: value(form, "invoice_footer"), email: shop?.email ?? "", whatsapp: shop?.whatsapp ?? "", facebookUrl: shop?.facebookUrl ?? "", foundedYear: shop?.foundedYear ?? null }, actor);
+    const foundedRaw = value(form, "founded_year").trim();
+    await saveSiteContent("shop", {
+      ...shop,
+      nameBn: value(form, "name_bn"),
+      nameEn: value(form, "name_en") || value(form, "name_bn"),
+      tagline: value(form, "tagline"),
+      address: value(form, "address"),
+      phone: value(form, "phone"),
+      invoiceFooter: value(form, "invoice_footer"),
+      email: value(form, "email"),
+      whatsapp: value(form, "whatsapp"),
+      facebookUrl: value(form, "facebook_url"),
+      foundedYear: foundedRaw ? Math.round(parseMoneyInput(foundedRaw)) || null : null,
+    }, actor);
     revalidatePath("/", "layout");
-  }, "দোকানের তথ্য সংরক্ষিত হয়েছে");
+  }, "দোকানের তথ্য সংরক্ষিত হয়েছে — ওয়েবসাইট, সাইডবার ও রসিদে নতুন তথ্যই দেখাবে");
+}
+
+/** Weekly opening hours + holiday — drives public booking slots. */
+export async function updateShopHours(form: FormData): Promise<void> {
+  await perform(form, "/admin/settings", requireOwnerOrManager, async (actor) => {
+    const rows = Array.from({ length: 7 }, (_, weekday) => {
+      const toMinute = (raw: string, fallback: number) => {
+        const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(raw);
+        return match ? Number(match[1]) * 60 + Number(match[2]) : fallback;
+      };
+      return {
+        weekday,
+        closed: form.get(`closed_${weekday}`) === "on",
+        opensAtMinute: toMinute(value(form, `opens_${weekday}`), 600),
+        closesAtMinute: toMinute(value(form, `closes_${weekday}`), 1260),
+        slotMinutes: Math.round(parseMoneyInput(form.get(`slot_${weekday}`))) || 30,
+      };
+    });
+    await saveSiteContent("hours", rows, actor);
+    revalidatePath("/", "layout");
+  }, "খোলার সময় ও ছুটির দিন সংরক্ষিত হয়েছে — বুকিংয়ের স্লট এখন এ অনুযায়ী হবে");
+}
+
+/** Accent colour, logo, order defaults, receipt footer. */
+export async function updateCustomization(form: FormData): Promise<void> {
+  await perform(form, "/admin/settings", requireOwnerOrManager, async (actor) => {
+    await saveCustomization(actor, {
+      accentColor: value(form, "accent_color") || undefined,
+      logoUrl: value(form, "logo_url").trim(),
+      defaultDeliveryDays: Math.round(parseMoneyInput(form.get("default_delivery_days"))) || undefined,
+      trialDaysBefore: Math.round(parseMoneyInput(form.get("trial_days_before"))),
+      receiptFooter: value(form, "receipt_footer"),
+    });
+    revalidatePath("/", "layout");
+  }, "চেহারা ও নিয়ম সংরক্ষিত হয়েছে — পুরো ওয়েবসাইটে প্রয়োগ হয়েছে");
+}
+
+/** SMS on/off + the four message templates. */
+export async function updateSmsSettings(form: FormData): Promise<void> {
+  await perform(form, "/admin/settings", requireOwnerOrManager, async (actor) => {
+    await saveCustomization(actor, {
+      smsEnabled: form.get("sms_enabled") === "on",
+      smsTemplates: {
+        orderConfirmed: value(form, "tpl_order_confirmed"),
+        orderReady: value(form, "tpl_order_ready"),
+        orderDelivered: value(form, "tpl_order_delivered"),
+        appointmentConfirmed: value(form, "tpl_appointment_confirmed"),
+      },
+    });
+  }, "SMS বার্তা সংরক্ষিত হয়েছে — পরের অর্ডার থেকেই নতুন লেখা যাবে");
 }
 export async function createAppointment(form: FormData): Promise<void> {
   await perform(form, "/admin/appointments", requireAdmin, (actor) => createBooking(actor, { name: value(form, "name"), phone: value(form, "phone"), purpose: value(form, "purpose"), garments: form.getAll("garments").map(String), date: value(form, "date"), slot: value(form, "time"), notes: value(form, "notes"), status: "confirmed" }), "অ্যাপয়েন্টমেন্ট তৈরি হয়েছে");

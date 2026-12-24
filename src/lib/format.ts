@@ -1,4 +1,33 @@
-/** Bengali-first formatting helpers (dates, money, phones). */
+/**
+ * Bengali-first formatting helpers (dates, money, phones).
+ * Single home for display formatting — pages/components import
+ * bnNumber/bnTaka instead of redefining local copies.
+ */
+import { toBnDigits } from "./units";
+
+/** Any number/string rendered with Bengali digits (Tiro Bangla face). */
+export function bnNumber(value: number | string): string {
+  return toBnDigits(String(value));
+}
+
+/** Taka amount with Bengali digits, e.g. ৳ ২,৫০০. */
+export function bnTaka(amount: number | string | null | undefined): string {
+  return toBnDigits(taka(amount));
+}
+
+/** Payment method labels shared by admin pages. */
+export const PAYMENT_METHOD_BN: Record<string, string> = {
+  cash: "ক্যাশ",
+  bkash: "bKash",
+  nagad: "Nagad",
+  rocket: "Rocket",
+  card: "কার্ড",
+  bank: "ব্যাংক",
+};
+
+export function paymentMethodBn(method: string): string {
+  return PAYMENT_METHOD_BN[method] ?? method;
+}
 
 export function taka(amount: number | string | null | undefined): string {
   const n = typeof amount === "string" ? parseFloat(amount) : (amount ?? 0);

@@ -7,7 +7,8 @@ import { asc, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { garmentTypes, orderItems, orders, tasks, workers } from "@/db/schema";
 import { PageHead, Empty } from "@/components/admin/PageHead";
-import { dateShort, taka } from "@/lib/format";
+import { dateBn, dateShort, taka } from "@/lib/format";
+import { toBnDigits } from "@/lib/units";
 import { isOverdue } from "@/lib/order-status";
 
 export const dynamic = "force-dynamic";
@@ -76,28 +77,25 @@ export default async function WorkerDetailPage({ params }: { params: Promise<{ i
     byStage.set(r.t.stage, rec);
   }
 
-  const totalTasks = taskRows.length;
-  const rework = taskRows.filter((t) => t.t.status === "rework").length;
-  const onTime = taskRows.filter(
-    (t) => !isOverdue(t.orderStatus, t.delivery) && ["done", "qc_passed"].includes(t.t.status),
-  ).length;
-  const completed = taskRows.filter((t) => ["done", "qc_passed"].includes(t.t.status)).length;
-  const reworkRate = totalTasks ? Math.round((rework / totalTasks) * 100) : 0;
-  const onTimeRate = completed ? Math.round((onTime / completed) * 100) : 100;
+  // Rates come from the same full aggregates as the tiles — never from
+  // the capped history list below.
+  const totalTasks = s.passed + s.open + s.rework;
+  const decided = s.passed + s.rework;
+  const reworkRate = decided ? Math.round((s.rework / decided) * 100) : 0;
 
   const statTiles = [
-    { l: "মোট পিস কাজ", v: String(totalTasks) },
-    { l: "সম্পন্ন (QC পাস)", v: String(s.passed) },
-    { l: "রিওয়ার্ক হার", v: `${reworkRate}%`, alert: reworkRate > 10 },
-    { l: "সময়মতো সম্পন্ন", v: `${onTimeRate}%`, alert: onTimeRate < 80 },
-    { l: "জমা মজুরি", v: taka(s.earned) },
-    { l: "চলমান কাজ", v: String(s.open), alert: s.open > 3 },
+    { l: "মোট কাজ", v: toBnDigits(totalTasks) },
+    { l: "সম্পন্ন (QC পাস)", v: toBnDigits(s.passed) },
+    { l: "রিওয়ার্কের হার", v: `${toBnDigits(reworkRate)}%`, alert: reworkRate > 10 },
+    { l: "রিওয়ার্কে আছে", v: toBnDigits(s.rework), alert: s.rework > 0 },
+    { l: "জমা মজুরি", v: toBnDigits(taka(s.earned)) },
+    { l: "চলমান কাজ", v: toBnDigits(s.open), alert: s.open > 3 },
   ];
 
   return (
     <div className="space-y-5">
       <Link href="/admin/workers" className="chalk-link text-[14.5px] text-gold-dark">
-        ← কারিগর তালিকা
+        ← সব কারিগর
       </Link>
 
       <PageHead
@@ -105,14 +103,14 @@ export default async function WorkerDetailPage({ params }: { params: Promise<{ i
         title={w.name}
         sub={`${w.role === "cutting" ? "কাটার" : w.role === "stitching" ? "সেলাই কারিগর" : "ফিনিশার"}${
           w.skillTags.length ? ` · ${w.skillTags.join(", ")}` : ""
-        }${w.joinedOn ? ` · যোগদান ${dateShort(w.joinedOn)}` : ""}`}
+        }${w.joinedOn ? ` · যোগদান ${toBnDigits(dateBn(w.joinedOn))}` : ""}`}
         actions={
           <>
             <span className="rounded-sm border border-ink/25 px-4 py-2.5 text-[15px]">
-              খোলা কাজ <b className="num">{s.open}</b>
+              খোলা কাজ <b className="num">{toBnDigits(s.open)}</b>
             </span>
             <span className="rounded-sm bg-ink px-4 py-2.5 text-[15px] text-paper">
-              জমা মজুরি <b className="num">৳{Math.round(Number(s.earned)).toLocaleString("en-US")}</b>
+              জমা মজুরি <b className="num">{toBnDigits(taka(s.earned))}</b>
             </span>
           </>
         }
@@ -120,7 +118,7 @@ export default async function WorkerDetailPage({ params }: { params: Promise<{ i
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {statTiles.map((k) => (
-          <div key={k.l} className="rounded-md border border-ink/12 bg-white p-3.5">
+          <div key={k.l} className="stat-tile !p-3.5">
             <div className="smallcaps text-stone">{k.l}</div>
             <div
               className={`num mt-1.5 text-[22px] leading-none font-semibold ${
@@ -136,13 +134,13 @@ export default async function WorkerDetailPage({ params }: { params: Promise<{ i
       <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
         <section className="paper-card overflow-hidden">
           <div className="border-b border-ink/15 px-5 py-3.5">
-            <h2 className="text-xl">কাজের ইতিহাস ({taskRows.length})</h2>
+            <h2 className="text-xl">কাজের ইতিহাস <span className="num text-stone">({toBnDigits(taskRows.length)}টি{taskRows.length >= 300 ? ", সাম্প্রতিক" : ""})</span></h2>
           </div>
           <div className="overflow-x-auto">
             <Table className="w-full min-w-[720px] text-[14.5px]">
               <TableHeader>
                 <TableRow className="border-b border-ink/25 text-left">
-                  {["অর্ডার", "পোশাক", "ধাপ", "পরিমাণ", "ডেলিভারি", "স্ট্যাটাস", "রেট"].map((h) => (
+                  {["অর্ডার", "পোশাক", "ধাপ", "শেষ হয়েছে", "ডেলিভারি", "স্ট্যাটাস", "রেট"].map((h) => (
                     <TableHead key={h} className="smallcaps px-4 py-2.5 font-medium text-stone">
                       {h}
                     </TableHead>
@@ -164,18 +162,18 @@ export default async function WorkerDetailPage({ params }: { params: Promise<{ i
                     <TableRow key={t.id} className="ledger-row">
                       <TableCell className="code px-4 py-3">
                         <Link href={`/admin/orders/${orderId}`} className="chalk-link">
-                          {orderNo.slice(-7)}
+                          {orderNo}
                         </Link>
                       </TableCell>
                       <TableCell className="px-4 py-3">
-                        {garment} <span className="num text-stone">×{qty}</span>
+                        {garment} <span className="num text-stone">×{toBnDigits(qty)}</span>
                       </TableCell>
-                      <TableCell className="px-4 py-3 text-ink-3">{STAGE_BN[t.stage]}</TableCell>
+                      <TableCell className="px-4 py-3 text-ink-3">{STAGE_BN[t.stage] ?? t.stage}</TableCell>
                       <TableCell className="px-4 py-3 text-ink-3">
-                        {t.completedAt ? dateShort(t.completedAt) : "—"}
+                        {t.completedAt ? toBnDigits(dateShort(t.completedAt)) : "—"}
                       </TableCell>
                       <TableCell className={`num px-4 py-3 ${late ? "text-chalk" : "text-ink-3"}`}>
-                        {dateShort(delivery)}
+                        {toBnDigits(dateShort(delivery))}
                       </TableCell>
                       <TableCell className="px-4 py-3">
                         <span
@@ -185,7 +183,7 @@ export default async function WorkerDetailPage({ params }: { params: Promise<{ i
                           {st.label}
                         </span>
                       </TableCell>
-                      <TableCell className="num px-4 py-3">৳{Number(t.pieceRate ?? 0)}</TableCell>
+                      <TableCell className="num px-4 py-3">{toBnDigits(taka(t.pieceRate ?? 0))}</TableCell>
                     </TableRow>
                   );
                 })}
@@ -199,12 +197,12 @@ export default async function WorkerDetailPage({ params }: { params: Promise<{ i
             <h2 className="text-xl">সারসংক্ষেপ</h2>
             <dl className="mt-3 space-y-2 text-[15.5px]">
               {[
-                ["মোট কাজ", String(taskRows.length)],
-                ["যাচাই পাস", String(s.passed)],
-                ["রিওয়ার্ক", String(s.rework)],
-                ["চলমান", String(s.open)],
-                ["পূর্ণ রেট যোগ", taka(s.total)],
-                ["জমা মজুরি", taka(s.earned)],
+                ["মোট কাজ", toBnDigits(totalTasks)],
+                ["যাচাই পাস", toBnDigits(s.passed)],
+                ["রিওয়ার্ক", toBnDigits(s.rework)],
+                ["চলমান", toBnDigits(s.open)],
+                ["সব কাজের রেট যোগ", toBnDigits(taka(s.total))],
+                ["জমা মজুরি", toBnDigits(taka(s.earned))],
               ].map(([k, v]) => (
                 <div key={k} className="flex justify-between border-b border-dashed border-stone/50 pb-1.5">
                   <dt className="text-ink-3">{k}</dt>
@@ -213,7 +211,7 @@ export default async function WorkerDetailPage({ params }: { params: Promise<{ i
               ))}
             </dl>
             <p className="mt-3 text-[13.5px] text-stone">
-              মজুরি = শুধু “QC পাস” হওয়া কাজের পিস-রেট। যাচাই বাকি ও রিওয়ার্কের মজুরি পাসের পরে জমা হয়। অ্যাডভান্স/কর্তন লেজার পরবর্তী ফেজে।
+              মজুরি = শুধু “QC পাস” হওয়া কাজের পিস-রেট। যাচাই বাকি ও রিওয়ার্কের মজুরি পাসের পরে জমা হয়। অ্যাডভান্স দিলে তা দোকানের খরচের খাতায় “মজুরি” খাতে লিখে রাখুন।
             </p>
           </section>
 
@@ -223,9 +221,9 @@ export default async function WorkerDetailPage({ params }: { params: Promise<{ i
               {[...byStage.entries()].map(([stage, rec]) => (
                 <li key={stage} className="flex justify-between border-b border-dashed border-stone/50 pb-1.5">
                   <span>
-                    {STAGE_BN[stage]} <span className="num text-stone">×{rec.n}</span>
+                    {STAGE_BN[stage] ?? stage} <span className="num text-stone">×{toBnDigits(rec.n)}</span>
                   </span>
-                  <span className="num">৳{rec.amt.toLocaleString("en-US")}</span>
+                  <span className="num">{toBnDigits(taka(rec.amt))}</span>
                 </li>
               ))}
               {byStage.size === 0 && <li className="text-stone">কোনো ডেটা নেই।</li>}

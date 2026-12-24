@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/admin/SubmitButton";
 import { getPinnedMeasurementSchemas } from "@/server/repositories/measurement-schema";
 import { viewFields } from "@/server/repositories/views";
 import { requireAdminPage } from "@/lib/page-auth";
@@ -123,7 +124,7 @@ export default async function OrderDetailPage({
   const unassigned = itemTasks.filter((t) => !t.workerId && ["assigned", "rework"].includes(t.status));
   const nextHint =
     o.status === "delivered"
-      ? "অর্ডার সম্পন্ন — ডেলিভারি হয়ে গেছে। নতুন অর্ডার শুরু করতে সাইডবারের “নতুন অর্ডার শুরু” চাপুন।"
+      ? "অর্ডার সম্পন্ন — ডেলিভারি হয়ে গেছে। নতুন অর্ডার শুরু করতে সাইডবারের “নতুন অর্ডার নিন” চাপুন।"
       : o.status === "cancelled"
         ? "অর্ডারটি বাতিল করা হয়েছে।"
         : qcWaiting.length > 0
@@ -143,7 +144,7 @@ export default async function OrderDetailPage({
   return (
     <div className="space-y-6">
       <Link href="/admin/orders" className="chalk-link inline-block text-[14.5px] text-gold-dark">
-        ← অর্ডার তালিকা
+        ← সব অর্ডার
       </Link>
 
       {(sp.ok || sp.error) && (
@@ -242,10 +243,10 @@ export default async function OrderDetailPage({
               </div>
               <form action={autoDistributeTasks}>
                 <input type="hidden" name="return_path" value={`/admin/orders/${o.id}`} />
-                <Button type="submit" variant="gold" size="sm">
+                <SubmitButton variant="gold" size="sm">
                   <Sparkles className="size-3.5" />
                   অবণ্টিত কাজ স্বয়ংক্রিয় বণ্টন করুন
-                </Button>
+                </SubmitButton>
               </form>
             </div>
             <div className="divide-y divide-ink/10">
@@ -343,9 +344,9 @@ export default async function OrderDetailPage({
                           <span>এই আইটেমে এখনো টাস্ক তৈরি হয়নি।</span>
                           <form action={autoDistributeTasks}>
                             <input type="hidden" name="return_path" value={`/admin/orders/${o.id}`} />
-                            <Button type="submit" size="sm" variant="gold">
+                            <SubmitButton size="sm" variant="gold">
                               <Sparkles className="size-3.5" /> টাস্ক তৈরি ও স্বয়ংক্রিয় বণ্টন করুন
-                            </Button>
+                            </SubmitButton>
                           </form>
                         </div>
                       ) : (
@@ -360,9 +361,9 @@ export default async function OrderDetailPage({
                                 <input type="hidden" name="id" value={t.id} />
                                 <input type="hidden" name="action" value={action} />
                                 <input type="hidden" name="return_path" value={`/admin/orders/${o.id}`} />
-                                <Button type="submit" size="sm" variant={variant} className={`min-h-11 px-4 text-[14.5px] ${className}`}>
+                                <SubmitButton size="sm" variant={variant} className={`min-h-11 px-4 text-[14.5px] ${className}`}>
                                   {label}
-                                </Button>
+                                </SubmitButton>
                               </form>
                             );
                             return (
@@ -407,9 +408,9 @@ export default async function OrderDetailPage({
                                           ))}
                                         </SelectContent>
                                       </Select>
-                                      <Button type="submit" size="sm" variant="default" className="min-h-11 shrink-0 px-4">
+                                      <SubmitButton size="sm" variant="default" className="min-h-11 shrink-0 px-4">
                                         বণ্টন
-                                      </Button>
+                                      </SubmitButton>
                                     </form>
                                   )}
                                   {["assigned", "rework"].includes(t.status) && t.workerId &&

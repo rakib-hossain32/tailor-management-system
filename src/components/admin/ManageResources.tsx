@@ -151,6 +151,7 @@ export function ManageResources({ resource, available, initialRows, total, page,
     finally { setBusy(false); }
   }
   async function archive(row: Row) {
+    if (!window.confirm(resource === "appointments" ? "এই বুকিংটি বাতিল করবেন?" : "এটি নিষ্ক্রিয় করবেন? পরে সম্পাদনা থেকে আবার সক্রিয় করা যাবে।")) return;
     if (busy) return;
     setBusy(true);
     try { await api("/api/v1/admin/" + resource + "/" + row.id, "DELETE"); toast.success(resource === "appointments" ? "অ্যাপয়েন্টমেন্ট বাতিল হয়েছে" : "তথ্য নিষ্ক্রিয় করা হয়েছে"); await reload(); }
@@ -160,7 +161,7 @@ export function ManageResources({ resource, available, initialRows, total, page,
   function updateField(index: number, change: Partial<MeasureField>) { setSchemaChanged(true); setFields((current) => current.map((field, i) => i === index ? { ...field, ...change } : field)); }
   return (
     <div className="space-y-5">
-      <header><div className="smallcaps text-stone">ব্যবস্থাপনা</div><h1 className="mt-1 text-[32px]">তথ্য যোগ ও সম্পাদনা</h1><p className="text-ink-3">সক্রিয় অবস্থা বদলালে পুরনো অর্ডার ও হিসাব সংরক্ষিত থাকে।</p>{resource === "garments" && <p className="mt-1 text-ink-3">এখানে যোগ করা ও <b>সক্রিয়</b> রাখা পোশাকগুলোই অ্যাপয়েন্টমেন্ট পেজের “কী বানাতে চান” তালিকায় দেখাবে — কাস্টমার সেখান থেকে এক বা একাধিক বেছে নিতে পারবে।</p>}</header>
+      <header><div className="smallcaps text-stone">দোকান ব্যবস্থাপনা</div><h1 className="mt-1 text-[32px]">মূল তথ্য বদলান</h1><p className="text-ink-3">পোশাক ও দাম, কাপড়, খরচ, কারিগর, ব্যবহারকারী আর বুকিং — সব মূল তথ্য এখান থেকে যোগ, বদল বা বন্ধ করুন। বন্ধ করলেও পুরনো অর্ডার ও হিসাব থেকে যায়।</p>{resource === "garments" && <p className="mt-1 text-ink-3">এখানে যোগ করা ও <b>সক্রিয়</b> রাখা পোশাকগুলোই অ্যাপয়েন্টমেন্ট পেজের “কী বানাতে চান” তালিকায় দেখাবে — কাস্টমার সেখান থেকে এক বা একাধিক বেছে নিতে পারবে।</p>}</header>
       <nav className="flex flex-wrap gap-2" aria-label="তথ্যের ধরন">{available.map((item) => <Link key={item} href={"/admin/manage?resource=" + item} className={"rounded-full border px-4 py-2 text-sm " + (item === resource ? "bg-ink text-paper" : "border-ink/20 hover:bg-gold-light")}>{specs[item].label}</Link>)}</nav>
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3"><CardTitle>{spec.label} <span className="num text-sm text-stone">({totalState})</span></CardTitle><Button onClick={() => open()} disabled={busy}><Plus className="size-4" /> নতুন যোগ করুন</Button></CardHeader>

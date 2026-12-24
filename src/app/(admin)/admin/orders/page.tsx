@@ -5,6 +5,7 @@ import { desc, eq, ilike, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { customers, orderItems, orders, garmentTypes } from "@/db/schema";
 import { StatusBadge, DueBadge, UrgentBadge } from "@/components/StatusBadge";
+import { searchTerms } from "@/server/services/ops-common";
 import { Pagination } from "@/components/admin/Pagination";
 import { BarcodeScanner } from "@/components/BarcodeScanner";
 import { PageHead } from "@/components/admin/PageHead";
@@ -36,7 +37,7 @@ const PAGE_SIZE = 10;
 const TABS = [
   { key: "all", label: "সব" },
   { key: "open", label: "খোলা" },
-  { key: "overdue", label: "ওভারডিউ" },
+  { key: "overdue", label: "দেরি হওয়া" },
   { key: "ready", label: "রেডি" },
   { key: "delivered", label: "ডেলিভারড" },
 ];
@@ -60,7 +61,7 @@ export default async function OrdersPage({
       or(
         ilike(orders.orderNo, `%${q}%`),
         ilike(customers.name, `%${q}%`),
-        ilike(customers.phone, `%${q}%`),
+        ilike(customers.phone, `%${searchTerms(q).normalized}%`),
       )!,
     );
   }
@@ -107,14 +108,14 @@ export default async function OrdersPage({
   return (
     <div className="space-y-5">
       <PageHead
-        eyebrow="অর্ডার ব্যবস্থাপনা"
-        title="অর্ডার তালিকা"
+        eyebrow="বিক্রি ও অর্ডার"
+        title="সব অর্ডার"
         sub={`প্রতি পৃষ্ঠায় ${PAGE_SIZE}টি অর্ডার — মোট ${filtered.length}টি পাওয়া গেছে।`}
         actions={
           <>
             <BarcodeScanner />
             <Button asChild size="lg">
-              <Link href="/admin/start">+ নতুন অর্ডার শুরু</Link>
+              <Link href="/admin/start">+ নতুন অর্ডার নিন</Link>
             </Button>
           </>
         }
@@ -133,7 +134,7 @@ export default async function OrdersPage({
           <AlertDescription>
             {counts.overdue}টি অর্ডার ডেডলাইন পেরিয়েছে —{" "}
             <Link href="/admin/orders/overdue" className="underline">
-              ওভারডিউ তালিকা দেখুন
+              দেরি হওয়া অর্ডার দেখুন
             </Link>
             ।
           </AlertDescription>

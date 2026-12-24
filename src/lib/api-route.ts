@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { ZodError } from "zod";
-import { authErrorResponse, requireAdmin, type StaffSession } from "@/lib/access";
+import { authErrorResponse, requireAdmin, requireOwnerOrManager, type StaffSession } from "@/lib/access";
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string) {
@@ -46,6 +46,23 @@ export function adminRoute<Context>(
   return async (request: Request, context: Context): Promise<Response> => {
     try {
       const staff = await requireAdmin();
+      const response = await handler(request, context, staff);
+      response.headers.set("x-request-id", randomUUID());
+      response.headers.set("cache-control", "private, no-store");
+      return response;
+    } catch (error) {
+      return apiErrorResponse(error);
+    }
+  };
+}
+
+/** Owner/manager only — money documents (payroll, financial report). */
+export function ownerRoute<Context>(
+  handler: (request: Request, context: Context, staff: StaffSession) => Promise<Response>,
+) {
+  return async (request: Request, context: Context): Promise<Response> => {
+    try {
+      const staff = await requireOwnerOrManager();
       const response = await handler(request, context, staff);
       response.headers.set("x-request-id", randomUUID());
       response.headers.set("cache-control", "private, no-store");
