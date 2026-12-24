@@ -1,7 +1,9 @@
 import { Ruler, Scissors, ShieldCheck, Sparkles } from "lucide-react";
+import { getLocale } from "@/lib/i18n/server";
+import { getDictionary } from "@/lib/i18n/dictionaries";
+import { digits } from "@/lib/i18n/format";
 import type { LucideIcon } from "lucide-react";
 import type { PublicSection } from "@/server/cms/types";
-import { bnNumber } from "@/lib/format";
 import { Reveal } from "../motion/Reveal";
 import { SectionHeading } from "../SectionHeading";
 
@@ -16,13 +18,14 @@ const ICONS: Record<string, LucideIcon> = {
  * Why-us benefits — editorial numbered cards that cascade upward.
  * Heading and every card are owner-edited content.
  */
-export function HomeBenefits({
+export async function HomeBenefits({
   heading,
   sections,
 }: {
   heading?: PublicSection;
   sections: PublicSection[];
 }) {
+  const locale = await getLocale();
   if (!sections.length) return null;
   return (
     <section className="mx-auto max-w-[1280px] px-4 py-14 sm:px-6 sm:py-20">
@@ -43,7 +46,7 @@ export function HomeBenefits({
                   className="num pointer-events-none absolute -right-1 top-3 text-[64px] font-semibold leading-none text-ink/[0.05]"
                   aria-hidden
                 >
-                  {bnNumber(String(index + 1).padStart(2, "0"))}
+                  {digits(locale, String(index + 1).padStart(2, "0"))}
                 </span>
                 <span className="flex size-12 items-center justify-center rounded-2xl bg-ink text-gold">
                   <Icon className="size-5.5" />

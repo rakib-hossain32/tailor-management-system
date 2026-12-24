@@ -1,9 +1,11 @@
 import Image from "next/image";
+import { getLocale } from "@/lib/i18n/server";
+import { getDictionary } from "@/lib/i18n/dictionaries";
+import { digits } from "@/lib/i18n/format";
 import Link from "next/link";
 import { ArrowRight, MapPin, PhoneCall } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { PublicSection, PublicShop } from "@/server/cms/types";
-import { bnNumber } from "@/lib/format";
 import { Reveal } from "../motion/Reveal";
 
 /**
@@ -12,7 +14,9 @@ import { Reveal } from "../motion/Reveal";
  * merged with the footer into one giant block). The card uses the shop
  * photo under a deep-ink overlay; the page's whitespace frames it.
  */
-export function HomeVisitCTA({ section, shop }: { section?: PublicSection; shop: PublicShop }) {
+export async function HomeVisitCTA({ section, shop }: { section?: PublicSection; shop: PublicShop }) {
+  const locale = await getLocale();
+  const t = getDictionary(locale);
   if (!section) return null;
   const bg = section.imageUrl || shop.aboutUrl;
   return (
@@ -48,14 +52,14 @@ export function HomeVisitCTA({ section, shop }: { section?: PublicSection; shop:
               {shop.phone && (
                 <a className="num flex items-center gap-2 text-gold" href={`tel:${shop.phone}`}>
                   <PhoneCall className="size-4" />
-                  {shop.phone}
+                  {digits(locale, shop.phone)}
                 </a>
               )}
             </div>
           </div>
           <Button asChild variant="gold" size="lg" className="min-h-[52px] w-full rounded-full px-8 text-base lg:w-auto">
             <Link href="/book">
-              {typeof section.data.button === "string" ? section.data.button : "অনলাইনে অ্যাপয়েন্টমেন্ট নিন"}
+              {typeof section.data.button === "string" ? section.data.button : t.home.bookOnline}
               <ArrowRight className="size-4" />
             </Link>
           </Button>

@@ -4,23 +4,12 @@ import Link from "next/link";
 import { Clock3, Mail, MapPin, PhoneCall } from "lucide-react";
 import { useShop } from "@/components/ShopContext";
 import { ShopLogo } from "@/components/ShopBrand";
-import { bnNumber } from "@/lib/format";
 import { groupedHours } from "./hours";
+import { useDictionary, useLocale } from "./LocaleContext";
+import { digits } from "@/lib/i18n/format";
 
-const LINKS: [string, string][] = [
-  ["/services", "সার্ভিস ও মূল্য"],
-  ["/gallery", "গ্যালারি"],
-  ["/about", "আমাদের সম্পর্কে"],
-  ["/contact", "যোগাযোগ"],
-  ["/how-it-works", "কীভাবে কাজ করে"],
-];
-const CUSTOMER: [string, string][] = [
-  ["/track", "অর্ডার ট্র্যাকিং"],
-  ["/book", "অ্যাপয়েন্টমেন্ট"],
-  ["/login", "কাস্টমার পোর্টাল"],
-  ["/terms", "শর্তাবলি"],
-  ["/privacy", "গোপনীয়তা"],
-];
+const LINK_HREFS = ["/services", "/gallery", "/about", "/contact", "/how-it-works"];
+const CUSTOMER_HREFS = ["/track", "/book", "/login", "/terms", "/privacy"];
 
 /**
  * Footer — every fact here is the owner's own: name, tagline, address,
@@ -30,13 +19,21 @@ const CUSTOMER: [string, string][] = [
  */
 export function SiteFooter() {
   const shop = useShop();
-  const hours = groupedHours(shop.hours);
+  const locale = useLocale();
+  const t = useDictionary();
+  const hours = groupedHours(shop.hours, locale);
+  const name = locale === "en" ? shop.nameEn || shop.nameBn : shop.nameBn || shop.nameEn;
+  const subName = locale === "en" ? shop.nameBn : shop.nameEn;
+  const linkLabels = [t.nav.services, t.nav.gallery, t.nav.about, t.nav.contact, t.nav.howItWorks];
+  const customerLabels = [t.footer.orderTracking, t.nav.appointment, t.nav.customerPortal, t.footer.terms, t.footer.privacy];
+  const links = LINK_HREFS.map((href, i) => [href, linkLabels[i]] as [string, string]);
+  const customer = CUSTOMER_HREFS.map((href, i) => [href, customerLabels[i]] as [string, string]);
   const socials: [string, string][] = [
-    ...(shop.facebookUrl ? [["ফেসবুক", shop.facebookUrl] as [string, string]] : []),
+    ...(shop.facebookUrl ? [[t.footer.facebook, shop.facebookUrl] as [string, string]] : []),
     ...(shop.whatsapp
       ? [["WhatsApp", `https://wa.me/${shop.whatsapp.replace(/\D/g, "")}`] as [string, string]]
       : []),
-    ...(shop.email ? [["ইমেইল", `mailto:${shop.email}`] as [string, string]] : []),
+    ...(shop.email ? [[t.footer.email, `mailto:${shop.email}`] as [string, string]] : []),
   ];
 
   return (
@@ -58,15 +55,15 @@ export function SiteFooter() {
               </span>
               <div className="min-w-0">
                 <div className="truncate font-display text-[24px] font-semibold leading-tight">
-                  {shop.nameBn || shop.nameEn}
+                  {name}
                 </div>
-                {shop.nameEn && (
+                {subName && (
                   <div className="smallcaps text-[10px] text-gold">
-                    {shop.nameEn}
+                    {subName}
                     {shop.foundedYear ? (
                       <>
                         {" · "}
-                        <span className="num">{bnNumber(shop.foundedYear)}</span>
+                        <span className="num">{digits(locale, shop.foundedYear)}</span>
                       </>
                     ) : (
                       ""
@@ -100,8 +97,8 @@ export function SiteFooter() {
           <div className="grid grid-cols-2 gap-8">
             {(
               [
-                ["তথ্য ও সেবা", LINKS],
-                ["কাস্টমার পরিষেবা", CUSTOMER],
+                [t.footer.infoAndServices, links],
+                [t.footer.customerService, customer],
               ] as [string, [string, string][]][]
             ).map(([title, entries]) => (
               <nav key={title} aria-label={title}>
@@ -128,7 +125,7 @@ export function SiteFooter() {
           <div>
             <h2 className="smallcaps mb-4 flex items-center gap-2.5 text-gold">
               <span className="h-px w-6 bg-gold/70" aria-hidden />
-              যোগাযোগ ও সময়
+              {t.footer.contactAndHours}
             </h2>
             <ul className="space-y-3 text-[14.5px] leading-relaxed text-paper/80">
               {shop.address && (
@@ -146,7 +143,7 @@ export function SiteFooter() {
                     className="num flex items-center gap-2.5 text-gold transition hover:text-gold-light"
                   >
                     <PhoneCall className="size-4 shrink-0" />
-                    {bnNumber(shop.phone)}
+                    {digits(locale, shop.phone)}
                   </a>
                 </li>
               )}
@@ -166,7 +163,7 @@ export function SiteFooter() {
               <div className="mt-5 border-t border-white/10 pt-4">
                 <div className="mb-2 flex items-center gap-2 text-sm text-paper/70">
                   <Clock3 className="size-4 text-gold" />
-                  দোকান খোলার সময়
+                  {t.footer.openingHours}
                 </div>
                 <dl className="space-y-1.5 text-[13.5px]">
                   {hours.map((group) => (
@@ -184,10 +181,10 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="relative border-t border-white/10 px-4 py-5 text-center text-xs text-paper/60">
-        © <span className="num">{bnNumber(new Date().getFullYear())}</span>{" "}
-        {shop.nameBn || shop.nameEn}
+        © <span className="num">{digits(locale, new Date().getFullYear())}</span>{" "}
+        {name}
         <Link href="/staff-login" className="ml-5 text-gold transition hover:text-gold-light">
-          স্টাফ লগইন
+          {t.footer.staffLogin}
         </Link>
       </div>
     </footer>

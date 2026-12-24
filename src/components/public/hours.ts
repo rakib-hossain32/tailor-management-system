@@ -1,5 +1,7 @@
 import { bnNumber } from "@/lib/format";
 import type { PublicShop } from "@/server/cms/types";
+import { getDictionary } from "@/lib/i18n/dictionaries";
+import type { Locale } from "@/lib/i18n/locale";
 
 /**
  * Shop-hours presentation for the public site. The hours themselves are
@@ -44,8 +46,19 @@ function minuteBn(minute: number): string {
 
 export type HourGroup = { days: string; time: string; closed: boolean };
 
+function minuteEn(minute: number): string {
+  const normalized = minute % 1440;
+  const hour24 = Math.floor(normalized / 60);
+  const mins = normalized % 60;
+  const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
+  return `${hour12}:${String(mins).padStart(2, "0")} ${hour24 < 12 ? "AM" : "PM"}`;
+}
+
 /** Consecutive days with identical hours collapse into one line. */
-export function groupedHours(hours: HourRow[]): HourGroup[] {
+export function groupedHours(hours: HourRow[], locale: Locale = "bn"): HourGroup[] {
+  const t = getDictionary(locale).hours;
+  const weekdays = t.weekdays;
+  const minute = locale === "en" ? minuteEn : minuteBn;
   if (!hours.length) return [];
   const byWeekday = new Map(hours.map((row) => [row.weekday, row]));
   // Bangladeshi week starts Saturday.
@@ -57,15 +70,15 @@ export function groupedHours(hours: HourRow[]): HourGroup[] {
   const groups: HourGroup[] = [];
   for (const row of rows) {
     const time = row.closed
-      ? "বন্ধ"
-      : `${minuteBn(row.opensAtMinute)} – ${minuteBn(row.closesAtMinute)}`;
+      ? t.closed
+      : `${minute(row.opensAtMinute)} – ${minute(row.closesAtMinute)}`;
     const last = groups[groups.length - 1];
     if (last && last.time === time) {
       const [first] = last.days.split(" – ");
-      last.days = `${first} – ${WEEKDAY_BN[row.weekday]}`;
+      last.days = `${first} – ${weekdays[row.weekday]}`;
     } else {
       groups.push({
-        days: WEEKDAY_BN[row.weekday],
+        days: weekdays[row.weekday],
         time,
         closed: row.closed,
       });
@@ -75,10 +88,12 @@ export function groupedHours(hours: HourRow[]): HourGroup[] {
 }
 
 /** "আজ খোলা · রাত ৯টা পর্যন্ত" / "আজ বন্ধ" for the header strip. */
-export function todayHoursLabel(hours: HourRow[], now = new Date()): string {
+export function todayHoursLabel(hours: HourRow[], locale: Locale = "bn", now = new Date()): string {
+  const t = getDictionary(locale).hours;
   const row = hours.find((entry) => entry.weekday === now.getDay());
   if (!row) return "";
-  if (row.closed) return "আজ বন্ধ";
+  if (row.closed) return t.closedToday;
+  if (locale === "en") return `${t.openTodayUntil} · ${t.until} ${minuteEn(row.closesAtMinute)}`;
   const closes = minuteBn(row.closesAtMinute);
   return `আজ খোলা · ${closes}${closes.includes(":") ? " মিনিট" : "টা"} পর্যন্ত`;
 }

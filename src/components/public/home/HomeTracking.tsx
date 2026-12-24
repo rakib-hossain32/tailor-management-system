@@ -1,4 +1,7 @@
 import { Check, SearchCheck } from "lucide-react";
+import { getLocale } from "@/lib/i18n/server";
+import { getDictionary } from "@/lib/i18n/dictionaries";
+import { digits } from "@/lib/i18n/format";
 import { TrackForm } from "@/components/TrackForm";
 import type { PublicSection } from "@/server/cms/types";
 import { asList, asText } from "./content";
@@ -10,7 +13,8 @@ import { SectionHeading } from "../SectionHeading";
  * from the right. Text is owner-edited; the form itself is the real
  * tracking lookup (status / delivery date / due only).
  */
-export function HomeTracking({ section }: { section?: PublicSection }) {
+export async function HomeTracking({ section }: { section?: PublicSection }) {
+  const t = getDictionary(await getLocale());
   if (!section) return null;
   const benefits = asList(section.data.benefits).filter(
     (item): item is string => typeof item === "string",
@@ -47,7 +51,7 @@ export function HomeTracking({ section }: { section?: PublicSection }) {
               <span className="flex size-9 items-center justify-center rounded-full bg-ink text-gold">
                 <SearchCheck className="size-4.5" />
               </span>
-              <span className="font-medium">আপনার অর্ডারের অবস্থা দেখুন</span>
+              <span className="font-medium">{t.home.trackYourOrder}</span>
             </div>
             <TrackForm compact />
           </div>

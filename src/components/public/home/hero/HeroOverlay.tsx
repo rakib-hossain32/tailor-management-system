@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { getLocale } from "@/lib/i18n/server";
+import { getDictionary } from "@/lib/i18n/dictionaries";
+import { digits } from "@/lib/i18n/format";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { asText } from "../content";
@@ -9,7 +12,7 @@ import { asText } from "../content";
  * supporting line, two actions, and a quiet proof strip along the
  * bottom edge. No cards, no columns, nothing floating.
  */
-export function HeroOverlay({
+export async function HeroOverlay({
   label,
   heading,
   body,
@@ -20,13 +23,15 @@ export function HeroOverlay({
   body?: string;
   promises: Array<Record<string, unknown>>;
 }) {
+  const locale = await getLocale();
+  const t = getDictionary(locale);
   return (
     <div className="relative flex flex-1 flex-col justify-end">
       <div className="mx-auto w-full max-w-[1280px] px-4 pb-10 pt-40 sm:px-6 sm:pb-12 lg:px-8">
         <div className="flex items-center gap-3">
           <span className="h-px w-12 bg-gold" aria-hidden />
           <span className="text-[12.5px] font-semibold uppercase tracking-[0.22em] text-gold">
-            {label || "বেসপোক টেইলরিং"}
+            {label || t.home.bespokeTailoring}
           </span>
         </div>
 
@@ -42,7 +47,7 @@ export function HeroOverlay({
 
         <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
           <Button asChild variant="gold" size="lg" className="min-h-[54px] w-full rounded-full px-9 text-base shadow-[0_18px_36px_-12px_rgba(200,164,90,0.55)] sm:w-auto">
-            <Link href="/book">অ্যাপয়েন্টমেন্ট নিন</Link>
+            <Link href="/book">{t.home.bookAppointment}</Link>
           </Button>
           <Button
             asChild
@@ -51,7 +56,7 @@ export function HeroOverlay({
             className="group min-h-[54px] w-full rounded-full border-white/35 bg-white/10 px-8 text-base text-white backdrop-blur-md hover:bg-white/20 hover:text-white sm:w-auto"
           >
             <Link href="/services">
-              সার্ভিস ও মূল্য দেখুন
+              {t.home.seeServices}
               <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
             </Link>
           </Button>
@@ -62,7 +67,7 @@ export function HeroOverlay({
             {promises.slice(0, 3).map((promise, index) => (
               <div key={index} className="min-w-0">
                 <dd className="num truncate text-xl font-semibold leading-none text-white sm:text-[26px]">
-                  {asText(promise.value)}
+                  {digits(locale, asText(promise.value))}
                 </dd>
                 <dt className="mt-2 truncate text-[12px] leading-snug text-white/65 sm:text-[13px]">
                   {asText(promise.label)}

@@ -1,6 +1,8 @@
 import { getPublicSiteSnapshot } from "@/server/cms/service";
 import { SectionHead } from "@/components/public/PublicPage";
 import { ContentSections } from "@/components/public/ContentSections";
+import { getLocale } from "@/lib/i18n/server";
+import { getDictionary } from "@/lib/i18n/dictionaries";
 
 export async function StoredPublicPage({
   slug,
@@ -9,7 +11,9 @@ export async function StoredPublicPage({
   slug: string;
   title: string;
 }) {
-  const snapshot = await getPublicSiteSnapshot();
+  const locale = await getLocale();
+  const t = getDictionary(locale);
+  const snapshot = await getPublicSiteSnapshot(locale);
   const page = snapshot.pages[slug];
   return (
     <section className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6 sm:py-16">
@@ -22,7 +26,7 @@ export async function StoredPublicPage({
         <ContentSections sections={page.sections} />
       ) : (
         <p className="rounded-3xl border border-ink/10 bg-[#fffdf9] p-6 text-ink-3">
-          এই পাতায় এখনো কোনো তথ্য প্রকাশ করা হয়নি।
+          {t.stored.empty}
         </p>
       )}
     </section>

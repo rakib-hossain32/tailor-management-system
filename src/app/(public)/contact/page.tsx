@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { getLocale } from "@/lib/i18n/server";
+import { getDictionary } from "@/lib/i18n/dictionaries";
 import {
   ArrowRight,
   CalendarCheck,
@@ -13,7 +15,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { getPublicSiteSnapshot } from "@/server/cms/service";
 import { publicPageMetadata } from "@/lib/public-page";
-import { bnNumber } from "@/lib/format";
+import { digits } from "@/lib/i18n/format";
 import { SectionHead } from "@/components/public/PublicPage";
 import { ContentSections } from "@/components/public/ContentSections";
 import { Reveal } from "@/components/public/motion/Reveal";
@@ -29,11 +31,13 @@ export async function generateMetadata() {
  * tappable cards; hours sit beside the address where visitors look.
  */
 export default async function ContactPage() {
-  const snapshot = await getPublicSiteSnapshot();
+  const locale = await getLocale();
+  const t = getDictionary(locale);
+  const snapshot = await getPublicSiteSnapshot(locale);
   const { shop } = snapshot;
   const page = snapshot.pages.contact;
-  const hours = groupedHours(shop.hours);
-  const today = todayHoursLabel(shop.hours);
+  const hours = groupedHours(shop.hours, locale);
+  const today = todayHoursLabel(shop.hours, locale);
 
   const channels: {
     label: string;
@@ -43,24 +47,24 @@ export default async function ContactPage() {
     numeric?: boolean;
   }[] = [
     ...(shop.phone
-      ? [{ label: "ফোনে কল করুন", value: bnNumber(shop.phone), href: `tel:${shop.phone}`, icon: PhoneCall, numeric: true }]
+      ? [{ label: t.contact.callUs, value: digits(locale, shop.phone), href: `tel:${shop.phone}`, icon: PhoneCall, numeric: true }]
       : []),
     ...(shop.whatsapp
-      ? [{ label: "WhatsApp", value: bnNumber(shop.whatsapp), href: `https://wa.me/${shop.whatsapp.replace(/\D/g, "")}`, icon: MessageCircle, numeric: true }]
+      ? [{ label: "WhatsApp", value: digits(locale, shop.whatsapp), href: `https://wa.me/${shop.whatsapp.replace(/\D/g, "")}`, icon: MessageCircle, numeric: true }]
       : []),
     ...(shop.email
-      ? [{ label: "ইমেইল", value: shop.email, href: `mailto:${shop.email}`, icon: Mail }]
+      ? [{ label: t.contact.email, value: shop.email, href: `mailto:${shop.email}`, icon: Mail }]
       : []),
     ...(shop.facebookUrl
-      ? [{ label: "ফেসবুক", value: shop.facebookUrl.replace(/^https?:\/\//, ""), href: shop.facebookUrl, icon: Globe }]
+      ? [{ label: t.contact.facebook, value: shop.facebookUrl.replace(/^https?:\/\//, ""), href: shop.facebookUrl, icon: Globe }]
       : []),
   ];
 
   return (
     <section className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6 sm:py-16">
       <SectionHead
-        eyebrow="যোগাযোগ"
-        title={page?.title || "যোগাযোগ"}
+        eyebrow={t.contact.eyebrow}
+        title={page?.title || t.contact.title}
         sub={page?.intro || undefined}
       />
 
@@ -72,7 +76,7 @@ export default async function ContactPage() {
               aria-hidden
             />
             <div className="relative">
-              <div className="smallcaps text-gold">দোকানের ঠিকানা</div>
+              <div className="smallcaps text-gold">{t.contact.shopAddress}</div>
               <h2 className="mt-2 text-[28px] font-semibold leading-tight">
                 {shop.nameBn || shop.nameEn}
               </h2>
@@ -94,7 +98,7 @@ export default async function ContactPage() {
                   className="inline-flex min-h-12 items-center gap-2 rounded-full bg-gold px-6 py-2.5 font-medium text-ink transition hover:bg-gold-light"
                 >
                   <CalendarCheck className="size-4.5" />
-                  অ্যাপয়েন্টমেন্ট নিন
+                  {t.contact.bookAppointment}
                 </Link>
                 {shop.address && (
                   <a
@@ -104,7 +108,7 @@ export default async function ContactPage() {
                     className="inline-flex min-h-12 items-center gap-2 rounded-full border border-white/25 px-6 py-2.5 font-medium text-paper transition hover:border-gold/70"
                   >
                     <Navigation className="size-4.5 text-gold" />
-                    ম্যাপে দেখুন
+                    {t.contact.viewOnMap}
                   </a>
                 )}
               </div>
@@ -143,7 +147,7 @@ export default async function ContactPage() {
               <div className="rounded-3xl border border-ink/10 bg-[#fffdf9] p-5 sm:p-6">
                 <h2 className="flex items-center gap-2.5 text-[19px] font-semibold">
                   <Clock3 className="size-5 text-gold-dark" />
-                  দোকান খোলার সময়
+                  {t.contact.openingHours}
                 </h2>
                 <dl className="mt-4 divide-y divide-ink/8">
                   {hours.map((group) => (

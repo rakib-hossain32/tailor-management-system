@@ -1,12 +1,15 @@
 import type { PublicSection } from "@/server/cms/types";
-import { bnNumber } from "@/lib/format";
+import { getLocale } from "@/lib/i18n/server";
+import { getDictionary } from "@/lib/i18n/dictionaries";
+import { digits } from "@/lib/i18n/format";
 import { Reveal } from "../motion/Reveal";
 
 /**
  * Stats strip directly under the hero — owner-edited figures only
  * (admin → পাতার লেখা → পরিসংখ্যান). Numbers rise in one by one.
  */
-export function HomeStats({ sections }: { sections: PublicSection[] }) {
+export async function HomeStats({ sections }: { sections: PublicSection[] }) {
+  const locale = await getLocale();
   if (!sections.length) return null;
   return (
     <section className="border-b border-ink/10 bg-paper">
@@ -24,7 +27,7 @@ export function HomeStats({ sections }: { sections: PublicSection[] }) {
           >
             <div className="flex flex-col">
               <dd className="num order-1 text-[36px] font-semibold leading-none tracking-tight text-ink sm:text-[46px]">
-                {bnNumber(section.label)}
+                {digits(locale, section.label)}
                 <span
                   className="ml-2 inline-block h-1.5 w-1.5 rounded-full bg-gold align-middle"
                   aria-hidden

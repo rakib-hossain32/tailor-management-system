@@ -1,8 +1,10 @@
 import Image from "next/image";
+import { getLocale } from "@/lib/i18n/server";
+import { getDictionary } from "@/lib/i18n/dictionaries";
 import { CalendarDays, MapPin } from "lucide-react";
 import { getPublicSiteSnapshot } from "@/server/cms/service";
 import { publicPageMetadata } from "@/lib/public-page";
-import { bnNumber } from "@/lib/format";
+import { digits } from "@/lib/i18n/format";
 import { ContentSections } from "@/components/public/ContentSections";
 import { SectionHeading } from "@/components/public/SectionHeading";
 import { Reveal } from "@/components/public/motion/Reveal";
@@ -17,7 +19,9 @@ export async function generateMetadata() {
  * then the owner's own sections (story, milestones, team…).
  */
 export default async function AboutPage() {
-  const snapshot = await getPublicSiteSnapshot();
+  const locale = await getLocale();
+  const t = getDictionary(locale);
+  const snapshot = await getPublicSiteSnapshot(locale);
   const page = snapshot.pages.about;
   const { shop } = snapshot;
 
@@ -26,8 +30,8 @@ export default async function AboutPage() {
       <div className="mb-14 grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
         <Reveal variant="slide-left">
           <SectionHeading
-            eyebrow="আমাদের সম্পর্কে"
-            title={page?.title || shop.nameBn || "আমাদের সম্পর্কে"}
+            eyebrow={t.about.eyebrow}
+            title={page?.title || (locale === "en" ? shop.nameEn || shop.nameBn : shop.nameBn) || t.about.eyebrow}
             sub={page?.intro || undefined}
           />
           {(shop.foundedYear || shop.address) && (
@@ -35,7 +39,7 @@ export default async function AboutPage() {
               {shop.foundedYear && (
                 <span className="inline-flex items-center gap-2 rounded-full border border-ink/12 bg-[#fffdf9] px-4 py-2">
                   <CalendarDays className="size-4 text-gold-dark" />
-                  প্রতিষ্ঠা <span className="num font-medium text-ink">{bnNumber(shop.foundedYear)}</span>
+                  {t.about.founded} <span className="num font-medium text-ink">{digits(locale, shop.foundedYear)}</span>
                 </span>
               )}
               {shop.address && (
@@ -71,7 +75,7 @@ export default async function AboutPage() {
         <ContentSections sections={page.sections} />
       ) : (
         <p className="rounded-3xl border border-ink/10 bg-[#fffdf9] p-6 text-ink-3">
-          এই পাতায় এখনো কোনো তথ্য প্রকাশ করা হয়নি।
+          {t.about.empty}
         </p>
       )}
     </section>

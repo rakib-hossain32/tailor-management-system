@@ -1,9 +1,11 @@
 import Image from "next/image";
+import { getLocale } from "@/lib/i18n/server";
+import { getDictionary } from "@/lib/i18n/dictionaries";
 import Link from "next/link";
 import { ArrowRight, Check, Clock3 } from "lucide-react";
 import { getPublicSiteSnapshot } from "@/server/cms/service";
 import { publicPageMetadata } from "@/lib/public-page";
-import { bnNumber, bnTaka } from "@/lib/format";
+import { digits, money } from "@/lib/i18n/format";
 import { SectionHead } from "@/components/public/PublicPage";
 import { ContentSections } from "@/components/public/ContentSections";
 import { ServiceCards } from "@/components/public/ServiceCard";
@@ -20,7 +22,9 @@ export async function generateMetadata() {
  * from admin). Either way the price shown is the owner's own figure.
  */
 export default async function ServicesPage() {
-  const snapshot = await getPublicSiteSnapshot();
+  const locale = await getLocale();
+  const t = getDictionary(locale);
+  const snapshot = await getPublicSiteSnapshot(locale);
   const page = snapshot.pages.services;
   const editorialServices =
     page?.sections.filter((section) => section.kind === "service") ?? [];
@@ -36,8 +40,8 @@ export default async function ServicesPage() {
   return (
     <section className="mx-auto max-w-[1280px] px-4 py-12 sm:px-6 sm:py-16">
       <SectionHead
-        eyebrow="সার্ভিস"
-        title={page?.title || "সার্ভিস ও মূল্য"}
+        eyebrow={t.service.eyebrow}
+        title={page?.title || t.service.title}
         sub={page?.intro || undefined}
       />
 
@@ -66,7 +70,7 @@ export default async function ServicesPage() {
                       width={1000}
                       height={700}
                       sizes="(max-width: 768px) 100vw, 33vw"
-                      alt={garment.nameBn}
+                      alt={locale === "en" ? garment.nameEn || garment.nameBn : garment.nameBn}
                       className="h-52 w-full object-cover sm:h-56"
                     />
                     <div
@@ -82,7 +86,7 @@ export default async function ServicesPage() {
                 )}
                 <div className="flex flex-1 flex-col p-5 sm:p-6">
                   <h2 className="text-[23px] font-semibold leading-snug tracking-tight">
-                    {garment.nameBn}
+                    {locale === "en" ? garment.nameEn || garment.nameBn : garment.nameBn}
                   </h2>
                   {garment.summary && (
                     <p className="mt-2.5 whitespace-pre-line text-[15px] leading-relaxed text-ink-3">
@@ -102,22 +106,22 @@ export default async function ServicesPage() {
                   <div className="mt-auto flex items-end justify-between gap-3 border-t border-ink/10 pt-4">
                     <div>
                       <div className="text-[11px] uppercase tracking-wide text-stone">
-                        সেলাই মজুরি
+                        {t.service.stitchingCharge}
                       </div>
                       <strong className="num text-[22px] font-semibold leading-tight">
-                        {bnTaka(garment.basePrice)}
+                        {money(locale, garment.basePrice)}
                       </strong>
                       <div className="mt-1 flex items-center gap-1.5 text-[12.5px] text-ink-3">
                         <Clock3 className="size-3.5 text-gold-dark" />
-                        সাধারণ ডেলিভারি{" "}
-                        <span className="num">{bnNumber(garment.defaultDeliveryDays)}</span> দিন
+                        {t.service.usualDelivery}{" "}
+                        <span className="num">{digits(locale, garment.defaultDeliveryDays)}</span> {t.service.days}
                       </div>
                     </div>
                     <Link
                       href={`/book?garment=${encodeURIComponent(garment.nameBn)}`}
                       className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-sm font-medium text-paper transition hover:bg-ink-2"
                     >
-                      অ্যাপয়েন্টমেন্ট
+                      {t.service.appointment}
                       <ArrowRight className="size-4 text-gold transition-transform group-hover:translate-x-0.5" />
                     </Link>
                   </div>
@@ -128,7 +132,7 @@ export default async function ServicesPage() {
         </div>
       ) : (
         <p className="rounded-3xl border border-ink/10 bg-[#fffdf9] p-6 text-ink-3">
-          এখনো কোনো সার্ভিস প্রকাশ করা হয়নি।
+          {t.service.empty}
         </p>
       )}
 

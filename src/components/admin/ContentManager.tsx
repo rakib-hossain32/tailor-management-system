@@ -17,13 +17,23 @@ import { PAGE_BN, SECTION_KIND_BN, pageBn, sectionKindBn } from "./content-label
 
 type ContentState = Awaited<ReturnType<typeof getAdminSiteContent>>;
 type Kind = "shop" | "hours" | "pages" | "sections" | "services" | "gallery" | "media";
-type Field = { name: string; label: string; type?: "text" | "email" | "number" | "textarea" | "boolean" | "media" | "select" | "lines"; required?: boolean; nullable?: boolean; options?: { value: string; label: string }[] };
+type Field = { name: string; label: string; en?: string; type?: "text" | "email" | "number" | "textarea" | "boolean" | "media" | "select" | "lines"; required?: boolean; nullable?: boolean; options?: { value: string; label: string }[] };
 const PAGES = ["home", "about", "services", "gallery", "contact", "how-it-works", "terms", "privacy"];
 const KINDS: [Kind, string][] = [["shop", "দোকানের পরিচয়"], ["hours", "খোলার সময়"], ["pages", "পাতার শিরোনাম"], ["sections", "পাতার লেখা"], ["services", "সার্ভিসের বিবরণ"], ["gallery", "গ্যালারি"], ["media", "ছবি"]];
 const DAYS = ["রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার", "শনিবার"];
 const option = (value: string, label = value) => ({ value, label });
 
-function fieldsFor(kind: Kind, state: ContentState): Field[] {
+const EN_HINT = " (English) — খালি রাখলে ইংরেজি পাতায় বাংলাটাই দেখাবে";
+const enField = (name: string, en: string, label: string, type?: Field["type"]): Field => ({ name, en, label: label + EN_HINT, type });
+const EN_FIELDS: Partial<Record<Kind, Field[]>> = {
+  shop: [enField("enTagline", "tagline", "পরিচিতি", "textarea"), enField("enAddress", "address", "ঠিকানা", "textarea")],
+  pages: [enField("enTitle", "title", "শিরোনাম"), enField("enIntro", "intro", "ভূমিকা", "textarea"), enField("enSeoTitle", "seoTitle", "সার্চ শিরোনাম"), enField("enSeoDescription", "seoDescription", "সার্চ বিবরণ", "textarea")],
+  sections: [enField("enHeading", "heading", "শিরোনাম"), enField("enBody", "body", "মূল লেখা", "textarea"), enField("enSubtitle", "subtitle", "সহশিরোনাম"), enField("enLabel", "label", "ছোট লেবেল")],
+  services: [enField("enSummary", "summary", "বিবরণ", "textarea"), enField("enFeatures", "features", "বৈশিষ্ট্য (প্রতি লাইনে একটি)", "lines")],
+  gallery: [enField("enTitle", "title", "শিরোনাম"), enField("enCaption", "caption", "বিবরণ", "textarea"), enField("enCategory", "category", "বিভাগ")],
+};
+
+function baseFieldsFor(kind: Kind, state: ContentState): Field[] {
   const media: Field = { name: "mediaAssetId", label: "ছবি", type: "media", nullable: true };
   if (kind === "shop") return [
     { name: "nameBn", label: "দোকানের নাম (বাংলা)", required: true }, { name: "nameEn", label: "নাম (ইংরেজি)", required: true },
@@ -40,6 +50,10 @@ function fieldsFor(kind: Kind, state: ContentState): Field[] {
   return [];
 }
 
+function fieldsFor(kind: Kind, state: ContentState): Field[] {
+  return [...baseFieldsFor(kind, state), ...(EN_FIELDS[kind] ?? [])];
+}
+
 function ContentForm({ kind, record = {}, state, saved }: { kind: Kind; record?: Record<string, unknown>; state: ContentState; saved: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const fields = fieldsFor(kind, state);
@@ -48,8 +62,13 @@ function ContentForm({ kind, record = {}, state, saved }: { kind: Kind; record?:
     event.preventDefault(); setBusy(true);
     const values = new FormData(event.currentTarget);
     const body: Record<string, unknown> = {};
+    const en: Record<string, unknown> = {};
     for (const field of fields) {
       const value = String(values.get(field.name) ?? "");
+      if (field.en) {
+        en[field.en] = field.type === "lines" ? value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean) : value;
+        continue;
+      }
       if (kind === "sections" && field.name === "data") {
         try { body.data = JSON.parse(value || "{}"); }
         catch { toast.error("অতিরিক্ত তথ্যের JSON সঠিক নয়।"); setBusy(false); return; }
@@ -57,6 +76,7 @@ function ContentForm({ kind, record = {}, state, saved }: { kind: Kind; record?:
         body[field.name] = field.type === "boolean" ? values.has(field.name) : field.type === "number" ? value === "" && field.nullable ? null : Number(value) : field.type === "lines" ? value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean) : value === "" && field.nullable ? null : value === "__none__" ? null : value;
       }
     }
+    if (Object.keys(en).length) body.en = en;
     try {
       const update = !!existingId && ["sections", "gallery"].includes(kind);
       await requestJson(`/api/v1/admin/content/${kind}${update ? `/${encodeURIComponent(existingId)}` : ""}`, { method: update ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -71,8 +91,9 @@ function ContentForm({ kind, record = {}, state, saved }: { kind: Kind; record?:
     catch (error) { toast.error(error instanceof Error ? error.message : "তথ্য সরানো যায়নি।"); }
     finally { setBusy(false); }
   }
+  const enRecord: Record<string, unknown> = (kind === "shop" ? state.contentEn.shop : kind === "pages" ? state.contentEn.pages?.[String(record.slug ?? "")] : kind === "sections" ? state.contentEn.sections?.[String(record.id ?? "")] : kind === "services" ? state.contentEn.services?.[String(record.garmentTypeId ?? "")] : kind === "gallery" ? state.contentEn.gallery?.[String(record.id ?? "")] : undefined) ?? {};
   return <form onSubmit={submit} className="paper-card space-y-5 p-5 sm:p-7"><div className="grid gap-4 sm:grid-cols-2">{fields.map((field) => {
-    const value = kind === "sections" && field.name === "data" ? JSON.stringify(record.data ?? {}, null, 2) : record[field.name];
+    const value = field.en ? enRecord[field.en] : kind === "sections" && field.name === "data" ? JSON.stringify(record.data ?? {}, null, 2) : record[field.name];
     if (field.type === "boolean") return <Label key={field.name} htmlFor={`cms-${field.name}`} className="flex cursor-pointer items-center gap-2"><Checkbox id={`cms-${field.name}`} name={field.name} defaultChecked={value === true} />{field.label}</Label>;
     const choices = field.type === "media" ? [{ value: "__none__", label: "ছবি নেই (সরিয়ে দিন)" }, ...state.media.filter((asset) => asset.status === "ready").map((asset) => option(asset.id, asset.altText || asset.key))] : field.options;
     return <div key={field.name} className={`space-y-1.5 ${field.type === "textarea" || field.type === "lines" ? "sm:col-span-2" : ""}`}><Label htmlFor={`cms-${field.name}`}>{field.label}{field.required ? " *" : ""}</Label>{choices ? <Select name={field.name} required={field.required} defaultValue={String(value ?? "") || undefined}><SelectTrigger id={`cms-${field.name}`} className="w-full"><SelectValue placeholder="নির্বাচন করুন" /></SelectTrigger><SelectContent>{choices.map((choice) => <SelectItem key={choice.value} value={choice.value}>{choice.label}</SelectItem>)}</SelectContent></Select> : field.type === "textarea" || field.type === "lines" ? <Textarea id={`cms-${field.name}`} name={field.name} rows={field.type === "textarea" ? 5 : 4} defaultValue={Array.isArray(value) ? value.join("\n") : String(value ?? "")} /> : <Input id={`cms-${field.name}`} name={field.name} type={field.type === "number" || field.type === "email" ? field.type : "text"} required={field.required} defaultValue={String(value ?? (field.type === "number" && !field.nullable ? 0 : ""))} />}</div>;
@@ -127,5 +148,5 @@ export function ContentManager({ initial }: { initial: ContentState }) {
   const record = kind === "shop" ? state.shop || {} : records.find((row) => row.id === selected)?.record || {};
   const recordKind = !["shop", "hours", "media"].includes(kind);
   const kindLabel = KINDS.find(([value]) => value === kind)?.[1] ?? "";
-  return <div className="space-y-6"><p className="rounded-xl bg-gold-light/40 px-4 py-3 text-[15px] leading-relaxed text-ink-2">ওয়েবসাইটে যা যা দেখা যায় সবই এখান থেকে বদলানো যায় — কোনো লেখাই স্থির নয়। হোম পাতার সংখ্যা (যেমন “৩২+ বছর”) পাবেন <b>পাতার লেখা → হোম পাতা · সংখ্যা/পরিসংখ্যান</b>-এ, কাস্টমারের মতামত পাবেন <b>কাস্টমারের মতামত</b>-এ। যা দেখাতে চান না, সম্পাদনায় গিয়ে <b>প্রকাশিত</b> বন্ধ করে দিন বা মুছে ফেলুন।</p><nav className="flex flex-wrap gap-2" aria-label="সাইটের তথ্য"><>{KINDS.map(([value, label]) => <Button key={value} variant={kind === value ? "default" : "outline"} onClick={() => { setKind(value); setSelected(""); setEditorOpen(false); setQuery(""); }}>{label}</Button>)}</></nav>{recordKind && <div className="flex flex-wrap items-end gap-3"><div className="min-w-0 flex-1"><Label htmlFor="content-search">খুঁজুন (যেমন: মতামত, সংখ্যা, হোম)</Label><Input id="content-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="লেখা খুঁজুন…" className="mb-2" /><Label htmlFor="content-record">তথ্য নির্বাচন করুন</Label><Select value={selected === "" ? "__new__" : selected} onValueChange={(value) => { setSelected(value === "__new__" ? "" : value); setEditorOpen(true); }}><SelectTrigger id="content-record" className="w-full"><SelectValue placeholder="নতুন তথ্য" /></SelectTrigger><SelectContent><SelectItem value="__new__">নতুন তথ্য</SelectItem>{records.filter((row) => !query || row.label.includes(query)).map((row) => <SelectItem key={row.id} value={row.id}>{row.label}</SelectItem>)}</SelectContent></Select></div><Button variant="outline" onClick={() => { setSelected(""); setEditorOpen(true); }}>নতুন যোগ করুন</Button>{selected !== "" && <Button onClick={() => setEditorOpen(true)}>সম্পাদনা করুন</Button>}</div>}{kind === "media" ? <MediaPanel key={`media-${version}`} state={state} saved={reload} /> : kind === "hours" ? <HoursForm key={`hours-${version}`} state={state} saved={reload} /> : kind === "shop" ? <ContentForm key={`shop-${version}`} kind={kind} record={record} state={state} saved={reload} /> : <><p className="paper-card p-5 text-ink-3">তালিকা থেকে একটি তথ্য বেছে নিলে বা “নতুন যোগ করুন” চাপলে সম্পাদনার মডাল খুলবে — পেজের নিচে আর কোনো ফর্ম খোলে না।</p><Dialog open={editorOpen} onOpenChange={setEditorOpen}><DialogContent className="max-h-[92vh] w-[94vw] max-w-2xl overflow-y-auto p-0"><DialogHeader className="px-6 pt-5"><DialogTitle>{kindLabel} — {selected ? "সম্পাদনা" : "নতুন যোগ"}</DialogTitle><DialogDescription>তথ্য পূরণ করে সংরক্ষণ করুন — সংরক্ষণ হলে মডাল নিজে থেকে বন্ধ হয়ে যাবে।</DialogDescription></DialogHeader><div className="px-2 pb-2"><ContentForm key={`${kind}-${selected}-${version}`} kind={kind} record={record} state={state} saved={async () => { await reload(); setEditorOpen(false); }} /></div></DialogContent></Dialog></>}</div>;
+  return <div className="space-y-6"><p className="rounded-xl bg-gold-light/40 px-4 py-3 text-[15px] leading-relaxed text-ink-2">ওয়েবসাইটে যা যা দেখা যায় সবই এখান থেকে বদলানো যায় — কোনো লেখাই স্থির নয়। হোম পাতার সংখ্যা (যেমন “৩২+ বছর”) পাবেন <b>পাতার লেখা → হোম পাতা · সংখ্যা/পরিসংখ্যান</b>-এ, কাস্টমারের মতামত পাবেন <b>কাস্টমারের মতামত</b>-এ। যা দেখাতে চান না, সম্পাদনায় গিয়ে <b>প্রকাশিত</b> বন্ধ করে দিন বা মুছে ফেলুন। প্রতিটি লেখার পাশে <b>English</b> ঘর আছে — ইংরেজি পাতায় ঠিক সেটাই দেখাবে, খালি রাখলে বাংলাটাই দেখাবে।</p><nav className="flex flex-wrap gap-2" aria-label="সাইটের তথ্য"><>{KINDS.map(([value, label]) => <Button key={value} variant={kind === value ? "default" : "outline"} onClick={() => { setKind(value); setSelected(""); setEditorOpen(false); setQuery(""); }}>{label}</Button>)}</></nav>{recordKind && <div className="flex flex-wrap items-end gap-3"><div className="min-w-0 flex-1"><Label htmlFor="content-search">খুঁজুন (যেমন: মতামত, সংখ্যা, হোম)</Label><Input id="content-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="লেখা খুঁজুন…" className="mb-2" /><Label htmlFor="content-record">তথ্য নির্বাচন করুন</Label><Select value={selected === "" ? "__new__" : selected} onValueChange={(value) => { setSelected(value === "__new__" ? "" : value); setEditorOpen(true); }}><SelectTrigger id="content-record" className="w-full"><SelectValue placeholder="নতুন তথ্য" /></SelectTrigger><SelectContent><SelectItem value="__new__">নতুন তথ্য</SelectItem>{records.filter((row) => !query || row.label.includes(query)).map((row) => <SelectItem key={row.id} value={row.id}>{row.label}</SelectItem>)}</SelectContent></Select></div><Button variant="outline" onClick={() => { setSelected(""); setEditorOpen(true); }}>নতুন যোগ করুন</Button>{selected !== "" && <Button onClick={() => setEditorOpen(true)}>সম্পাদনা করুন</Button>}</div>}{kind === "media" ? <MediaPanel key={`media-${version}`} state={state} saved={reload} /> : kind === "hours" ? <HoursForm key={`hours-${version}`} state={state} saved={reload} /> : kind === "shop" ? <ContentForm key={`shop-${version}`} kind={kind} record={record} state={state} saved={reload} /> : <><p className="paper-card p-5 text-ink-3">তালিকা থেকে একটি তথ্য বেছে নিলে বা “নতুন যোগ করুন” চাপলে সম্পাদনার মডাল খুলবে — পেজের নিচে আর কোনো ফর্ম খোলে না।</p><Dialog open={editorOpen} onOpenChange={setEditorOpen}><DialogContent className="max-h-[92vh] w-[94vw] max-w-2xl overflow-y-auto p-0"><DialogHeader className="px-6 pt-5"><DialogTitle>{kindLabel} — {selected ? "সম্পাদনা" : "নতুন যোগ"}</DialogTitle><DialogDescription>তথ্য পূরণ করে সংরক্ষণ করুন — সংরক্ষণ হলে মডাল নিজে থেকে বন্ধ হয়ে যাবে।</DialogDescription></DialogHeader><div className="px-2 pb-2"><ContentForm key={`${kind}-${selected}-${version}`} kind={kind} record={record} state={state} saved={async () => { await reload(); setEditorOpen(false); }} /></div></DialogContent></Dialog></>}</div>;
 }

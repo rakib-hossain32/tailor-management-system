@@ -1,8 +1,10 @@
 import Image from "next/image";
+import { getLocale } from "@/lib/i18n/server";
+import { getDictionary } from "@/lib/i18n/dictionaries";
+import { digits, money } from "@/lib/i18n/format";
 import { Check } from "lucide-react";
 import { FaqItem } from "./FaqItem";
 import type { PublicSiteSnapshot } from "@/server/cms/types";
-import { bnNumber, bnTaka } from "@/lib/format";
 import { asList, asRecord, asText } from "./home/content";
 import { Reveal } from "./motion/Reveal";
 import { SectionHeading } from "./SectionHeading";
@@ -38,7 +40,9 @@ function Features({ data }: { data: Record<string, unknown> }) {
   );
 }
 
-function Meta({ data }: { data: Record<string, unknown> }) {
+async function Meta({ data }: { data: Record<string, unknown> }) {
+  const locale = await getLocale();
+  const t = getDictionary(locale);
   const price =
     typeof data.price === "number" || typeof data.price === "string"
       ? data.price
@@ -48,20 +52,20 @@ function Meta({ data }: { data: Record<string, unknown> }) {
     <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-2 border-t border-ink/10 pt-3.5 text-sm">
       {price !== null && (
         <div>
-          <dt className="text-ink-3">সেলাই মজুরি</dt>
-          <dd className="num text-lg font-semibold">{bnTaka(price)}</dd>
+          <dt className="text-ink-3">{t.service.stitchingCharge}</dt>
+          <dd className="num text-lg font-semibold">{money(locale, price)}</dd>
         </div>
       )}
       {data.days != null && (
         <div>
-          <dt className="text-ink-3">সময়</dt>
-          <dd className="num">{bnNumber(asText(data.days))}</dd>
+          <dt className="text-ink-3">{t.service.time}</dt>
+          <dd className="num">{digits(locale, asText(data.days))}</dd>
         </div>
       )}
       {data.fabric != null && (
         <div>
-          <dt className="text-ink-3">কাপড়</dt>
-          <dd className="num">{bnNumber(asText(data.fabric))}</dd>
+          <dt className="text-ink-3">{t.service.fabric}</dt>
+          <dd className="num">{digits(locale, asText(data.fabric))}</dd>
         </div>
       )}
     </dl>
@@ -132,12 +136,13 @@ function Card({ section, index }: { section: Section; index: number }) {
   );
 }
 
-function Milestone({ section, index }: { section: Section; index: number }) {
+async function Milestone({ section, index }: { section: Section; index: number }) {
+  const locale = await getLocale();
   return (
     <Reveal variant={index % 2 === 0 ? "slide-left" : "slide-right"} index={index}>
       <li className="relative pl-14 sm:pl-16">
         <span className="num absolute left-0 top-0 flex size-11 items-center justify-center rounded-full bg-ink text-[13px] font-semibold text-gold ring-4 ring-paper">
-          {bnNumber(section.label || String(index + 1))}
+          {digits(locale, section.label || String(index + 1))}
         </span>
         <h3 className="pt-1.5 text-[20px] font-semibold leading-snug tracking-tight">
           {section.heading}
@@ -155,7 +160,8 @@ function Milestone({ section, index }: { section: Section; index: number }) {
   );
 }
 
-export function ContentSections({ sections }: { sections: Section[] }) {
+export async function ContentSections({ sections }: { sections: Section[] }) {
+  const locale = await getLocale();
   if (!sections.length) return null;
   const sorted = [...sections].sort((a, b) => a.position - b.position);
   const milestones = sorted.filter((s) => s.kind === "milestone");
@@ -201,7 +207,7 @@ export function ContentSections({ sections }: { sections: Section[] }) {
                 <Reveal key={section.id} variant="rise" index={index % 3} className="h-full">
                   <article className="lift h-full rounded-3xl border border-ink/10 bg-[#fffdf9] p-6">
                     <div className="num text-[38px] font-semibold leading-none tracking-tight text-ink">
-                      {bnNumber(section.label)}
+                      {digits(locale, section.label)}
                       <span
                         className="ml-2 inline-block h-1.5 w-1.5 rounded-full bg-gold align-middle"
                         aria-hidden
@@ -223,7 +229,7 @@ export function ContentSections({ sections }: { sections: Section[] }) {
                   <article className="h-full rounded-3xl border border-ink/10 bg-[#fffdf9] p-6">
                     {section.label && (
                       <div className="smallcaps mb-2 text-gold-dark">
-                        {bnNumber(section.label)}
+                        {digits(locale, section.label)}
                       </div>
                     )}
                     <h2 className="text-[21px] font-semibold leading-snug tracking-tight">

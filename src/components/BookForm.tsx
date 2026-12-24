@@ -13,7 +13,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { matchGarmentName } from "@/lib/garment-match";
-import { dateShort, relativeDay } from "@/lib/format";
+import { dateShort } from "@/lib/format";
+import { useDictionary, useLocale } from "@/components/public/LocaleContext";
+import { dateLong, digits, relativeDay, slotLabel } from "@/lib/i18n/format";
+import { bn as bnLocale, enUS } from "date-fns/locale";
 import { useShop } from "@/components/ShopContext";
 import { useMutationFeedback } from "@/components/feedback/FeedbackProvider";
 
@@ -25,10 +28,10 @@ interface Slot {
 export interface BookGarment {
   id: string;
   nameBn: string;
+  nameEn?: string;
 }
 
 const PURPOSES = ["নতুন মাপ", "ট্রায়াল", "ডেলিভারি/পিকআপ", "পরামর্শ", "অল্টারেশন"];
-const DAY_NAMES = ["রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার", "শনিবার"];
 
 export function BookForm({
   garments = [],
@@ -39,6 +42,10 @@ export function BookForm({
   initialGarments?: string[];
 }) {
   const shop = useShop();
+  const locale = useLocale();
+  const t = useDictionary();
+  const garmentLabel = (g: BookGarment) => (locale === "en" ? g.nameEn || g.nameBn : g.nameBn);
+  const pickedLabel = (nameBn: string) => garmentLabel(garments.find((g) => g.nameBn === nameBn) ?? { id: nameBn, nameBn });
   const [date, setDate] = useState<Date | undefined>(() => {
     const d = new Date();
     d.setHours(0, 0, 0, 0);
@@ -79,7 +86,7 @@ export function BookForm({
   // small note under the section heading, never inside the date field.
   const closedNote = shop.hours
     .filter((row) => row.closed)
-    .map((row) => DAY_NAMES[row.weekday])
+    .map((row) => t.hours.weekdays[row.weekday])
     .filter(Boolean)
     .join(", ");
 
@@ -137,7 +144,7 @@ export function BookForm({
       });
       const data = await res.json();
       if (!res.ok) {
-        setMsg({ ok: false, title: "বুকিং হয়নি", text: data?.error?.message ?? "আবার চেষ্টা করুন" });
+        setMsg({ ok: false, title: t.book.failedTitle, text: t.errors.api[data?.error?.code ?? ""] ?? (locale === "bn" ? data?.error?.message : undefined) ?? t.book.tryAgain });
         // Slot just filled up or passed — reload the day's slots so the
         // customer can immediately pick another time.
         if (res.status === 409 || res.status === 422) {
@@ -154,14 +161,14 @@ export function BookForm({
         });
         setMsg({
           ok: true,
-          title: "অ্যাপয়েন্টমেন্ট নিশ্চিত হয়েছে ✓",
-          text: `${data.date} · ${data.slot_label} · ${purpose}${picked.length ? ` · বানাতে চান: ${picked.join(", ")}` : ""}। নিচ থেকে অ্যাপয়েন্টমেন্ট কার্ডটি ডাউনলোড করুন।`,
+          title: t.book.successTitle,
+          text: `${dateLong(locale, data.date as string)} · ${slotLabel(locale, slot)} · ${t.book.purposes[PURPOSES.indexOf(purpose)] ?? purpose}${picked.length ? ` · ${t.book.wantToMake}: ${picked.map(pickedLabel).join(", ")}` : ""}. ${t.book.downloadCardNote}`,
         });
         setNotes("");
         setSlot("");
       }
     } catch {
-      setMsg({ ok: false, title: "নেটওয়ার্ক সমস্যা", text: "আবার চেষ্টা করুন" });
+      setMsg({ ok: false, title: t.book.networkTitle, text: t.book.tryAgain });
     } finally {
       setBusy(false);
     }
@@ -176,14 +183,14 @@ export function BookForm({
       <section aria-labelledby="bk-when" className="space-y-3">
         <div>
           <h2 id="bk-when" className="text-[19px] font-medium leading-snug sm:text-[21px]">
-            কবে/কখন আসবেন
+            {t.book.whenTitle}
           </h2>
-          {closedNote && <p className="mt-0.5 text-xs leading-relaxed text-stone">{closedNote} ছুটি</p>}
+          {closedNote && <p className="mt-0.5 text-xs leading-relaxed text-stone">{closedNote} — {t.book.weeklyHoliday}</p>}
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label>তারিখ</Label>
+            <Label>{t.book.date}</Label>
             <Popover open={calOpen} onOpenChange={setCalOpen}>
               <PopoverTrigger asChild>
                 <Button
@@ -192,13 +199,14 @@ export function BookForm({
                   className="min-h-12 w-full justify-between text-base font-normal text-ink"
                 >
                   <span className="num">
-                    {date ? `${dateShort(date)} (${relativeDay(iso)})` : "তারিখ বাছুন"}
+                    {date ? `${digits(locale, dateShort(date))} (${relativeDay(locale, iso)})` : t.book.pickDate}
                   </span>
                   <CalendarIcon className="size-4 shrink-0 text-stone" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent align="start" className="w-auto max-w-[calc(100vw-2rem)] p-0">
                 <Calendar
+                  locale={locale === "en" ? enUS : bnLocale}
                   mode="single"
                   selected={date}
                   onSelect={(d) => {
@@ -216,30 +224,30 @@ export function BookForm({
           </div>
 
           <div className="space-y-1.5">
-            <Label>সময়</Label>
+            <Label>{t.book.time}</Label>
             <Select value={slot} onValueChange={setSlot} disabled={slotsLoading || slots.length === 0}>
-              <SelectTrigger aria-label="সময় স্লট" className="min-h-12 w-full text-base">
+              <SelectTrigger aria-label={t.book.timeSlot} className="min-h-12 w-full text-base">
                 <SelectValue
                   placeholder={
                     slotsLoading
-                      ? "সময় খোঁজা হচ্ছে…"
+                      ? t.book.findingTimes
                       : slots.length === 0
-                        ? "এই তারিখে খালি সময় নেই"
-                        : "সময় বেছে নিন"
+                        ? t.book.noFreeTime
+                        : t.book.pickTime
                   }
                 />
               </SelectTrigger>
               <SelectContent>
                 {slots.map((s) => (
                   <SelectItem key={s.start} value={s.start} className="num min-h-11 text-base">
-                    {s.label}
+                    {slotLabel(locale, s.start)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
             {!slotsLoading && slots.length === 0 && (
               <p className="text-[13px] leading-relaxed text-stone">
-                এই তারিখে কোনো খালি সময় নেই — অন্য তারিখ বেছে নিন বা ফোন করুন।
+                {t.book.noFreeTimeNote}
               </p>
             )}
           </div>
@@ -253,9 +261,9 @@ export function BookForm({
         <section aria-labelledby="bk-garments" className="space-y-3">
           <div>
             <h2 id="bk-garments" className="text-[19px] font-medium leading-snug sm:text-[21px]">
-              কী বানাতে চান
+              {t.book.garmentsTitle}
             </h2>
-            <p className="mt-0.5 text-xs leading-relaxed text-stone">এক বা একাধিক বেছে নিতে পারবেন</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-stone">{t.book.garmentsHint}</p>
           </div>
 
           <Popover open={garmentOpen} onOpenChange={setGarmentOpen}>
@@ -264,10 +272,10 @@ export function BookForm({
                 type="button"
                 variant="outline"
                 className="min-h-12 w-full justify-between text-base font-normal text-ink"
-                aria-label="কী বানাতে চান বেছে নিন"
+                aria-label={t.book.pickGarments}
               >
                 <span className={picked.length ? "" : "text-stone"}>
-                  {picked.length ? `${picked.length}টি পোশাক বেছে নেওয়া হয়েছে` : "পোশাক বেছে নিন"}
+                  {picked.length ? `${digits(locale, picked.length)}${t.book.garmentsPicked}` : t.book.pickGarments}
                 </span>
                 <ChevronDown className="size-4 shrink-0 text-stone" />
               </Button>
@@ -286,7 +294,7 @@ export function BookForm({
                         className="flex min-h-11 w-full items-center justify-start gap-3 rounded-md px-2.5 py-2 text-left text-base font-normal hover:bg-gold-light/50"
                       >
                         <span aria-hidden className={`flex size-4 shrink-0 items-center justify-center rounded-[4px] border ${active ? "border-gold-dark bg-gold text-ink" : "border-ink/40 bg-paper"}`}>{active && <Check className="size-3" />}</span>
-                        <span className="flex-1">{garment.nameBn}</span>
+                        <span className="flex-1">{garmentLabel(garment)}</span>
                         {active && <Check className="size-4 shrink-0 text-gold-dark" />}
                       </Button>
                     </li>
@@ -295,26 +303,26 @@ export function BookForm({
               </ul>
               <div className="border-t border-ink/10 p-1.5">
                 <Button type="button" variant="ghost" size="sm" className="w-full" onClick={() => setGarmentOpen(false)}>
-                  হয়ে গেছে
+                  {t.book.done}
                 </Button>
               </div>
             </PopoverContent>
           </Popover>
 
           {picked.length > 0 && (
-            <ul className="flex flex-wrap gap-2" aria-label="বেছে নেওয়া পোশাক">
+            <ul className="flex flex-wrap gap-2" aria-label={t.book.pickedGarments}>
               {picked.map((nameBn) => (
                 <li
                   key={nameBn}
                   className="inline-flex items-center gap-1.5 rounded-full border border-gold/50 bg-gold-light/40 py-1.5 pl-3.5 pr-2 text-[14.5px]"
                 >
-                  {nameBn}
+                  {pickedLabel(nameBn)}
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon"
                     onClick={() => toggleGarment(nameBn)}
-                    aria-label={`${nameBn} সরান`}
+                    aria-label={`${pickedLabel(nameBn)} ${t.book.remove}`}
                     className="size-6 rounded-full hover:bg-gold/25"
                   >
                     <X className="size-3.5" />
@@ -331,15 +339,15 @@ export function BookForm({
       {/* ── উদ্দেশ্য ও যোগাযোগ ── */}
       <section className="space-y-4">
         <div className="space-y-1.5">
-          <Label>উদ্দেশ্য</Label>
+          <Label>{t.book.purpose}</Label>
           <Select value={purpose} onValueChange={setPurpose}>
-            <SelectTrigger aria-label="উদ্দেশ্য" className="min-h-12 w-full text-base">
+            <SelectTrigger aria-label={t.book.purpose} className="min-h-12 w-full text-base">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {PURPOSES.map((p) => (
+              {PURPOSES.map((p, i) => (
                 <SelectItem key={p} value={p} className="min-h-11 text-base">
-                  {p}
+                  {t.book.purposes[i]}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -348,11 +356,11 @@ export function BookForm({
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label htmlFor="bk-name">আপনার নাম *</Label>
-            <Input id="bk-name" required value={name} onChange={(e) => setName(e.target.value)} placeholder="আপনার পূর্ণ নাম" className="min-h-12 text-base" />
+            <Label htmlFor="bk-name">{t.book.yourName}</Label>
+            <Input id="bk-name" required value={name} onChange={(e) => setName(e.target.value)} placeholder={t.book.fullName} className="min-h-12 text-base" />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="bk-phone">মোবাইল নম্বর *</Label>
+            <Label htmlFor="bk-phone">{t.book.mobile}</Label>
             <Input
               id="bk-phone"
               required
@@ -373,41 +381,41 @@ export function BookForm({
           id="bk-home-visit"
           checked={homeVisit}
           onCheckedChange={(v) => setHomeVisit(v === true)}
-          aria-label="হোম ভিজিট"
+          aria-label={t.book.homeVisit}
         />
-        হোম ভিজিটের অনুরোধ
+        {t.book.homeVisit}
       </Label>
 
       {homeVisit && (
         <div className="space-y-1.5">
-          <Label htmlFor="bk-address">বাসার পূর্ণ ঠিকানা</Label>
+          <Label htmlFor="bk-address">{t.book.homeAddress}</Label>
           <Input
             id="bk-address"
             value={address}
             onChange={(e) => setAddress(e.target.value)}
-            placeholder="বাসা নং, রোড, এলাকা"
+            placeholder={t.book.homeAddressHint}
             className="min-h-12 text-base"
           />
         </div>
       )}
 
       <div className="space-y-1.5">
-        <Label htmlFor="bk-notes">বিশেষ নোট (ঐচ্ছিক)</Label>
+        <Label htmlFor="bk-notes">{t.book.notes}</Label>
         <Textarea
           id="bk-notes"
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           rows={2}
-          placeholder="কিছু জানাতে চাইলে এখানে লিখুন"
+          placeholder={t.book.notesHint}
           className="text-base"
         />
       </div>
 
       <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
         <Button type="submit" variant="gold" size="lg" disabled={busy || !slot} className="min-h-12 w-full text-base sm:w-auto">
-          {busy ? "নিশ্চিত করা হচ্ছে…" : "অ্যাপয়েন্টমেন্ট নিশ্চিত করুন"}
+          {busy ? t.book.confirming : t.book.confirm}
         </Button>
-        {!slot && <span className="text-[13.5px] text-stone">আগে তারিখ ও সময় বেছে নিন।</span>}
+        {!slot && <span className="text-[13.5px] text-stone">{t.book.pickDateTimeFirst}</span>}
       </div>
 
       {msg && (
@@ -419,15 +427,15 @@ export function BookForm({
 
           {msg.ok && booking && (
             <div className="mt-3 rounded-md border border-gold/50 bg-gold-light/40 p-4">
-              <div className="smallcaps text-gold-dark">অ্যাপয়েন্টমেন্ট কার্ড</div>
+              <div className="smallcaps text-gold-dark">{t.book.cardTitle}</div>
               <p className="mt-1 text-[14.5px] text-ink-3">
-                কার্ডে আপনার নাম, ফোন, তারিখ-সময়, উদ্দেশ্য এবং দোকানে স্ক্যান করার বারকোড থাকবে। বাটনে ক্লিক করলেই PDF সরাসরি ডাউনলোড হবে — কোনো প্রিভিউ পেজে যাবে না।
+                {t.book.cardBody}
               </p>
               <div className="mt-3 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
                 <Button asChild variant="gold" className="min-h-11">
                   <a href={`/api/v1/public/appointments/${booking.id}/card`} download>
                     <FileDown className="size-4" />
-                    PDF ডাউনলোড করুন
+                    {t.book.downloadPdf}
                   </a>
                 </Button>
               </div>

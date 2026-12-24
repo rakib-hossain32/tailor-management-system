@@ -22,16 +22,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { todayHoursLabel } from "./hours";
-import { bnNumber } from "@/lib/format";
+import { useDictionary, useLocale } from "./LocaleContext";
+import { LanguageSwitch } from "./LanguageSwitch";
+import { digits } from "@/lib/i18n/format";
 
-const LINKS: [string, string][] = [
-  ["/", "হোম"],
-  ["/services", "সার্ভিস ও মূল্য"],
-  ["/how-it-works", "কীভাবে কাজ করে"],
-  ["/gallery", "গ্যালারি"],
-  ["/about", "আমাদের সম্পর্কে"],
-  ["/contact", "যোগাযোগ"],
-];
+const HREFS = ["/", "/services", "/how-it-works", "/gallery", "/about", "/contact"];
 
 /**
  * Public header — quiet luxury: a slim ink strip carrying the owner's
@@ -41,11 +36,17 @@ const LINKS: [string, string][] = [
  */
 export function SiteHeader() {
   const shop = useShop();
+  const locale = useLocale();
+  const t = useDictionary();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const name = shop.nameBn || shop.nameEn;
-  const today = todayHoursLabel(shop.hours);
+  const name =
+    locale === "en" ? shop.nameEn || shop.nameBn : shop.nameBn || shop.nameEn;
+  const subName = locale === "en" ? shop.nameBn : shop.nameEn;
+  const labels = [t.nav.home, t.nav.services, t.nav.howItWorks, t.nav.gallery, t.nav.about, t.nav.contact];
+  const links = HREFS.map((href, index) => [href, labels[index]] as const);
+  const today = todayHoursLabel(shop.hours, locale);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -79,10 +80,13 @@ export function SiteHeader() {
               className={`flex shrink-0 items-center gap-1.5 text-gold transition hover:text-gold-light ${today ? "" : "ml-auto"}`}
             >
               <PhoneCall className="size-3.5" />
-              <span className="num hidden sm:inline">{bnNumber(shop.phone)}</span>
-              <span className="sm:hidden">কল করুন</span>
+              <span className="num hidden sm:inline">{digits(locale, shop.phone)}</span>
+              <span className="sm:hidden">{t.nav.callNow}</span>
             </a>
           )}
+          <span className={`${shop.phone || today ? "" : "ml-auto"} shrink-0 sm:hidden`}>
+            <LanguageSwitch />
+          </span>
         </div>
       </div>
 
@@ -106,13 +110,13 @@ export function SiteHeader() {
               <span className="block truncate font-display text-[17px] font-semibold tracking-tight sm:text-[20px]">
                 {name}
               </span>
-              {shop.nameEn && (
+              {subName && (
                 <span className="smallcaps hidden truncate text-[9px] text-gold-dark sm:block">
-                  {shop.nameEn}
+                  {subName}
                   {shop.foundedYear ? (
                     <>
                       {" · "}
-                      <span className="num">{bnNumber(shop.foundedYear)}</span>
+                      <span className="num">{digits(locale, shop.foundedYear)}</span>
                     </>
                   ) : (
                     ""
@@ -124,9 +128,9 @@ export function SiteHeader() {
 
           <nav
             className="mx-auto hidden items-center gap-6 text-[15px] lg:flex"
-            aria-label="প্রধান মেনু"
+            aria-label={t.nav.mainMenu}
           >
-            {LINKS.map(([href, label]) => (
+            {links.map(([href, label]) => (
               <Link
                 key={href}
                 href={href}
@@ -146,35 +150,38 @@ export function SiteHeader() {
             <Button asChild variant="outline" className="rounded-full">
               <Link href="/track">
                 <SearchCheck className="size-4 text-gold-dark" />
-                ট্র্যাক
+                {t.nav.track}
               </Link>
             </Button>
             <Button asChild variant="gold" className="rounded-full px-5">
               <Link href="/book">
                 <CalendarCheck className="size-4" />
-                বুকিং
+                {t.nav.booking}
               </Link>
             </Button>
           </div>
+          <span className="hidden shrink-0 sm:block">
+            <LanguageSwitch />
+          </span>
           <div className="ml-auto flex shrink-0 gap-2 sm:hidden">
             <Button asChild variant="outline" size="sm" className="rounded-full">
-              <Link href="/track">ট্র্যাক</Link>
+              <Link href="/track">{t.nav.track}</Link>
             </Button>
             <Button
               size="sm"
               className="rounded-full"
               onClick={() => setOpen(true)}
-              aria-label="মেনু খুলুন"
+              aria-label={t.nav.openMenu}
             >
               <Menu className="size-4" />
-              মেনু
+              {t.nav.menu}
             </Button>
           </div>
           <Button
             variant="outline"
             className="hidden shrink-0 rounded-full sm:inline-flex lg:hidden"
             onClick={() => setOpen(true)}
-            aria-label="মেনু খুলুন"
+            aria-label={t.nav.openMenu}
           >
             <Menu className="size-4" />
           </Button>
@@ -188,10 +195,10 @@ export function SiteHeader() {
             <span className="min-w-0 truncate">{name}</span>
           </DialogTitle>
           <DialogDescription className="text-paper/70">
-            পাতা ও কাস্টমার পরিষেবা
+            {t.nav.pagesAndServices}
           </DialogDescription>
           <nav className="grid gap-1">
-            {LINKS.map(([href, label]) => (
+            {links.map(([href, label]) => (
               <Link
                 key={href}
                 href={href}
@@ -208,13 +215,13 @@ export function SiteHeader() {
             <Button asChild variant="gold" className="rounded-full">
               <Link href="/book" onClick={() => setOpen(false)}>
                 <CalendarCheck className="size-4" />
-                অ্যাপয়েন্টমেন্ট নিন
+                {t.nav.bookAppointment}
               </Link>
             </Button>
             <Button asChild variant="outline" className="rounded-full">
               <Link href="/login" onClick={() => setOpen(false)}>
                 <UserCheck className="size-4" />
-                কাস্টমার পোর্টাল
+                {t.nav.customerPortal}
               </Link>
             </Button>
           </div>
@@ -226,7 +233,7 @@ export function SiteHeader() {
           {today && <p className="text-sm text-paper/75">{today}</p>}
           {shop.phone && (
             <a href={`tel:${shop.phone}`} className="num text-gold">
-              {bnNumber(shop.phone)}
+              {digits(locale, shop.phone)}
             </a>
           )}
         </DialogContent>

@@ -14,10 +14,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ["/privacy", 0.3],
     ["/terms", 0.3],
   ];
-  return pages.map(([path, priority]) => ({
-    url: new URL(path, base).toString(),
-    lastModified: new Date(),
-    changeFrequency: path === "/" ? "weekly" : "monthly",
-    priority,
-  }));
+  return pages.map(([path, priority]) => {
+    const bn = new URL(path, base).toString();
+    const en = new URL(path === "/" ? "/?lang=en" : `${path}?lang=en`, base).toString();
+    return {
+      url: bn,
+      lastModified: new Date(),
+      changeFrequency: path === "/" ? ("weekly" as const) : ("monthly" as const),
+      priority,
+      alternates: { languages: { bn, en, "x-default": bn } },
+    };
+  });
 }

@@ -3,6 +3,7 @@ import { asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   customers,
+  settings,
   garmentTypes,
   measurementSets,
   orders,
@@ -35,6 +36,7 @@ export async function loadPublicSiteData() {
     measurementCounts,
     orderCounts,
     workerCounts,
+    contentEnRows,
   ] = await Promise.all([
     db.select().from(shopSettings).where(eq(shopSettings.id, 1)).limit(1),
     db
@@ -76,6 +78,7 @@ export async function loadPublicSiteData() {
       .select({ count: sql<number>`count(*)::int` })
       .from(workers)
       .where(eq(workers.isActive, true)),
+    db.select().from(settings).where(eq(settings.key, "content-en-v1")).limit(1),
   ]);
 
   return {
@@ -92,5 +95,6 @@ export async function loadPublicSiteData() {
     deliveredOrderCount: Number(orderCounts[0]?.delivered ?? 0),
     todayOrderCount: Number(orderCounts[0]?.today ?? 0),
     workerCount: Number(workerCounts[0]?.count ?? 0),
+    contentEn: contentEnRows[0]?.value ?? {},
   };
 }

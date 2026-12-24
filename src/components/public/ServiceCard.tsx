@@ -1,7 +1,9 @@
 import Image from "next/image";
+import { getLocale } from "@/lib/i18n/server";
+import { getDictionary } from "@/lib/i18n/dictionaries";
+import { digits, money } from "@/lib/i18n/format";
 import Link from "next/link";
 import { ArrowRight, Check, Clock3, Ruler } from "lucide-react";
-import { bnNumber, bnTaka } from "@/lib/format";
 import { matchGarmentName } from "@/lib/garment-match";
 import type { PublicGarment, PublicSection } from "@/server/cms/types";
 import { asList, asRecord, asText } from "./home/content";
@@ -13,7 +15,7 @@ import { Reveal } from "./motion/Reveal";
  * label, heading, body, days, fabric, features, price); booking from
  * the card preselects that garment on the booking form.
  */
-export function ServiceCard({
+export async function ServiceCard({
   section,
   garments = [],
   index = 0,
@@ -22,6 +24,8 @@ export function ServiceCard({
   garments?: PublicGarment[];
   index?: number;
 }) {
+  const locale = await getLocale();
+  const t = getDictionary(locale);
   const data = asRecord(section.data);
   const features = asList(data.features).filter(
     (item): item is string => typeof item === "string",
@@ -79,13 +83,13 @@ export function ServiceCard({
               {data.days != null && (
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-paper-2 px-3 py-1">
                   <Clock3 className="size-3.5 text-gold-dark" />
-                  সময়: <span className="num">{bnNumber(asText(data.days))}</span>
+                  {t.service.time}: <span className="num">{digits(locale, asText(data.days))}</span>
                 </span>
               )}
               {data.fabric != null && (
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-paper-2 px-3 py-1">
                   <Ruler className="size-3.5 text-gold-dark" />
-                  কাপড়: <span className="num">{bnNumber(asText(data.fabric))}</span>
+                  {t.service.fabric}: <span className="num">{digits(locale, asText(data.fabric))}</span>
                 </span>
               )}
             </div>
@@ -105,10 +109,10 @@ export function ServiceCard({
               {price !== null && (
                 <>
                   <div className="text-[11px] uppercase tracking-wide text-stone">
-                    সেলাই মজুরি
+                    {t.service.stitchingCharge}
                   </div>
                   <strong className="num text-[22px] font-semibold leading-tight">
-                    {bnTaka(price)}
+                    {money(locale, price)}
                   </strong>
                 </>
               )}
@@ -117,7 +121,7 @@ export function ServiceCard({
               href={bookHref}
               className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-sm font-medium text-paper transition hover:bg-ink-2"
             >
-              অ্যাপয়েন্টমেন্ট
+              {t.service.appointment}
               <ArrowRight className="size-4 text-gold transition-transform group-hover:translate-x-0.5" />
             </Link>
           </div>

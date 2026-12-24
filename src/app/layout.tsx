@@ -8,13 +8,15 @@ import {
   UrlFeedbackBridge,
 } from "@/components/feedback/FeedbackProvider";
 import { localBusinessJsonLd, pageMetadata, shopName, siteUrl } from "@/lib/seo";
+import { getLocale } from "@/lib/i18n/server";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { shop } = await getPublicSiteSnapshot();
-  const name = shopName(shop);
+  const locale = await getLocale();
+  const { shop } = await getPublicSiteSnapshot(locale);
+  const name = shopName(shop, locale);
   return {
-    ...pageMetadata(shop, { path: "/" }),
+    ...pageMetadata(shop, { path: "/", locale }),
     title: { default: name, template: `%s · ${name}` },
     metadataBase: siteUrl(),
     manifest: "/manifest.webmanifest",
@@ -38,6 +40,7 @@ export default async function RootLayout({
 }: {
   children: ReactNode;
 }) {
+  const locale = await getLocale();
   const [{ shop }, customization] = await Promise.all([
     getPublicSiteSnapshot(),
     getCustomization(),
@@ -47,7 +50,7 @@ export default async function RootLayout({
     : shop;
   return (
     <html
-      lang="bn"
+      lang={locale}
       data-scroll-behavior="smooth"
       suppressHydrationWarning
       style={{ "--color-gold": customization.accentColor } as React.CSSProperties}
@@ -69,7 +72,7 @@ export default async function RootLayout({
       <body className="antialiased" suppressHydrationWarning>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd(shopWithLogo)) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd(shopWithLogo, locale)) }}
         />
         <ShopProvider shop={shopWithLogo}>
           {children}

@@ -1,6 +1,31 @@
 import "server-only";
 import type { PublicShop, PublicSiteSnapshot } from "./types";
 import type { loadPublicSiteData } from "./repository";
+import type { Locale } from "@/lib/i18n/locale";
+import { asContentEn, pickEn, type ContentEn } from "@/lib/i18n/content-en";
+import { normalizeDigits } from "@/lib/units";
+import {
+  DEFAULT_GALLERY_EN,
+  DEFAULT_PAGES_EN,
+  DEFAULT_SECTIONS_EN,
+  DEFAULT_SHOP_EN,
+} from "./content-defaults-en";
+
+/**
+ * English presentation (v19): owner-entered English wins, then the
+ * prepared seed translation (only while the Bengali still matches the
+ * seed), then the Bengali original. Never blank, never auto-translated.
+ * Bengali digits in fallback text become English digits.
+ */
+const enDigits = (text: string) => normalizeDigits(text);
+
+function localizeData(
+  data: Record<string, unknown>,
+  enData: Record<string, unknown> | undefined,
+): Record<string, unknown> {
+  if (!enData) return data;
+  return { ...data, ...enData };
+}
 
 type PublicSiteData = Awaited<ReturnType<typeof loadPublicSiteData>>;
 
@@ -13,7 +38,7 @@ function toPublicImageUrl(asset: PublicSiteData["assets"][number] | undefined) {
     : null;
 }
 
-function presentShop(data: PublicSiteData): PublicShop {
+function presentShop(data: PublicSiteData, locale: Locale, contentEn: ContentEn): PublicShop {
   const source = data.shop;
   const assets = new Map(data.assets.map((asset) => [asset.id, asset]));
   const imageUrl = (id: string | null | undefined) =>
@@ -22,8 +47,19 @@ function presentShop(data: PublicSiteData): PublicShop {
   return {
     nameBn: source?.nameBn ?? "",
     nameEn: source?.nameEn ?? "",
-    tagline: source?.tagline ?? "",
-    address: source?.address ?? "",
+    tagline:
+      locale === "en"
+        ? pickEn(
+            contentEn.shop?.tagline,
+            (source?.tagline ?? "") === DEFAULT_SHOP_EN.bnTagline
+              ? DEFAULT_SHOP_EN.tagline
+              : enDigits(source?.tagline ?? ""),
+          )
+        : (source?.tagline ?? ""),
+    address:
+      locale === "en"
+        ? pickEn(contentEn.shop?.address, enDigits(source?.address ?? ""))
+        : (source?.address ?? ""),
     phone: source?.phone ?? "",
     email: source?.email ?? "",
     whatsapp: source?.whatsapp ?? "",
@@ -47,7 +83,12 @@ function presentShop(data: PublicSiteData): PublicShop {
   };
 }
 
-function presentPages(data: PublicSiteData, imageUrl: (id: string | null) => string | null) {
+function presentPages(
+  data: PublicSiteData,
+  imageUrl: (id: string | null) => string | null,
+  locale: Locale,
+  contentEn: ContentEn,
+) {
   const sectionsByPage = new Map<string, PublicSiteData["sections"]>();
   for (const row of data.sections) {
     const entries = sectionsByPage.get(row.section.pageSlug) ?? [];
@@ -56,34 +97,66 @@ function presentPages(data: PublicSiteData, imageUrl: (id: string | null) => str
   }
 
   return Object.fromEntries(
-    data.pages.map((page) => [
-      page.slug,
-      {
-        slug: page.slug,
-        title: page.title,
-        intro: page.intro,
-        seoTitle: page.seoTitle,
-        seoDescription: page.seoDescription,
-        sections: (sectionsByPage.get(page.slug) ?? []).map(
-          ({ section, personName }) => ({
-            id: section.id,
-            kind: section.kind,
-            heading: section.heading,
-            body: section.body,
-            subtitle: section.subtitle,
-            label: section.label,
-            position: section.position,
-            imageUrl: imageUrl(section.mediaAssetId),
-            personName,
-            data: section.data,
-          }),
-        ),
-      },
-    ]),
+    data.pages.map((page) => {
+      const pageEn = locale === "en" ? contentEn.pages?.[page.slug] : undefined;
+      const pageDefault =
+        locale === "en" && DEFAULT_PAGES_EN[page.slug]?.bnTitle === page.title
+          ? DEFAULT_PAGES_EN[page.slug].en
+          : undefined;
+      const pick = (owner: string | undefined, prepared: string | undefined, bn: string) =>
+        locale === "en" ? pickEn(owner, prepared ?? enDigits(bn)) : bn;
+      return [
+        page.slug,
+        {
+          slug: page.slug,
+          title: pick(pageEn?.title, pageDefault?.title, page.title),
+          intro: pick(pageEn?.intro, pageDefault?.intro, page.intro),
+          seoTitle: pick(pageEn?.seoTitle, pageDefault?.seoTitle, page.seoTitle),
+          seoDescription: pick(
+            pageEn?.seoDescription,
+            pageDefault?.seoDescription,
+            page.seoDescription,
+          ),
+          sections: (sectionsByPage.get(page.slug) ?? []).map(
+            ({ section, personName }) => {
+              const ownerEn = locale === "en" ? contentEn.sections?.[section.id] : undefined;
+              const key = `${section.pageSlug}|${section.kind}|${section.position}`;
+              const prepared =
+                locale === "en" && DEFAULT_SECTIONS_EN[key]?.bnHeading === section.heading
+                  ? DEFAULT_SECTIONS_EN[key].en
+                  : undefined;
+              return {
+                id: section.id,
+                kind: section.kind,
+                heading: pick(ownerEn?.heading, prepared?.heading, section.heading),
+                body: pick(ownerEn?.body, prepared?.body, section.body),
+                subtitle: pick(ownerEn?.subtitle, prepared?.subtitle, section.subtitle),
+                label: pick(ownerEn?.label, prepared?.label, section.label),
+                position: section.position,
+                imageUrl: imageUrl(section.mediaAssetId),
+                personName,
+                data:
+                  locale === "en"
+                    ? localizeData(
+                        localizeData(section.data, prepared?.data),
+                        ownerEn?.data,
+                      )
+                    : section.data,
+              };
+            },
+          ),
+        },
+      ];
+    }),
   );
 }
 
-function presentGarments(data: PublicSiteData, imageUrl: (id: string | null) => string | null) {
+function presentGarments(
+  data: PublicSiteData,
+  imageUrl: (id: string | null) => string | null,
+  locale: Locale,
+  contentEn: ContentEn,
+) {
   const details = new Map(
     data.serviceDetails.map((detail) => [detail.garmentTypeId, detail]),
   );
@@ -99,24 +172,53 @@ function presentGarments(data: PublicSiteData, imageUrl: (id: string | null) => 
       basePrice: garment.basePrice,
       defaultDeliveryDays: garment.defaultDeliveryDays,
       defaultFabricEstimate: garment.defaultFabricEstimate,
-      summary: detail?.summary ?? "",
-      features: detail?.features ?? [],
+      summary:
+        locale === "en"
+          ? pickEn(contentEn.services?.[garment.id]?.summary, enDigits(detail?.summary ?? ""))
+          : (detail?.summary ?? ""),
+      features:
+        locale === "en" && contentEn.services?.[garment.id]?.features?.length
+          ? contentEn.services[garment.id].features!
+          : (detail?.features ?? []),
       imageUrl: imageUrl(detail?.mediaAssetId ?? null),
       featured: detail?.featured ?? false,
     };
   });
 }
 
-function presentGallery(data: PublicSiteData, imageUrl: (id: string | null) => string | null) {
+function presentGallery(
+  data: PublicSiteData,
+  imageUrl: (id: string | null) => string | null,
+  locale: Locale,
+  contentEn: ContentEn,
+) {
   return data.gallery.flatMap((entry) => {
     const url = imageUrl(entry.mediaAssetId);
     return url
       ? [
           {
             id: entry.id,
-            title: entry.title,
-            caption: entry.caption,
-            category: entry.category,
+            title:
+              locale === "en"
+                ? pickEn(
+                    contentEn.gallery?.[entry.id]?.title,
+                    DEFAULT_GALLERY_EN[entry.title]?.title ?? enDigits(entry.title),
+                  )
+                : entry.title,
+            caption:
+              locale === "en"
+                ? pickEn(
+                    contentEn.gallery?.[entry.id]?.caption,
+                    DEFAULT_GALLERY_EN[entry.title]?.caption ?? enDigits(entry.caption),
+                  )
+                : entry.caption,
+            category:
+              locale === "en"
+                ? pickEn(
+                    contentEn.gallery?.[entry.id]?.category,
+                    DEFAULT_GALLERY_EN[entry.title]?.category ?? enDigits(entry.category),
+                  )
+                : entry.category,
             imageUrl: url,
           },
         ]
@@ -124,16 +226,20 @@ function presentGallery(data: PublicSiteData, imageUrl: (id: string | null) => s
   });
 }
 
-export function toPublicSiteSnapshot(data: PublicSiteData): PublicSiteSnapshot {
+export function toPublicSiteSnapshot(
+  data: PublicSiteData,
+  locale: Locale = "bn",
+): PublicSiteSnapshot {
   const assets = new Map(data.assets.map((asset) => [asset.id, asset]));
   const imageUrl = (id: string | null) => (id ? toPublicImageUrl(assets.get(id)) : null);
-  const shop = presentShop(data);
+  const contentEn = asContentEn(data.contentEn);
+  const shop = presentShop(data, locale, contentEn);
 
   return {
     shop,
-    pages: presentPages(data, imageUrl),
-    garments: presentGarments(data, imageUrl),
-    gallery: presentGallery(data, imageUrl),
+    pages: presentPages(data, imageUrl, locale, contentEn),
+    garments: presentGarments(data, imageUrl, locale, contentEn),
+    gallery: presentGallery(data, imageUrl, locale, contentEn),
     stats: {
       customers: data.customerCount,
       measurements: data.measurementCount,

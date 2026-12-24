@@ -1,6 +1,7 @@
 import "server-only";
 import { getPublicSiteSnapshot } from "@/server/cms/service";
 import { pageMetadata } from "@/lib/seo";
+import { getLocale } from "@/lib/i18n/server";
 
 const PATHS: Record<string, string> = {
   home: "/",
@@ -14,11 +15,13 @@ const PATHS: Record<string, string> = {
 };
 
 export async function publicPageMetadata(slug: string) {
-  const snapshot = await getPublicSiteSnapshot();
+  const locale = await getLocale();
+  const snapshot = await getPublicSiteSnapshot(locale);
   const page = snapshot.pages[slug];
   return pageMetadata(snapshot.shop, {
     title: page?.seoTitle || page?.title || undefined,
     description: page?.seoDescription || page?.intro || undefined,
     path: PATHS[slug] ?? `/${slug}`,
+    locale,
   });
 }

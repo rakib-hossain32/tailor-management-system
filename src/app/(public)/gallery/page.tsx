@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { getLocale } from "@/lib/i18n/server";
+import { getDictionary } from "@/lib/i18n/dictionaries";
 import Image from "next/image";
 import { getPublicSiteSnapshot } from "@/server/cms/service";
 import { publicPageMetadata } from "@/lib/public-page";
@@ -18,8 +20,10 @@ export default async function GalleryPage({
 }: {
   searchParams: Promise<{ category?: string }>;
 }) {
+  const locale = await getLocale();
+  const t = getDictionary(locale);
   const [snapshot, search] = await Promise.all([
-    getPublicSiteSnapshot(),
+    getPublicSiteSnapshot(locale),
     searchParams,
   ]);
   const page = snapshot.pages.gallery;
@@ -33,12 +37,12 @@ export default async function GalleryPage({
   return (
     <section className="mx-auto max-w-[1280px] px-4 py-12 sm:px-6 sm:py-16">
       <SectionHead
-        eyebrow="গ্যালারি"
-        title={page?.title || "গ্যালারি"}
+        eyebrow={t.gallery.eyebrow}
+        title={page?.title || t.gallery.title}
         sub={page?.intro || undefined}
       />
       {categories.length > 0 && (
-        <nav className="mb-9 flex flex-wrap gap-2" aria-label="গ্যালারি বিভাগ">
+        <nav className="mb-9 flex flex-wrap gap-2" aria-label={t.gallery.categories}>
           <Link
             href="/gallery"
             className={`min-h-11 rounded-full border px-5 py-2.5 text-sm font-medium transition ${
@@ -47,7 +51,7 @@ export default async function GalleryPage({
                 : "border-ink/20 bg-[#fffdf9] hover:border-gold/60"
             }`}
           >
-            সব ছবি
+            {t.gallery.allPhotos}
           </Link>
           {categories.map((category) => (
             <Link
@@ -111,7 +115,7 @@ export default async function GalleryPage({
         </div>
       ) : (
         <p className="rounded-3xl border border-ink/10 bg-[#fffdf9] p-6 text-ink-3">
-          এই বিভাগে এখনো কোনো ছবি প্রকাশ করা হয়নি।
+          {t.gallery.empty}
         </p>
       )}
     </section>

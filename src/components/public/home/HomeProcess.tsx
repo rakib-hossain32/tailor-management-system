@@ -1,6 +1,8 @@
 import Image from "next/image";
+import { getLocale } from "@/lib/i18n/server";
+import { getDictionary } from "@/lib/i18n/dictionaries";
+import { digits } from "@/lib/i18n/format";
 import type { PublicSection } from "@/server/cms/types";
-import { bnNumber } from "@/lib/format";
 import { Reveal } from "../motion/Reveal";
 import { SectionHeading } from "../SectionHeading";
 
@@ -9,13 +11,14 @@ import { SectionHeading } from "../SectionHeading";
  * from left and right along a hairline thread (vertical on phone,
  * horizontal on desktop).
  */
-export function HomeProcess({
+export async function HomeProcess({
   heading,
   sections,
 }: {
   heading?: PublicSection;
   sections: PublicSection[];
 }) {
+  const locale = await getLocale();
   if (!sections.length) return null;
   return (
     <section className="mx-auto max-w-[1280px] px-4 py-14 sm:px-6 sm:py-20">
@@ -43,7 +46,7 @@ export function HomeProcess({
           >
             <li className="relative pl-16 lg:pl-0 lg:pt-16">
               <span className="num absolute left-0 top-0 z-10 flex size-12 items-center justify-center rounded-full bg-ink text-[17px] font-semibold text-gold ring-4 ring-paper">
-                {bnNumber(section.label || String(index + 1).padStart(2, "0"))}
+                {digits(locale, section.label || String(index + 1).padStart(2, "0"))}
               </span>
               <article className="lift overflow-hidden rounded-3xl border border-ink/10 bg-[#fffdf9]">
                 {section.imageUrl && (

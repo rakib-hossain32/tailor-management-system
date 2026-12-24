@@ -1,6 +1,7 @@
 import "server-only";
 import type { Metadata } from "next";
 import type { PublicShop } from "@/server/cms/types";
+import { ogLocale, type Locale } from "@/lib/i18n/locale";
 
 /**
  * SEO / share-card essentials (v18): one module builds metadata, canonical
@@ -24,7 +25,8 @@ export function siteUrl(): URL {
   }
 }
 
-export function shopName(shop: PublicShop): string {
+export function shopName(shop: PublicShop, locale: Locale = "bn"): string {
+  if (locale === "en") return shop.nameEn || shop.nameBn || "Tailor Management";
   return shop.nameBn || shop.nameEn || "টেইলর ব্যবস্থাপনা";
 }
 
@@ -35,9 +37,17 @@ export function shareImage(shop: PublicShop): string {
 
 export function pageMetadata(
   shop: PublicShop,
-  opts: { title?: string; description?: string; path: string; image?: string | null },
+  opts: {
+    title?: string;
+    description?: string;
+    path: string;
+    image?: string | null;
+    locale?: Locale;
+  },
 ): Metadata {
-  const name = shopName(shop);
+  const locale = opts.locale ?? "bn";
+  const name = shopName(shop, locale);
+  const enPath = opts.path === "/" ? "/?lang=en" : `${opts.path}?lang=en`;
   const title = opts.title || name;
   const description = opts.description || shop.tagline || undefined;
   const image = opts.image || shareImage(shop);
@@ -45,10 +55,14 @@ export function pageMetadata(
     metadataBase: siteUrl(),
     title,
     description,
-    alternates: { canonical: opts.path },
+    alternates: {
+      canonical: locale === "en" ? enPath : opts.path,
+      languages: { bn: opts.path, en: enPath, "x-default": opts.path },
+    },
     openGraph: {
       type: "website",
-      locale: "bn_BD",
+      locale: ogLocale(locale),
+      alternateLocale: [ogLocale(locale === "en" ? "bn" : "en")],
       siteName: name,
       title: title === name ? name : `${title} · ${name}`,
       description,
@@ -70,8 +84,8 @@ const hhmm = (minute: number) =>
   `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
 
 /** LocalBusiness JSON-LD from owner settings only; empty facts omitted. */
-export function localBusinessJsonLd(shop: PublicShop): Record<string, unknown> {
-  const name = shopName(shop);
+export function localBusinessJsonLd(shop: PublicShop, locale: Locale = "bn"): Record<string, unknown> {
+  const name = shopName(shop, locale);
   const data: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "LocalBusiness",

@@ -1,9 +1,11 @@
 import Image from "next/image";
+import { getLocale } from "@/lib/i18n/server";
+import { getDictionary } from "@/lib/i18n/dictionaries";
 import Link from "next/link";
 import { ArrowRight, CalendarCheck } from "lucide-react";
 import { getPublicSiteSnapshot } from "@/server/cms/service";
 import { publicPageMetadata } from "@/lib/public-page";
-import { bnNumber } from "@/lib/format";
+import { digits } from "@/lib/i18n/format";
 import { SectionHead } from "@/components/public/PublicPage";
 import { ContentSections } from "@/components/public/ContentSections";
 import { Reveal } from "@/components/public/motion/Reveal";
@@ -19,7 +21,9 @@ export async function generateMetadata() {
  * sections, then the booking invitation.
  */
 export default async function HowItWorksPage() {
-  const snapshot = await getPublicSiteSnapshot();
+  const locale = await getLocale();
+  const t = getDictionary(locale);
+  const snapshot = await getPublicSiteSnapshot(locale);
   const page = snapshot.pages["how-it-works"];
   const sections = page?.sections ?? [];
   const steps = sections
@@ -30,8 +34,8 @@ export default async function HowItWorksPage() {
   return (
     <section className="mx-auto max-w-[1100px] px-4 py-12 sm:px-6 sm:py-16">
       <SectionHead
-        eyebrow="কীভাবে কাজ করে"
-        title={page?.title || "কীভাবে কাজ করে"}
+        eyebrow={t.how.eyebrow}
+        title={page?.title || t.how.title}
         sub={page?.intro || undefined}
       />
 
@@ -63,7 +67,7 @@ export default async function HowItWorksPage() {
                         : "sm:-left-7"
                     }`}
                   >
-                    {bnNumber(step.label || String(index + 1).padStart(2, "0"))}
+                    {digits(locale, step.label || String(index + 1).padStart(2, "0"))}
                   </span>
                   <article className="lift overflow-hidden rounded-3xl border border-ink/10 bg-[#fffdf9] text-left">
                     {step.imageUrl && (
@@ -112,15 +116,15 @@ export default async function HowItWorksPage() {
             <SectionHeading
               align="center"
               dark
-              eyebrow="শুরু করুন"
-              title="আপনার মাপের সময় বেছে নিন"
+              eyebrow={t.how.startEyebrow}
+              title={t.how.startTitle}
             />
             <Link
               href="/book"
               className="group mt-7 inline-flex min-h-12 items-center gap-2 rounded-full bg-gold px-7 py-3 font-medium text-ink transition hover:bg-gold-light"
             >
               <CalendarCheck className="size-5" />
-              অ্যাপয়েন্টমেন্ট নিন
+              {t.how.bookAppointment}
               <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
             </Link>
           </div>

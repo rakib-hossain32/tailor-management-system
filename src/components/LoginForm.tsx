@@ -8,8 +8,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { useMutationFeedback } from "@/components/feedback/FeedbackProvider";
+import { useDictionary, useLocale } from "@/components/public/LocaleContext";
 
 export function LoginForm() {
+  const locale = useLocale();
+  const t = useDictionary();
   const router = useRouter();
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
@@ -28,14 +31,14 @@ export function LoginForm() {
         body: JSON.stringify({ action: "request", phone }),
       });
       const data = await res.json();
-      if (!res.ok) setMsg({ ok: false, title: "কোড পাঠানো যায়নি", text: data?.error?.message ?? "আবার চেষ্টা করুন" });
+      if (!res.ok) setMsg({ ok: false, title: t.login.codeFailed, text: (locale === "bn" ? data?.error?.message : undefined) ?? t.login.tryAgain });
       else {
         setSent(true);
         setCode("");
-        setMsg({ ok: true, text: "লগইন কোডের অনুরোধ গৃহীত হয়েছে।" });
+        setMsg({ ok: true, text: t.login.codeAccepted });
       }
     } catch {
-      setMsg({ ok: false, title: "নেটওয়ার্ক সমস্যা", text: "আবার চেষ্টা করুন" });
+      setMsg({ ok: false, title: t.login.networkTitle, text: t.login.tryAgain });
     } finally {
       setBusy(false);
     }
@@ -52,14 +55,14 @@ export function LoginForm() {
         body: JSON.stringify({ action: "verify", phone, code }),
       });
       const data = await res.json();
-      if (!res.ok) setMsg({ ok: false, title: "যাচাই হয়নি", text: data?.error?.message ?? "কোড মিলছে না" });
+      if (!res.ok) setMsg({ ok: false, title: t.login.verifyFailed, text: (locale === "bn" ? data?.error?.message : undefined) ?? t.login.codeMismatch });
       else {
-        setMsg({ ok: true, text: `স্বাগতম, ${data.name} — পোর্টালে যাচ্ছেন…` });
+        setMsg({ ok: true, text: `${t.login.welcome}, ${data.name} — ${t.login.goingToPortal}` });
         router.push("/account");
         router.refresh();
       }
     } catch {
-      setMsg({ ok: false, title: "নেটওয়ার্ক সমস্যা", text: "আবার চেষ্টা করুন" });
+      setMsg({ ok: false, title: t.login.networkTitle, text: t.login.tryAgain });
     } finally {
       setBusy(false);
     }
@@ -69,7 +72,7 @@ export function LoginForm() {
     <div className="space-y-4">
       <form onSubmit={requestOtp} className="space-y-3">
         <div className="space-y-1.5">
-          <Label htmlFor="lg-phone">ফোন নম্বর</Label>
+          <Label htmlFor="lg-phone">{t.login.phone}</Label>
           <Input
             id="lg-phone"
             value={phone}
@@ -81,7 +84,7 @@ export function LoginForm() {
           />
         </div>
         <Button type="submit" size="lg" className="w-full" disabled={busy || phone.trim().length < 11}>
-          {busy ? "পাঠানো হচ্ছে…" : "OTP কোড চান"}
+          {busy ? t.login.sending : t.login.requestCode}
         </Button>
       </form>
 
@@ -89,7 +92,7 @@ export function LoginForm() {
         <form onSubmit={verify} className="rise space-y-3">
           <Separator />
           <div className="space-y-1.5">
-            <Label htmlFor="lg-code">৬ সংখ্যার কোড</Label>
+            <Label htmlFor="lg-code">{t.login.codeLabel}</Label>
             <Input
               id="lg-code"
               value={code}
@@ -101,7 +104,7 @@ export function LoginForm() {
             />
           </div>
           <Button type="submit" variant="gold" size="lg" className="w-full" disabled={busy || code.length !== 6}>
-            {busy ? "যাচাই হচ্ছে…" : "লগইন করুন"}
+            {busy ? t.login.verifying : t.login.signIn}
           </Button>
         </form>
       )}
