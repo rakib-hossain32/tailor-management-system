@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { asc, eq } from "drizzle-orm";
-import { db } from "@/db";
-import { customers, measurementProfiles, orders } from "@/db/schema";
 import { getCustomerSession } from "@/lib/access";
 import { dateBn, formatPhone, taka } from "@/lib/format";
+import {
+  getCustomerById,
+  listCustomerMeasurementProfilesByName,
+  listCustomerOrderTotals,
+} from "@/server/queries/account";
 
 export const dynamic = "force-dynamic";
 
@@ -13,15 +15,11 @@ export default async function AccountProfilePage() {
   if (!session) redirect("/login");
   const id = session.customerId;
 
-  const [custRows, profileRows, orderRows] = await Promise.all([
-    db.select().from(customers).where(eq(customers.id, id)).limit(1),
-    db.select().from(measurementProfiles).where(eq(measurementProfiles.customerId, id)).orderBy(asc(measurementProfiles.displayName)),
-    db
-      .select({ total: orders.total, status: orders.status, dueAmount: orders.dueAmount })
-      .from(orders)
-      .where(eq(orders.customerId, id)),
+  const [c, profileRows, orderRows] = await Promise.all([
+    getCustomerById(id),
+    listCustomerMeasurementProfilesByName(id),
+    listCustomerOrderTotals(id),
   ]);
-  const c = custRows[0];
   if (!c) return null;
 
   const openDue = orderRows

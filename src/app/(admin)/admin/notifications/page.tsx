@@ -1,8 +1,9 @@
 import { requireAdminPage } from "@/lib/page-auth";
 import Link from "next/link";
-import { desc, eq, sql } from "drizzle-orm";
-import { db } from "@/db";
-import { notifications, orders } from "@/db/schema";
+import {
+  listNotificationStatusCounts,
+  listRecentNotifications,
+} from "@/server/queries/notifications";
 import { PageHead, Empty } from "@/components/admin/PageHead";
 import { LiveSearchInput } from "@/components/admin/LiveFilters";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -48,16 +49,8 @@ export default async function NotificationsPage({
   const q = (sp.q ?? "").trim();
 
   const [rows, counts, customization] = await Promise.all([
-    db
-      .select({ n: notifications, orderNo: orders.orderNo, orderId: orders.id })
-      .from(notifications)
-      .leftJoin(orders, eq(notifications.relatedOrderId, orders.id))
-      .orderBy(desc(notifications.createdAt))
-      .limit(100),
-    db
-      .select({ status: notifications.status, n: sql<number>`count(*)::int` })
-      .from(notifications)
-      .groupBy(notifications.status),
+    listRecentNotifications(),
+    listNotificationStatusCounts(),
     getCustomization(),
   ]);
 

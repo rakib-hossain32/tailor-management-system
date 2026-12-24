@@ -88,12 +88,21 @@ src/
     ui/              Shared primitives
   lib/               format (Bengali digits/phones), units, barcode, seo,
                      rate-limit, auth/session, order-status, worker-flow
+    i18n/            locale, format, content-en (owner English fields)
+      dictionaries/  Fixed public-site UI text: bn.ts (source of the
+                     Dictionary type), en.ts, index.ts
+                     (DICTIONARIES / getDictionary) — imported as
+                     "@/lib/i18n/dictionaries"
   server/
-    services/        One service per concern: orders, tasks, payments,
-                     appointments, measurements, customers, workers,
-                     customization, shop-profile, notifications,
-                     financial-report, expenses, inventory, garments…
-    cms/             Public-site content repository → presenter → service
+    services/        Write-side business logic, one service per concern:
+                     orders, tasks, payments, appointments, measurements,
+                     customers, workers, customization, shop-profile,
+                     notifications, financial-report, expenses,
+                     inventory, garments…
+    queries/         Read-side queries for pages/routes (added in v27):
+                     account, auth, by-code, scan, tracking, worker…
+    cms/             Public-site content: repository → presenter
+                     (+ presenter-scrub text cleanup) → service
     pdf/             Shared one-page PDF foundation + builders
     repositories/    People/measurement-schema persistence helpers
   db/                Drizzle schema (tables + read views)
@@ -101,6 +110,15 @@ drizzle/             Checked-in SQL migrations
 scripts/             setup, local-db, seed/initialize, demo accounts, integration checks
 public/              Fonts, images
 ```
+
+Layering rule: **pages and components are presentation only** — they render
+and collect input, and call `src/server/services` (writes/business rules) or
+`src/server/queries` (reads, layer added in v27) instead of querying the
+database or holding business logic themselves. API routes are thin adapters
+over the same services/queries. The CMS presenter shapes stored public-site
+content for display (language choice, text scrubbing in
+`cms/presenter-scrub.ts`); fixed interface wording lives in
+`src/lib/i18n/dictionaries/`, never inline in components.
 
 Key invariants the architecture protects:
 

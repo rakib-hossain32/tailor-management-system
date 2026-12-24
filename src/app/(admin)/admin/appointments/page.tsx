@@ -1,9 +1,7 @@
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { requireAdminPage } from "@/lib/page-auth";
 import Link from "next/link";
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { appointments, garmentTypes } from "@/db/schema";
+import { getAppointmentById, listActiveGarmentNames } from "@/server/queries/appointments";
 import { listAppointmentsForDay, listUpcomingAppointments } from "@/server/services/appointment-lists";
 import { PageHead, Empty } from "@/components/admin/PageHead";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -63,16 +61,10 @@ export default async function AppointmentsPage({
   // Scan target: /admin/appointments?focus=<id> — that appointment is
   // loaded whatever day it belongs to and pinned, highlighted, at the top.
   const focusRow =
-    sp.focus && /^[a-f\d-]{36}$/i.test(sp.focus)
-      ? (await db.select().from(appointments).where(eq(appointments.id, sp.focus)).limit(1))[0] ?? null
-      : null;
+    sp.focus && /^[a-f\d-]{36}$/i.test(sp.focus) ? await getAppointmentById(sp.focus) : null;
   const focusGarments = focusRow ? await garmentsByAppointment([focusRow.id]) : null;
 
-  const garmentRows = await db
-    .select({ nameBn: garmentTypes.nameBn })
-    .from(garmentTypes)
-    .where(eq(garmentTypes.isActive, true))
-    .orderBy(garmentTypes.sortOrder);
+  const garmentRows = await listActiveGarmentNames();
 
   const rows = dayMode ? await listAppointmentsForDay(date) : await listUpcomingAppointments(60);
   const returnPath = dayMode ? `/admin/appointments?date=${date}` : "/admin/appointments";

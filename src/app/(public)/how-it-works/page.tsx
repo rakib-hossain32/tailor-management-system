@@ -8,6 +8,7 @@ import { publicPageMetadata } from "@/lib/public-page";
 import { digits } from "@/lib/i18n/format";
 import { SectionHead } from "@/components/public/PublicPage";
 import { ContentSections } from "@/components/public/ContentSections";
+import { WovenDecor } from "@/components/public/WovenDecor";
 import { Reveal } from "@/components/public/motion/Reveal";
 import { SectionHeading } from "@/components/public/SectionHeading";
 import { ProgressLine } from "@/components/public/motion/ProgressLine";
@@ -47,7 +48,7 @@ export default async function HowItWorksPage() {
     : t.how.faqs.map((x, i) => ({ id: `faq-${i}`, heading: x.heading, body: x.body }));
 
   return (
-    <section className="mx-auto max-w-[1100px] px-4 py-12 sm:px-6 sm:py-16">
+    <section className="mx-auto max-w-[1100px] px-4 py-8 sm:px-6 sm:py-12">
       <SectionHead
         eyebrow={t.how.eyebrow}
         title={page?.title || t.how.title}
@@ -114,12 +115,12 @@ export default async function HowItWorksPage() {
       )}
 
       {rest.length > 0 && (
-        <div className="mt-12">
+        <div className="mt-10">
           <ContentSections sections={rest} />
         </div>
       )}
 
-      <div className="mx-auto mt-12 max-w-3xl">
+      <div className="mx-auto mt-10 max-w-3xl">
         <SectionHeading eyebrow={t.how.policyTitle} title={t.how.policyTitle} />
         <div className="mt-2">
           {policies.map((policy, index) => (
@@ -140,15 +141,16 @@ export default async function HowItWorksPage() {
         </div>
       </div>
 
-      <div className="mx-auto mt-14 max-w-3xl">
+      <div className="mx-auto mt-10 max-w-3xl">
         <SectionHeading eyebrow={t.how.faqTitle} title={t.how.faqTitle} />
         <Reveal variant="rise" className="mt-6">
           <FaqAccordion items={faqs} />
         </Reveal>
       </div>
 
-      <Reveal variant="scale" className="mt-12">
-        <div className="relative overflow-hidden rounded-3xl bg-ink px-6 py-9 text-center text-paper sm:px-10 sm:py-11">
+      <Reveal variant="scale" className="mt-10">
+        <div className="hero-fabric relative overflow-hidden rounded-3xl px-6 py-7 text-center text-paper sm:px-10 sm:py-9">
+          <WovenDecor />
           <div
             className="pointer-events-none absolute -top-24 left-1/2 size-72 -translate-x-1/2 rounded-full bg-gold/15 blur-3xl"
             aria-hidden

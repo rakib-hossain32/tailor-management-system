@@ -1,33 +1,26 @@
-import { viewFields } from "@/server/repositories/views";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { asc, desc, eq, inArray } from "drizzle-orm";
-import { db } from "@/db";
-import { appointments, customers, garmentTypes, orderItems, orders, payments } from "@/db/schema";
 import { StatusBadge, DueBadge } from "@/components/StatusBadge";
 import { getCustomerSession } from "@/lib/access";
 import { dateBn, dateShort, relativeDay, taka } from "@/lib/format";
 import { isOverdue, publicProgress, PUBLIC_STEPS } from "@/lib/order-status";
+import {
+  getCustomerById,
+  listCustomerAppointments,
+  listCustomerOrders,
+  listOrderItemsWithGarment,
+  listRecentCustomerPayments,
+} from "@/server/queries/account";
 
 export const dynamic = "force-dynamic";
 
 async function loadCustomerOverview(id: string) {
-  const [custRows, orderRows, apptRows] = await Promise.all([
-    db.select().from(customers).where(eq(customers.id, id)).limit(1),
-    db
-      .select({ o: viewFields(orders) })
-      .from(orders)
-      .where(eq(orders.customerId, id))
-      .orderBy(desc(orders.createdAt))
-      .limit(50),
-    db
-      .select()
-      .from(appointments)
-      .where(eq(appointments.customerId, id))
-      .orderBy(asc(appointments.startsAt))
-      .limit(10),
+  const [c, orderRows, apptRows] = await Promise.all([
+    getCustomerById(id),
+    listCustomerOrders(id, 50),
+    listCustomerAppointments(id),
   ]);
-  return { custRows, orderRows, apptRows, now: Date.now() };
+  return { c, orderRows, apptRows, now: Date.now() };
 }
 
 export default async function AccountHome() {
@@ -35,25 +28,14 @@ export default async function AccountHome() {
   if (!session) redirect("/login");
   const id = session.customerId;
 
-  const { custRows, orderRows, apptRows, now } = await loadCustomerOverview(id);
-
-  const c = custRows[0];
+  const { c, orderRows, apptRows, now } = await loadCustomerOverview(id);
 
   const open = orderRows.filter(({ o }) => !["delivered", "cancelled"].includes(o.status));
   const done = orderRows.filter(({ o }) => ["delivered", "cancelled"].includes(o.status));
   const totalDue = open.reduce((s, r) => s + Number(r.o.dueAmount), 0);
 
   const items = orderRows.length
-    ? await db
-        .select({ oi: orderItems, g: viewFields(garmentTypes) })
-        .from(orderItems)
-        .innerJoin(garmentTypes, eq(orderItems.garmentTypeId, garmentTypes.id))
-        .where(
-          inArray(
-            orderItems.orderId,
-            orderRows.map((r) => r.o.id),
-          ),
-        )
+    ? await listOrderItemsWithGarment(orderRows.map((r) => r.o.id))
     : [];
   const byOrder = new Map<string, string[]>();
   for (const it of items) {
@@ -192,12 +174,7 @@ export default async function AccountHome() {
 }
 
 async function RecentPayments({ customerId }: { customerId: string }) {
-  const rows = await db
-    .select()
-    .from(payments)
-    .where(eq(payments.customerId, customerId))
-    .orderBy(desc(payments.receivedAt))
-    .limit(8);
+  const rows = await listRecentCustomerPayments(customerId);
 
   return (
     <ul className="divide-y divide-ink/10">

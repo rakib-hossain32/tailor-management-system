@@ -1,9 +1,6 @@
-import { viewFields } from "@/server/repositories/views";
 import { requireAdminPage } from "@/lib/page-auth";
 import Link from "next/link";
-import { asc, eq, inArray } from "drizzle-orm";
-import { db } from "@/db";
-import { customers, garmentTypes, orderItems, orders } from "@/db/schema";
+import { listBoardOrders, listOrderItemGarmentQuantities } from "@/server/queries/orders";
 import { PageHead, Empty } from "@/components/admin/PageHead";
 import { LiveSearchInput } from "@/components/admin/LiveFilters";
 import { QuickStatus } from "@/components/QuickStatus";
@@ -38,25 +35,11 @@ export default async function BoardPage({
   const sp = await searchParams;
   const q = (sp.q ?? "").trim();
 
-  const rows = await db
-    .select({ o: viewFields(orders), c: viewFields(customers) })
-    .from(orders)
-    .innerJoin(customers, eq(orders.customerId, customers.id))
-    .where(inArray(orders.status, BOARD_COLUMNS.flatMap((c) => c.statuses)))
-    .orderBy(asc(orders.deliveryDate))
-    .limit(300);
+  const rows = await listBoardOrders(BOARD_COLUMNS.flatMap((c) => c.statuses));
 
   const byOrder = new Map<string, { name: string; qty: number }[]>();
   if (rows.length > 0) {
-    const items = await db
-      .select({
-        orderId: orderItems.orderId,
-        garment: garmentTypes.nameBn,
-        qty: orderItems.quantity,
-      })
-      .from(orderItems)
-      .innerJoin(garmentTypes, eq(orderItems.garmentTypeId, garmentTypes.id))
-      .where(inArray(orderItems.orderId, rows.map(({ o }) => o.id)));
+    const items = await listOrderItemGarmentQuantities(rows.map(({ o }) => o.id));
     for (const it of items) {
       const arr = byOrder.get(it.orderId) ?? [];
       arr.push({ name: it.garment, qty: it.qty });

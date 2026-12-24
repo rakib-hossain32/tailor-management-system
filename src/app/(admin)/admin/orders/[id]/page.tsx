@@ -1,24 +1,19 @@
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { getPinnedMeasurementSchemas } from "@/server/repositories/measurement-schema";
-import { viewFields } from "@/server/repositories/views";
 import { requireAdminPage } from "@/lib/page-auth";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { asc, eq, inArray } from "drizzle-orm";
 import { Sparkles, CheckCircle2, Clock } from "lucide-react";
-import { db } from "@/db";
 import {
-  customers,
-  garmentTypes,
-  measurementProfiles,
-  measurementSets,
-  orderItems,
-  orderStatusHistory,
-  orders,
-  payments,
-  tasks,
-  workers,
-} from "@/db/schema";
+  getOrderWithCustomer,
+  listMeasurementProfilesForCustomer,
+  listMeasurementSetsByIds,
+  listOrderItemsWithGarment,
+  listOrderStatusHistory,
+  listTasksForOrderItems,
+} from "@/server/queries/orders";
+import { listPaymentsForOrder } from "@/server/queries/payments";
+import { listActiveWorkers } from "@/server/queries/workers";
 import { StatusBadge, DueBadge, UrgentBadge } from "@/components/StatusBadge";
 import { FlowSteps, flowStepForStatus } from "@/components/admin/FlowSteps";
 import { OrderActions } from "@/components/OrderActions";
@@ -62,35 +57,20 @@ export default async function OrderDetailPage({
   const { id } = await params;
   const sp = await searchParams;
 
-  const head = await db
-    .select({ o: viewFields(orders), c: viewFields(customers) })
-    .from(orders)
-    .innerJoin(customers, eq(orders.customerId, customers.id))
-    .where(eq(orders.id, id))
-    .limit(1);
+  const head = await getOrderWithCustomer(id);
   if (head.length === 0) notFound();
   const { o, c } = head[0];
 
   const [items, history, pays, profiles, activeWorkers] = await Promise.all([
-    db
-      .select({ oi: orderItems, g: viewFields(garmentTypes) })
-      .from(orderItems)
-      .innerJoin(garmentTypes, eq(orderItems.garmentTypeId, garmentTypes.id))
-      .where(eq(orderItems.orderId, id)),
-    db
-      .select()
-      .from(orderStatusHistory)
-      .where(eq(orderStatusHistory.orderId, id))
-      .orderBy(asc(orderStatusHistory.changedAt)),
-    db.select().from(payments).where(eq(payments.orderId, id)).orderBy(asc(payments.receivedAt)),
-    db.select().from(measurementProfiles).where(eq(measurementProfiles.customerId, c.id)),
-    db.select().from(workers).where(eq(workers.isActive, true)).orderBy(asc(workers.name)),
+    listOrderItemsWithGarment(id),
+    listOrderStatusHistory(id),
+    listPaymentsForOrder(id),
+    listMeasurementProfilesForCustomer(c.id),
+    listActiveWorkers(),
   ]);
 
   const itemIds = items.map((i) => i.oi.id);
-  const itemTasks = itemIds.length
-    ? await db.select().from(tasks).where(inArray(tasks.orderItemId, itemIds)).orderBy(asc(tasks.assignedAt))
-    : [];
+  const itemTasks = await listTasksForOrderItems(itemIds);
   const tasksByItem = new Map<string, typeof itemTasks>();
   for (const t of itemTasks) {
     const list = tasksByItem.get(t.orderItemId) ?? [];
@@ -100,9 +80,7 @@ export default async function OrderDetailPage({
   const workerById = new Map(activeWorkers.map((w) => [w.id, w]));
 
   const setIds = items.map((i) => i.oi.measurementSetId).filter(Boolean) as string[];
-  const sets = setIds.length
-    ? await db.select().from(measurementSets).where(inArray(measurementSets.id, setIds))
-    : [];
+  const sets = await listMeasurementSetsByIds(setIds);
   const schemaById = await getPinnedMeasurementSchemas(sets);
   const setById = new Map(sets.map((s) => [s.id, s]));
   const profileById = new Map(profiles.map((p) => [p.id, p]));

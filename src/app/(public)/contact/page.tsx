@@ -20,6 +20,7 @@ import { SectionHead } from "@/components/public/PublicPage";
 import { ContentSections } from "@/components/public/ContentSections";
 import { Reveal } from "@/components/public/motion/Reveal";
 import { groupedHours, todayHoursLabel } from "@/components/public/hours";
+import { WovenDecor } from "@/components/public/WovenDecor";
 
 export async function generateMetadata() {
   return publicPageMetadata("contact");
@@ -70,7 +71,7 @@ export default async function ContactPage() {
   ];
 
   return (
-    <section className="mx-auto max-w-[1100px] px-4 py-10 sm:px-6 sm:py-14">
+    <section className="mx-auto max-w-[1100px] px-4 py-8 sm:px-6 sm:py-10">
       <SectionHead
         eyebrow={t.contact.eyebrow}
         title={page?.title || t.contact.title}
@@ -80,11 +81,8 @@ export default async function ContactPage() {
       <Reveal variant="rise">
         <div className="grid overflow-hidden rounded-3xl shadow-[0_24px_50px_-32px_rgba(15,26,44,0.5)] ring-1 ring-ink/10 lg:grid-cols-2">
           {/* ink half — address + today + actions */}
-          <div className="relative flex flex-col bg-ink p-5 text-paper sm:p-6">
-            <div
-              className="pointer-events-none absolute -right-14 -top-14 size-44 rounded-full bg-gold/15 blur-3xl"
-              aria-hidden
-            />
+          <div className="hero-fabric relative flex flex-col overflow-hidden p-4 text-paper sm:p-5">
+            <WovenDecor />
             <div className="relative flex flex-1 flex-col">
               <div className="smallcaps text-gold">{t.contact.shopAddress}</div>
               <h2 className="mt-1.5 text-[23px] font-semibold leading-tight">
@@ -102,7 +100,7 @@ export default async function ContactPage() {
                   {today}
                 </p>
               )}
-              <div className="mt-auto flex flex-wrap gap-2.5 pt-5">
+              <div className="mt-auto flex flex-wrap gap-2.5 pb-2 pt-4">
                 <Link
                   href="/book"
                   className="sheen press inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full bg-gold px-5 py-2 font-medium text-ink transition hover:bg-gold-light"
@@ -135,7 +133,7 @@ export default async function ContactPage() {
                     href={channel.href}
                     target={channel.href.startsWith("http") ? "_blank" : undefined}
                     rel={channel.href.startsWith("http") ? "noreferrer" : undefined}
-                    className="press group flex min-h-[3.5rem] items-center gap-3 px-4 py-2.5 transition-colors hover:bg-gold-light/25 sm:px-5"
+                    className="press group flex min-h-[3rem] items-center gap-3 px-4 py-2 transition-colors hover:bg-gold-light/25 sm:px-5"
                   >
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-ink text-gold transition-transform duration-300 group-hover:scale-105">
                       <channel.icon className="size-4" />
@@ -152,7 +150,7 @@ export default async function ContactPage() {
               </div>
             )}
             {hours.length > 0 && (
-              <div className="mt-auto border-t border-dashed border-ink/15 px-4 py-3.5 sm:px-5">
+              <div className="mt-auto border-t border-dashed border-ink/15 px-4 py-3 sm:px-5">
                 <h2 className="flex items-center gap-2 text-[16px] font-semibold">
                   <Clock3 className="size-4.5 text-gold-dark" />
                   {t.contact.openingHours}

@@ -1,7 +1,5 @@
-import { asc } from "drizzle-orm";
-import { db } from "@/db";
-import { people } from "@/db/schema";
 import { requireAdminPage } from "@/lib/page-auth";
+import { listPeopleForManage } from "@/server/queries/people";
 import { dhakaDate } from "@/lib/appointments";
 import { opsResource } from "@/server/services/ops-registry";
 import { ManageResources } from "@/components/admin/ManageResources";
@@ -17,7 +15,7 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
   const currentPage = Number(query.page ?? 1), q = query.q ?? "";
   const [result, identities] = await Promise.all([
     opsResource(resource).list(actor, { page: currentPage, limit: 50, q }),
-    db.select({ id: people.id, name: people.name, phone: people.phone }).from(people).orderBy(asc(people.name)).limit(1000),
+    listPeopleForManage(),
   ]);
   return <ManageResources key={resource + ":" + currentPage + ":" + q} resource={resource} available={available} initialRows={JSON.parse(JSON.stringify(result.rows))} total={result.total} page={result.page} limit={result.limit} query={q} people={identities} today={dhakaDate()} isOwner={actor.role === "owner"} />;
 }

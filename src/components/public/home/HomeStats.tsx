@@ -21,8 +21,12 @@ export async function HomeStats({ sections }: { sections: PublicSection[] }) {
         aria-hidden
       />
       <dl
-        className={`relative mx-auto grid max-w-[1280px] grid-cols-2 px-4 sm:px-6 ${
-          shown.length > 2 ? "lg:grid-cols-4" : "lg:grid-cols-2"
+        className={`relative mx-auto grid max-w-[1280px] justify-items-center px-4 sm:px-6 ${
+          shown.length === 1
+            ? "grid-cols-1"
+            : shown.length === 3
+              ? "grid-cols-2 lg:grid-cols-3"
+              : "grid-cols-2 lg:grid-cols-4"
         }`}
       >
         {shown.map((section, index) => (
@@ -30,22 +34,24 @@ export async function HomeStats({ sections }: { sections: PublicSection[] }) {
             key={section.id}
             variant="rise"
             index={index}
-            className={`px-3 py-7 sm:px-6 sm:py-9 ${
+            className={`w-full px-3 py-7 text-center sm:px-6 sm:py-9 ${
+              shown.length === 3 && index === 2 ? "col-span-2 lg:col-span-1" : ""
+            } ${
               index % 2 === 1 ? "border-l border-white/10" : ""
             } ${index >= 2 ? "border-t border-white/10 lg:border-t-0" : ""} ${
               index > 0 ? "lg:border-l lg:border-white/10" : ""
             }`}
           >
-            <div className="flex flex-col items-start">
+            <div className="flex flex-col items-center text-center">
               <dd className="num order-1 text-[32px] font-semibold leading-none tracking-tight text-white sm:text-[42px]">
                 <CountUp value={digits(locale, section.label)} locale={locale} />
-                <span className="ml-2 inline-block h-1.5 w-1.5 rounded-full bg-gold align-middle" aria-hidden />
               </dd>
-              <dt className="order-2 mt-2 text-[13px] font-medium leading-snug text-gold-light">
+              <span className="order-2 mt-2.5 h-1.5 w-1.5 rounded-full bg-gold" aria-hidden />
+              <dt className="order-3 mt-2 text-[13px] font-medium leading-snug text-gold-light">
                 {section.heading}
               </dt>
               {section.body && (
-                <dd className="order-3 mt-1 text-[12.5px] leading-snug text-paper/60">
+                <dd className="order-4 mt-1 max-w-[26ch] text-[12.5px] leading-snug text-paper/60">
                   {section.body}
                 </dd>
               )}

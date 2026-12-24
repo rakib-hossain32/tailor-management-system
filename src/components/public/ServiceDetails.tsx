@@ -7,6 +7,7 @@ import { ContentSections } from "./ContentSections";
 import { asList, asRecord } from "./home/content";
 import { Reveal } from "./motion/Reveal";
 import { SectionHeading } from "./SectionHeading";
+import { WovenDecor } from "./WovenDecor";
 
 type Section = PublicSiteSnapshot["pages"][string]["sections"][number];
 
@@ -106,26 +107,30 @@ export async function ServiceDetails({ sections }: { sections: Section[] }) {
             }`}
           >
             {special.map((section) => (
-              <div key={section.id} className="bg-paper p-5">
+              <div key={section.id} className="hero-fabric relative overflow-hidden p-5 pb-7 text-paper">
+                <WovenDecor />
+                <div className="relative">
                 <CardHead
+                  dark
                   icon={<Sparkles className="size-4" />}
                   label={section.label}
                   heading={section.heading}
                   subtitle={section.subtitle}
                 />
-                <ul className="mt-3.5 grid gap-x-6 gap-y-2 border-t border-ink/10 pt-3.5 sm:grid-cols-2">
+                <ul className="mt-3.5 grid gap-x-6 gap-y-2 border-t border-paper/15 pt-3.5 sm:grid-cols-2">
                   {lines(section.body).map((line) => (
                     <li
                       key={line}
-                      className="flex items-start gap-2 text-[14.5px] leading-snug text-ink-2"
+                      className="flex items-start gap-2 text-[14.5px] leading-snug text-paper/88"
                     >
                       <span className="mt-0.5 flex size-[18px] shrink-0 items-center justify-center rounded-full bg-gold/20">
-                        <Check className="size-3 text-gold-dark" />
+                        <Check className="size-3 text-gold" />
                       </span>
                       <span>{line}</span>
                     </li>
                   ))}
                 </ul>
+                </div>
               </div>
             ))}
 

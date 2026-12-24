@@ -1,12 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { customers } from "@/db/schema";
 import { getCustomerSession } from "@/lib/access";
 import { SiteHeader } from "@/components/public/SiteHeader";
 import { Button } from "@/components/ui/button";
 import { SiteFooter } from "@/components/public/SiteFooter";
+import { getCustomerById } from "@/server/queries/account";
 
 export const dynamic = "force-dynamic";
 
@@ -22,9 +20,8 @@ export default async function AccountLayout({ children }: { children: React.Reac
   if (!session) redirect("/login");
   const id = session.customerId;
 
-  const rows = await db.select().from(customers).where(eq(customers.id, id)).limit(1);
-  if (rows.length === 0) redirect("/login");
-  const c = rows[0];
+  const c = await getCustomerById(id);
+  if (!c) redirect("/login");
 
   return (
     <div className="flex min-h-screen flex-col">

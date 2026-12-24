@@ -1,13 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
 import { Banknote, CheckCircle2, Clock } from "lucide-react";
-import { db } from "@/db";
-import { workers } from "@/db/schema";
 import { getStaffSession } from "@/lib/access";
 import { bnNumber, bnTaka, dateShort } from "@/lib/format";
 import { STAGE_BN, TASK_STATUS_BN } from "@/lib/worker-flow";
 import { getWorkerIncome, listWorkerTasks } from "@/server/services/worker-dashboard";
+import { getWorkerById } from "@/server/queries/worker";
 
 export const dynamic = "force-dynamic";
 
@@ -22,8 +20,8 @@ export default async function WorkerEarnings() {
   if (!session || session.role !== "worker" || !session.workerId)
     redirect("/staff-login?next=/worker");
 
-  const [[me], income, { rows }] = await Promise.all([
-    db.select().from(workers).where(eq(workers.id, session.workerId)).limit(1),
+  const [me, income, { rows }] = await Promise.all([
+    getWorkerById(session.workerId),
     getWorkerIncome(session.workerId),
     listWorkerTasks(session.workerId),
   ]);

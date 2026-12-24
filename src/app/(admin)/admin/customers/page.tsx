@@ -1,10 +1,6 @@
-import { viewFields } from "@/server/repositories/views";
 import { requireAdminPage } from "@/lib/page-auth";
 import Link from "next/link";
-import { desc, eq, ilike, or, sql } from "drizzle-orm";
-import { db } from "@/db";
-import { customers, orders } from "@/db/schema";
-import { normalizeDigits } from "@/lib/units";
+import { listCustomerDueTotals, listCustomersWithOrderCounts } from "@/server/queries/customers";
 import { DueBadge } from "@/components/StatusBadge";
 import { LiveSearchInput } from "@/components/admin/LiveFilters";
 import { ClickableRow } from "@/components/admin/ClickableRow";
@@ -33,30 +29,9 @@ export default async function CustomersPage({
   await requireAdminPage();
   const { q = "" } = await searchParams;
 
-  const rows = await db
-    .select({
-      c: viewFields(customers),
-      orderCount: sql<number>`(select count(*)::int from orders where customer_id = ${customers.id})`,
-    })
-    .from(customers)
-    .where(
-      q
-        ? or(
-            ilike(customers.name, `%${q}%`),
-            ilike(customers.phone, `%${normalizeDigits(q)}%`),
-            ilike(customers.address, `%${q}%`),
-          )
-        : undefined,
-    )
-    .orderBy(desc(customers.createdAt))
-    .limit(200);
+  const rows = await listCustomersWithOrderCounts(q);
 
-  const dueRows = await db
-    .select({ customerId: customers.id, due: sql<string>`coalesce(sum(${orders.dueAmount}),0)` })
-    .from(orders)
-    .innerJoin(customers, eq(orders.customerId, customers.id))
-    .where(sql`${orders.status} <> 'cancelled'`)
-    .groupBy(customers.id);
+  const dueRows = await listCustomerDueTotals();
   const dueByCustomer = new Map(dueRows.map((d) => [d.customerId, Number(d.due)]));
 
   return (

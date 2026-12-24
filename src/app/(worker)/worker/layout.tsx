@@ -1,9 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
 import { ClipboardList, Banknote, LogOut, Phone } from "lucide-react";
-import { db } from "@/db";
-import { workers } from "@/db/schema";
 import { getStaffSession } from "@/lib/access";
 import { logoutStaff } from "@/app/(public)/staff-login/actions";
 import { Logo } from "@/components/Logo";
@@ -12,6 +9,7 @@ import { bnNumber, bnTaka } from "@/lib/format";
 import { WORKER_ROLE_BN } from "@/lib/worker-flow";
 import { getShopProfile } from "@/server/services/shop-profile";
 import { getWorkerIncome } from "@/server/services/worker-dashboard";
+import { getWorkerById } from "@/server/queries/worker";
 
 /**
  * Worker shell — phone/tablet-first, separate from the admin panel.
@@ -24,12 +22,11 @@ export default async function WorkerLayout({ children }: { children: React.React
   if (!session || session.role !== "worker" || !session.workerId)
     redirect("/staff-login?next=/worker");
 
-  const [shop, meRows, income] = await Promise.all([
+  const [shop, me, income] = await Promise.all([
     getShopProfile(),
-    db.select().from(workers).where(eq(workers.id, session.workerId)).limit(1),
+    getWorkerById(session.workerId),
     getWorkerIncome(session.workerId),
   ]);
-  const me = meRows[0];
   const tel = shop.phone.replace(/[^\d+]/g, "");
 
   return (

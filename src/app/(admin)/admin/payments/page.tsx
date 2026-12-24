@@ -1,9 +1,15 @@
-import { viewFields } from "@/server/repositories/views";
 import { requireAdminPage } from "@/lib/page-auth";
 import Link from "next/link";
-import { desc, eq, gte, sql } from "drizzle-orm";
-import { db } from "@/db";
-import { customers, expenses, orders, payments } from "@/db/schema";
+import {
+  getExpenseTotalOnDate,
+  getExpenseTotalSinceDate,
+  listRecentExpenses,
+} from "@/server/queries/expenses";
+import {
+  getIncomeTotalSince,
+  listDueOrdersWithCustomer,
+  listRecentPayments,
+} from "@/server/queries/payments";
 import { PageHead, Empty } from "@/components/admin/PageHead";
 import { LiveSearchInput } from "@/components/admin/LiveFilters";
 import { QuickPayment } from "@/components/QuickPayment";
@@ -31,34 +37,15 @@ export default async function PaymentsPage({
   const todayIso = localIso(today);
   const monthStartIso = localIso(monthStart);
 
-  const incomeSum = sql<string>`coalesce(sum(case when ${payments.reversalOfId} is null then ${payments.amount} else -${payments.amount} end),0)`;
-
   const [dueRows, payRows, expRows, todayIncome, monthIncome, todayExp, monthExp] =
     await Promise.all([
-      db
-        .select({ o: viewFields(orders), c: viewFields(customers) })
-        .from(orders)
-        .innerJoin(customers, eq(orders.customerId, customers.id))
-        .where(sql`${orders.status} <> 'cancelled' AND ${orders.dueAmount} > 0`)
-        .orderBy(orders.deliveryDate),
-      db
-        .select({ p: viewFields(payments), customer: customers.name, orderNo: orders.orderNo })
-        .from(payments)
-        .leftJoin(orders, eq(payments.orderId, orders.id))
-        .innerJoin(customers, eq(payments.customerId, customers.id))
-        .orderBy(desc(payments.receivedAt))
-        .limit(30),
-      db.select().from(expenses).orderBy(desc(expenses.date)).limit(12),
-      db.select({ total: incomeSum }).from(payments).where(gte(payments.receivedAt, today)),
-      db.select({ total: incomeSum }).from(payments).where(gte(payments.receivedAt, monthStart)),
-      db
-        .select({ total: sql<string>`coalesce(sum(${expenses.amount}),0)` })
-        .from(expenses)
-        .where(eq(expenses.date, todayIso)),
-      db
-        .select({ total: sql<string>`coalesce(sum(${expenses.amount}),0)` })
-        .from(expenses)
-        .where(gte(expenses.date, monthStartIso)),
+      listDueOrdersWithCustomer(),
+      listRecentPayments(),
+      listRecentExpenses(12),
+      getIncomeTotalSince(today),
+      getIncomeTotalSince(monthStart),
+      getExpenseTotalOnDate(todayIso),
+      getExpenseTotalSinceDate(monthStartIso),
     ]);
 
   const qNorm = normalizeDigits(q).toLowerCase();

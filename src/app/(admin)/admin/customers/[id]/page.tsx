@@ -1,20 +1,19 @@
 import { getPinnedMeasurementSchemas } from "@/server/repositories/measurement-schema";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { viewFields } from "@/server/repositories/views";
 import { requireAdminPage } from "@/lib/page-auth";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { asc, desc, eq, inArray, sql } from "drizzle-orm";
-import { db } from "@/db";
 import {
-  customers,
-  garmentTypes,
-  measurementProfiles,
-  measurementSets,
-  orderItems,
-  orders,
-  payments,
-} from "@/db/schema";
+  getCustomerById,
+  listCustomerOrders,
+  listCustomerPayments,
+  listOrderItemsForOrders,
+} from "@/server/queries/customers";
+import {
+  listAllGarmentTypes,
+  listMeasurementProfilesForCustomer,
+  listMeasurementSetsForProfiles,
+} from "@/server/queries/measurements";
 import { DueBadge, StatusBadge } from "@/components/StatusBadge";
 import { dateShort, formatPhone, taka } from "@/lib/format";
 import { formatMeasurement } from "@/lib/units";
@@ -40,18 +39,13 @@ export default async function CustomerDetailPage({
   const { id } = await params;
   const { tab = "overview", ok, error } = await searchParams;
 
-  const cRows = await db.select().from(customers).where(eq(customers.id, id)).limit(1);
-  if (cRows.length === 0) notFound();
-  const c = cRows[0];
+  const c = await getCustomerById(id);
+  if (!c) notFound();
 
   const [profiles, custOrders, custPayments] = await Promise.all([
-    db.select().from(measurementProfiles).where(eq(measurementProfiles.customerId, id)),
-    db
-      .select({ o: viewFields(orders) })
-      .from(orders)
-      .where(eq(orders.customerId, id))
-      .orderBy(desc(orders.createdAt)),
-    db.select().from(payments).where(eq(payments.customerId, id)).orderBy(desc(payments.receivedAt)),
+    listMeasurementProfilesForCustomer(id),
+    listCustomerOrders(id),
+    listCustomerPayments(id),
   ]);
 
   const totalDue = custOrders
@@ -60,25 +54,13 @@ export default async function CustomerDetailPage({
   const totalSpent = custPayments.reduce((s, p) => s + Number(p.amount), 0);
 
   const profileIds = profiles.map((p) => p.id);
-  const sets = profileIds.length
-    ? await db
-        .select()
-        .from(measurementSets)
-        .where(inArray(measurementSets.profileId, profileIds))
-        .orderBy(asc(measurementSets.version))
-    : [];
-  const garments = await db.select().from(garmentTypes);
+  const sets = profileIds.length ? await listMeasurementSetsForProfiles(profileIds) : [];
+  const garments = await listAllGarmentTypes();
   const schemaById = await getPinnedMeasurementSchemas(sets);
   const garmentById = new Map(garments.map((g) => [g.id, g]));
 
   const orderIds = custOrders.map((r) => r.o.id);
-  const items = orderIds.length
-    ? await db
-        .select({ oi: orderItems, g: viewFields(garmentTypes) })
-        .from(orderItems)
-        .innerJoin(garmentTypes, eq(orderItems.garmentTypeId, garmentTypes.id))
-        .where(inArray(orderItems.orderId, orderIds))
-    : [];
+  const items = orderIds.length ? await listOrderItemsForOrders(orderIds) : [];
   const itemsByOrder = new Map<string, string[]>();
   for (const it of items) {
     const arr = itemsByOrder.get(it.oi.orderId) ?? [];

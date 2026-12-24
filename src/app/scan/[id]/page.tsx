@@ -1,14 +1,16 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { and, desc, eq, inArray } from "drizzle-orm";
-import { db } from "@/db";
-import { appointments, orderItems, orders, tasks } from "@/db/schema";
 import { getStaffSession } from "@/lib/access";
 import { isAdminRole } from "@/lib/auth";
 import { dateBn, formatPhone, taka } from "@/lib/format";
 import { statusMeta } from "@/lib/order-status";
 import { garmentsByAppointment } from "@/server/services/appointment-garments";
+import {
+  getAppointmentById,
+  listScanCustomerOrders,
+  listWorkerTasksForOrders,
+} from "@/server/queries/scan";
 import { takeRateLimit } from "@/lib/rate-limit";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -76,7 +78,7 @@ export default async function ScanPage({
     );
   }
 
-  const [a] = await db.select().from(appointments).where(eq(appointments.id, id)).limit(1);
+  const a = await getAppointmentById(id);
   if (!a) notFound();
 
   const admin = isAdminRole(session.role);
@@ -84,31 +86,16 @@ export default async function ScanPage({
   const garments = garmentsMap.get(a.id) ?? [];
 
   const customerOrders = a.customerId
-    ? await db
-        .select()
-        .from(orders)
-        .where(eq(orders.customerId, a.customerId))
-        .orderBy(desc(orders.createdAt))
-        .limit(10)
+    ? await listScanCustomerOrders(a.customerId)
     : [];
 
   // Tasks hang off order items, not orders — join through orderItems.
   const myTasks =
     !admin && session.workerId && customerOrders.length > 0
-      ? await db
-          .select({ id: tasks.id, stage: tasks.stage, status: tasks.status })
-          .from(tasks)
-          .innerJoin(orderItems, eq(orderItems.id, tasks.orderItemId))
-          .where(
-            and(
-              eq(tasks.workerId, session.workerId),
-              inArray(
-                orderItems.orderId,
-                customerOrders.map((o) => o.id),
-              ),
-            ),
-          )
-          .orderBy(desc(tasks.createdAt))
+      ? await listWorkerTasksForOrders(
+          session.workerId,
+          customerOrders.map((o) => o.id),
+        )
       : [];
 
   const startsAt = new Date(a.startsAt);

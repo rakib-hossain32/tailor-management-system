@@ -1,11 +1,7 @@
-import { viewFields } from "@/server/repositories/views";
 import { requireAdminPage } from "@/lib/page-auth";
 import Link from "next/link";
-import { desc, eq, ilike, or, sql } from "drizzle-orm";
-import { db } from "@/db";
-import { customers, orderItems, orders, garmentTypes } from "@/db/schema";
+import { listAllOrderItemGarments, listOrdersForAdmin } from "@/server/queries/orders";
 import { StatusBadge, DueBadge, UrgentBadge } from "@/components/StatusBadge";
-import { searchTerms } from "@/server/services/ops-common";
 import { Pagination } from "@/components/admin/Pagination";
 import { BarcodeScanner } from "@/components/BarcodeScanner";
 import { PageHead } from "@/components/admin/PageHead";
@@ -54,30 +50,9 @@ export default async function OrdersPage({
   const tab = sp.tab ?? "all";
   const page = Math.max(1, Number(sp.page ?? 1) || 1);
 
-  const conds = [];
-  if (status) conds.push(eq(orders.status, status));
-  if (q) {
-    conds.push(
-      or(
-        ilike(orders.orderNo, `%${q}%`),
-        ilike(customers.name, `%${q}%`),
-        ilike(customers.phone, `%${searchTerms(q).normalized}%`),
-      )!,
-    );
-  }
+  const rows = await listOrdersForAdmin({ status, query: q });
 
-  const rows = await db
-    .select({ o: viewFields(orders), c: viewFields(customers) })
-    .from(orders)
-    .innerJoin(customers, eq(orders.customerId, customers.id))
-    .where(conds.length ? sql.join(conds, sql` AND `) : undefined)
-    .orderBy(desc(orders.createdAt))
-    .limit(500);
-
-  const items = await db
-    .select({ oi: orderItems, g: viewFields(garmentTypes) })
-    .from(orderItems)
-    .innerJoin(garmentTypes, eq(orderItems.garmentTypeId, garmentTypes.id));
+  const items = await listAllOrderItemGarments();
   const byOrder = new Map<string, string[]>();
   for (const it of items) {
     const arr = byOrder.get(it.oi.orderId) ?? [];

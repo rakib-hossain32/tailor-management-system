@@ -1,14 +1,15 @@
-import { viewFields } from "@/server/repositories/views";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { desc, eq, inArray } from "drizzle-orm";
-import { db } from "@/db";
-import { customers, garmentTypes, orderItems, orders, payments } from "@/db/schema";
 import { StatusBadge, DueBadge } from "@/components/StatusBadge";
 import { getCustomerSession } from "@/lib/access";
 import { dateBn, taka } from "@/lib/format";
 import { isOverdue, publicProgress, PUBLIC_STEPS } from "@/lib/order-status";
 import { formatMeasurement } from "@/lib/units";
+import {
+  listCustomerOrders,
+  listOrderItemsWithGarment,
+  listOrderPayments,
+} from "@/server/queries/account";
 
 export const dynamic = "force-dynamic";
 
@@ -22,12 +23,7 @@ export default async function AccountOrdersPage({
   if (!session) redirect("/login");
   const id = session.customerId;
 
-  const rows = await db
-    .select({ o: viewFields(orders) })
-    .from(orders)
-    .where(eq(orders.customerId, id))
-    .orderBy(desc(orders.createdAt))
-    .limit(100);
+  const rows = await listCustomerOrders(id, 100);
 
   if (rows.length === 0) {
     return (
@@ -45,12 +41,8 @@ export default async function AccountOrdersPage({
 
   const orderIds = rows.map((r) => r.o.id);
   const [itemRows, payRows] = await Promise.all([
-    db
-      .select({ oi: orderItems, g: viewFields(garmentTypes) })
-      .from(orderItems)
-      .innerJoin(garmentTypes, eq(orderItems.garmentTypeId, garmentTypes.id))
-      .where(inArray(orderItems.orderId, orderIds)),
-    db.select().from(payments).where(inArray(payments.orderId, orderIds)).orderBy(desc(payments.receivedAt)),
+    listOrderItemsWithGarment(orderIds),
+    listOrderPayments(orderIds),
   ]);
 
   const itemsByOrder = new Map<string, typeof itemRows>();

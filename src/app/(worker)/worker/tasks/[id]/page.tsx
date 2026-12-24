@@ -1,11 +1,7 @@
 import { getPinnedMeasurementSchemas } from "@/server/repositories/measurement-schema";
-import { viewFields } from "@/server/repositories/views";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getStaffSession } from "@/lib/access";
-import { and, eq } from "drizzle-orm";
-import { db } from "@/db";
-import { garmentTypes, measurementProfiles, measurementSets, orderItems, orders, tasks, workers } from "@/db/schema";
 import { moveTask } from "@/app/(admin)/admin/actions";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { ProblemNoteForm } from "@/components/worker/ProblemNoteForm";
@@ -14,6 +10,12 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { bnNumber, bnTaka, dateShort, daysUntil } from "@/lib/format";
 import { STAGE_BN, TASK_STATUS_BN, deliveryLineBn, elapsedBn, whoUpdatesNext } from "@/lib/worker-flow";
 import { getShopProfile } from "@/server/services/shop-profile";
+import {
+  getMeasurementProfileById,
+  getMeasurementSetById,
+  getWorkerTaskDetail,
+  listWorkerTaskSiblings,
+} from "@/server/queries/worker";
 import { formatMeasurement } from "@/lib/units";
 import { flattenFields, type MeasurementSchema } from "@/lib/measurements";
 
@@ -32,33 +34,12 @@ export default async function WorkerTaskPage({
   const sp = await searchParams;
   if (!/^[a-f0-9-]{36}$/i.test(id)) notFound();
 
-  const rows = await db
-    .select({
-      t: viewFields(tasks),
-      orderNo: orders.orderNo,
-      delivery: orders.deliveryDate,
-      orderStatus: orders.status,
-      notes: orders.notes,
-      oi: orderItems,
-      g: viewFields(garmentTypes),
-      w: viewFields(workers),
-    })
-    .from(tasks)
-    .innerJoin(orderItems, eq(tasks.orderItemId, orderItems.id))
-    .innerJoin(orders, eq(orderItems.orderId, orders.id))
-    .innerJoin(garmentTypes, eq(orderItems.garmentTypeId, garmentTypes.id))
-    .leftJoin(workers, eq(tasks.workerId, workers.id))
-    .where(and(eq(tasks.id, id), eq(tasks.workerId, session.workerId)))
-    .limit(1);
+  const r = await getWorkerTaskDetail(id, session.workerId);
 
-  if (rows.length === 0) notFound();
-  const r = rows[0];
+  if (!r) notFound();
 
   const [siblingRows, shop] = await Promise.all([
-    db
-      .select({ stage: tasks.stage, status: tasks.status })
-      .from(tasks)
-      .where(eq(tasks.orderItemId, r.oi.id)),
+    listWorkerTaskSiblings(r.oi.id),
     getShopProfile(),
   ]);
   const stageStatus: Record<string, string> = {};
@@ -67,10 +48,10 @@ export default async function WorkerTaskPage({
   const statusMeta = TASK_STATUS_BN[r.t.status] ?? TASK_STATUS_BN.assigned;
 
   const set = r.oi.measurementSetId
-    ? (await db.select().from(measurementSets).where(eq(measurementSets.id, r.oi.measurementSetId)).limit(1))[0]
+    ? await getMeasurementSetById(r.oi.measurementSetId)
     : undefined;
   const profile = r.oi.profileId
-    ? (await db.select().from(measurementProfiles).where(eq(measurementProfiles.id, r.oi.profileId)).limit(1))[0]
+    ? await getMeasurementProfileById(r.oi.profileId)
     : undefined;
 
   const pinned = set ? (await getPinnedMeasurementSchemas([set])).get(set.garmentSchemaVersionId) : undefined;

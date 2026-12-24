@@ -1,11 +1,8 @@
-import { viewFields } from "@/server/repositories/views";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireAdminPage } from "@/lib/page-auth";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { asc, desc, eq, sql } from "drizzle-orm";
-import { db } from "@/db";
-import { garmentTypes, orderItems, orders, tasks, workers } from "@/db/schema";
+import { getWorkerById, getWorkerTaskSummary, listWorkerTasks } from "@/server/queries/workers";
 import { PageHead, Empty } from "@/components/admin/PageHead";
 import { dateBn, dateShort, taka } from "@/lib/format";
 import { toBnDigits } from "@/lib/units";
@@ -33,38 +30,13 @@ export default async function WorkerDetailPage({ params }: { params: Promise<{ i
   await requireAdminPage(true);
   const { id } = await params;
 
-  const wRows = await db.select().from(workers).where(eq(workers.id, id)).limit(1);
+  const wRows = await getWorkerById(id);
   if (wRows.length === 0) notFound();
   const w = wRows[0];
 
   const [taskRows, summary] = await Promise.all([
-    db
-      .select({
-        t: viewFields(tasks),
-        orderId: orders.id,
-        orderNo: orders.orderNo,
-        delivery: orders.deliveryDate,
-        orderStatus: orders.status,
-        garment: garmentTypes.nameBn,
-        qty: orderItems.quantity,
-      })
-      .from(tasks)
-      .innerJoin(orderItems, eq(tasks.orderItemId, orderItems.id))
-      .innerJoin(orders, eq(orderItems.orderId, orders.id))
-      .innerJoin(garmentTypes, eq(orderItems.garmentTypeId, garmentTypes.id))
-      .where(eq(tasks.workerId, id))
-      .orderBy(desc(tasks.assignedAt))
-      .limit(300),
-    db
-      .select({
-        total: sql<string>`coalesce(sum(${tasks.pieceRate}),0)`,
-        earned: sql<string>`coalesce(sum(${tasks.pieceRate}) filter (where ${tasks.status} = 'qc_passed'),0)`,
-        passed: sql<number>`count(*) filter (where ${tasks.status} = 'qc_passed')::int`,
-        rework: sql<number>`count(*) filter (where ${tasks.status} = 'rework')::int`,
-        open: sql<number>`count(*) filter (where ${tasks.status} in ('assigned','in_progress','rework','done'))::int`,
-      })
-      .from(tasks)
-      .where(eq(tasks.workerId, id)),
+    listWorkerTasks(id),
+    getWorkerTaskSummary(id),
   ]);
 
   const s = summary[0];

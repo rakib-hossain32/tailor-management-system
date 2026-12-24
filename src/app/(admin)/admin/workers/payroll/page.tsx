@@ -1,10 +1,7 @@
-import { viewFields } from "@/server/repositories/views";
 import { requireAdminPage } from "@/lib/page-auth";
 import Link from "next/link";
 import { Download } from "lucide-react";
-import { asc, eq, sql } from "drizzle-orm";
-import { db } from "@/db";
-import { tasks, workers } from "@/db/schema";
+import { listPayrollRows } from "@/server/queries/workers";
 import { PageHead, Empty } from "@/components/admin/PageHead";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -57,39 +54,8 @@ export default async function PayrollPage({
     ? new Date(new Date(`${range.to}T00:00:00`).getTime() + 86_400_000)
     : null;
 
-  const totals = db
-    .select({
-      workerId: tasks.workerId,
-      earned:
-        fromDate && toExclusive
-          ? sql<string>`coalesce(sum(${tasks.pieceRate}) filter (where ${tasks.status} = 'qc_passed' and ${tasks.completedAt} >= ${fromDate} and ${tasks.completedAt} < ${toExclusive}),0)`.as("earned")
-          : sql<string>`coalesce(sum(${tasks.pieceRate}) filter (where ${tasks.status} = 'qc_passed'),0)`.as("earned"),
-      pending: sql<string>`coalesce(sum(${tasks.pieceRate}) filter (where ${tasks.status} in ('assigned','in_progress','rework','done')),0)`.as("pending"),
-      passed:
-        fromDate && toExclusive
-          ? sql<number>`count(*) filter (where ${tasks.status} = 'qc_passed' and ${tasks.completedAt} >= ${fromDate} and ${tasks.completedAt} < ${toExclusive})::int`.as("passed")
-          : sql<number>`count(*) filter (where ${tasks.status} = 'qc_passed')::int`.as("passed"),
-      rework: sql<number>`count(*) filter (where ${tasks.status} = 'rework')::int`.as("rework"),
-      open: sql<number>`count(*) filter (where ${tasks.status} in ('assigned','in_progress','rework','done'))::int`.as("open"),
-    })
-    .from(tasks)
-    .groupBy(tasks.workerId)
-    .as("task_totals");
-
   const [rawRows, shop] = await Promise.all([
-    db
-      .select({
-        w: viewFields(workers),
-        earned: totals.earned,
-        pending: totals.pending,
-        passed: totals.passed,
-        rework: totals.rework,
-        open: totals.open,
-      })
-      .from(workers)
-      .leftJoin(totals, eq(totals.workerId, workers.id))
-      .where(eq(workers.isActive, true))
-      .orderBy(asc(workers.name)),
+    listPayrollRows({ fromDate, toExclusive }),
     getShopProfile(),
   ]);
 

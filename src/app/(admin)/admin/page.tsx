@@ -1,23 +1,18 @@
 import { SubmitButton } from "@/components/admin/SubmitButton";
-import { viewFields } from "@/server/repositories/views";
 import { requireAdminPage } from "@/lib/page-auth";
 import Link from "next/link";
-import { asc, eq, gte, inArray } from "drizzle-orm";
 import { Sparkles, Scissors, CheckCircle2, Clock, Users } from "lucide-react";
 import { QuickActions } from "@/components/QuickActions";
 import { BarcodeScanner } from "@/components/BarcodeScanner";
-import { db } from "@/db";
 import {
-  customers,
-  fabrics,
-  garmentTypes,
-  orderItems,
-  orders,
-  payments,
-  settings,
-  tasks,
-  workers,
-} from "@/db/schema";
+  getAssignmentPolicySetting,
+  listActiveWorkers,
+  listAllFabrics,
+  listDashboardOrderItems,
+  listDashboardOrders,
+  listOpenDashboardTasks,
+  listPaymentAmountsSince,
+} from "@/server/queries/dashboard";
 import { StatusBadge, DueBadge, UrgentBadge } from "@/components/StatusBadge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -85,53 +80,21 @@ export default async function DashboardPage({
     fabricRows,
     allWorkers,
     openTasks,
-    policyRow,
+    policySetting,
   ] = await Promise.all([
-    db
-      .select({ o: viewFields(orders), c: viewFields(customers) })
-      .from(orders)
-      .innerJoin(customers, eq(orders.customerId, customers.id))
-      .orderBy(orders.deliveryDate)
-      .limit(500),
-    db
-      .select({ oi: orderItems, g: viewFields(garmentTypes) })
-      .from(orderItems)
-      .innerJoin(garmentTypes, eq(orderItems.garmentTypeId, garmentTypes.id))
-      .limit(2000),
-    db
-      .select({ amount: payments.amount })
-      .from(payments)
-      .where(gte(payments.receivedAt, today)),
+    listDashboardOrders(),
+    listDashboardOrderItems(),
+    listPaymentAmountsSince(today),
     // Upcoming (today onward), NOT today-only: customers book for
     // future days, and a today-only list made fresh bookings invisible.
     listUpcomingAppointments(8),
-    db.select().from(fabrics),
-    db
-      .select()
-      .from(workers)
-      .where(eq(workers.isActive, true))
-      .orderBy(asc(workers.name)),
-    db
-      .select({
-        t: viewFields(tasks),
-        orderId: orders.id,
-        orderNo: orders.orderNo,
-        delivery: orders.deliveryDate,
-        orderStatus: orders.status,
-        garment: garmentTypes.nameBn,
-        qty: orderItems.quantity,
-      })
-      .from(tasks)
-      .innerJoin(orderItems, eq(tasks.orderItemId, orderItems.id))
-      .innerJoin(orders, eq(orderItems.orderId, orders.id))
-      .innerJoin(garmentTypes, eq(orderItems.garmentTypeId, garmentTypes.id))
-      .where(inArray(tasks.status, ["assigned", "in_progress", "rework", "done"]))
-      .orderBy(asc(orders.deliveryDate), asc(tasks.assignedAt))
-      .limit(120),
-    db.select().from(settings).where(eq(settings.key, "assignment_policy")).limit(1),
+    listAllFabrics(),
+    listActiveWorkers(),
+    listOpenDashboardTasks(),
+    getAssignmentPolicySetting(),
   ]);
 
-  const savedPolicy = ((policyRow[0]?.value as { mode?: string } | undefined)?.mode ?? "auto") as
+  const savedPolicy = ((policySetting?.value as { mode?: string } | undefined)?.mode ?? "auto") as
     | "auto"
     | "manual"
     | "unassigned";

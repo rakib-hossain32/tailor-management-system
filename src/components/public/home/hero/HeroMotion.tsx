@@ -39,7 +39,7 @@ export function HeroMotion() {
       const angle = (Math.atan2(ahead.y - at.y, ahead.x - at.x) * 180) / Math.PI;
       seamNeedle.setAttribute(
         "transform",
-        `translate(${at.x.toFixed(1)} ${at.y.toFixed(1)}) rotate(${angle.toFixed(1)})`,
+        `translate(${at.x.toFixed(1)} ${at.y.toFixed(1)}) rotate(${angle.toFixed(1)}) scale(1.3)`,
       );
     };
     const started = performance.now();
@@ -86,17 +86,17 @@ export function HeroMotion() {
       trail = trail.filter((p) => now - p.t < 1700);
       if (trail.length < 2) return;
       ctx.lineCap = "round";
-      ctx.setLineDash([8, 7]);
+      ctx.setLineDash([10, 7]);
       for (let i = 1; i < trail.length; i++) {
         const a = trail[i - 1];
         const b = trail[i];
         const fade = Math.max(0, 1 - (now - b.t) / 1700);
         // soft glow pass, then the bright thread pass
-        ctx.strokeStyle = `rgba(232,200,119,${(fade * 0.35).toFixed(3)})`;
-        ctx.lineWidth = 7;
+        ctx.strokeStyle = `rgba(232,200,119,${(fade * 0.5).toFixed(3)})`;
+        ctx.lineWidth = 10;
         ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-        ctx.strokeStyle = `rgba(240,212,140,${(fade * 0.95).toFixed(3)})`;
-        ctx.lineWidth = 3;
+        ctx.strokeStyle = `rgba(255,226,160,${fade.toFixed(3)})`;
+        ctx.lineWidth = 4.2;
         ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
       }
       ctx.setLineDash([]);
@@ -205,10 +205,10 @@ export function HeroMotion() {
             with the gold thread looped through it. Tip at origin —
             the transform above puts the point on the cursor. */}
         <svg
-          width="118"
-          height="54"
+          width="148"
+          height="68"
           viewBox="-112 -27 118 54"
-          className="overflow-visible drop-shadow-[0_10px_14px_rgba(0,0,0,0.55)]"
+          className="overflow-visible drop-shadow-[0_12px_18px_rgba(0,0,0,0.65)]"
         >
           <defs>
             <linearGradient id="cursor-needle-steel" x1="0" y1="0" x2="0" y2="1">
@@ -228,7 +228,7 @@ export function HeroMotion() {
             d="M-86 0 C-98 -14 -104 6 -112 -8"
             fill="none"
             stroke="url(#cursor-needle-thread)"
-            strokeWidth="3.4"
+            strokeWidth="4.6"
             strokeLinecap="round"
           />
           {/* steel body, tapering to the point at (0,0) */}
@@ -239,12 +239,12 @@ export function HeroMotion() {
           {/* polished highlight along the shaft */}
           <path d="M-88 -2.6 L-30 -2.2" stroke="#ffffff" strokeOpacity="0.85" strokeWidth="1.6" strokeLinecap="round" />
           {/* the eye — dark opening, gold thread through it */}
-          <ellipse cx="-84" cy="0" rx="7" ry="3.1" fill="#101a2c" />
+          <ellipse cx="-84" cy="0" rx="8.5" ry="3.8" fill="#0a1220" />
           <path
             d="M-91 -6 C-84 3 -77 -3 -70 4"
             fill="none"
             stroke="url(#cursor-needle-thread)"
-            strokeWidth="3.2"
+            strokeWidth="4.4"
             strokeLinecap="round"
           />
         </svg>

@@ -1,14 +1,11 @@
 import { requireAdminPage } from "@/lib/page-auth";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { asc, eq, inArray } from "drizzle-orm";
-import { db } from "@/db";
 import {
-  garmentTypes,
-  measurementProfiles,
-  measurementSets,
-  orders,
-} from "@/db/schema";
+  listActiveGarmentTypes,
+  listMeasurementProfilesForCustomer,
+  listMeasurementSetsForProfiles,
+} from "@/server/queries/measurements";
 import { MeasurementForm, type LatestSet } from "@/components/MeasurementForm";
 import type { MeasurementSchema, StyleSchema } from "@/lib/measurements";
 
@@ -26,23 +23,12 @@ export default async function NewMeasurementPage({
   const sp = await searchParams;
   const returnTo = sp.return && sp.return.startsWith("/") && !sp.return.startsWith("//") ? sp.return : null;
 
-  const profileRows = await db
-    .select()
-    .from(measurementProfiles)
-    .where(eq(measurementProfiles.customerId, customerId));
+  const profileRows = await listMeasurementProfilesForCustomer(customerId);
   if (profileRows.length === 0) notFound();
 
-  const garmentRows = await db
-    .select()
-    .from(garmentTypes)
-    .where(eq(garmentTypes.isActive, true))
-    .orderBy(asc(garmentTypes.sortOrder));
+  const garmentRows = await listActiveGarmentTypes();
 
-  const sets = await db
-    .select()
-    .from(measurementSets)
-    .where(inArray(measurementSets.profileId, profileRows.map((p) => p.id)))
-    .orderBy(asc(measurementSets.version));
+  const sets = await listMeasurementSetsForProfiles(profileRows.map((p) => p.id));
 
   const latest: Record<string, LatestSet | undefined> = {};
   for (const s of sets) {

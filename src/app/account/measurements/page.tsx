@@ -1,19 +1,16 @@
 import { getPinnedMeasurementSchemas } from "@/server/repositories/measurement-schema";
-import { viewFields } from "@/server/repositories/views";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { asc, eq, inArray } from "drizzle-orm";
-import { db } from "@/db";
-import {
-  customers,
-  garmentTypes,
-  measurementProfiles,
-  measurementSets,
-} from "@/db/schema";
 import { getCustomerSession } from "@/lib/access";
 import { dateBn } from "@/lib/format";
 import { formatMeasurement, formatDelta } from "@/lib/units";
 import { flattenFields, type MeasurementSchema } from "@/lib/measurements";
+import {
+  getCustomerById,
+  listAllGarmentTypes,
+  listCustomerMeasurementProfiles,
+  listMeasurementSetsForProfiles,
+} from "@/server/queries/account";
 
 export const dynamic = "force-dynamic";
 
@@ -28,25 +25,19 @@ const SOURCE_BN: Record<string, string> = {
 };
 
 async function loadCustomerMeasurements(id: string) {
-  const [custRows, profileRows, garmentRows] = await Promise.all([
-    db.select().from(customers).where(eq(customers.id, id)).limit(1),
-    db.select().from(measurementProfiles).where(eq(measurementProfiles.customerId, id)),
-    db.select().from(garmentTypes),
+  const [c, profileRows, garmentRows] = await Promise.all([
+    getCustomerById(id),
+    listCustomerMeasurementProfiles(id),
+    listAllGarmentTypes(),
   ]);
-  const c = custRows[0];
   const garmentById = new Map(garmentRows.map((g) => [g.id, g]));
 
   const profileIds = profileRows.map((p) => p.id);
   const sets = profileIds.length
-    ? await db
-        .select({ s: viewFields(measurementSets), p: viewFields(measurementProfiles) })
-        .from(measurementSets)
-        .innerJoin(measurementProfiles, eq(measurementSets.profileId, measurementProfiles.id))
-        .where(inArray(measurementSets.profileId, profileIds))
-        .orderBy(asc(measurementSets.measuredAt))
+    ? await listMeasurementSetsForProfiles(profileIds)
     : [];
   const schemaById = await getPinnedMeasurementSchemas(sets.map((row) => row.s));
-  return { custRows, profileRows, garmentRows, c, garmentById, sets, schemaById, now: Date.now() };
+  return { profileRows, garmentRows, c, garmentById, sets, schemaById, now: Date.now() };
 }
 
 export default async function AccountMeasurementsPage() {
@@ -54,7 +45,7 @@ export default async function AccountMeasurementsPage() {
   if (!session) redirect("/login");
   const id = session.customerId;
 
-  const { custRows, profileRows, garmentRows, c, garmentById, sets, schemaById, now } = await loadCustomerMeasurements(id);
+  const { profileRows, garmentRows, c, garmentById, sets, schemaById, now } = await loadCustomerMeasurements(id);
 
   const staleNote = (date: string) => {
     const months = Math.floor((now - new Date(date).getTime()) / (30 * 86_400_000));

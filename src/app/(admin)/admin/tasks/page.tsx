@@ -1,11 +1,9 @@
 import { SubmitButton } from "@/components/admin/SubmitButton";
-import { viewFields } from "@/server/repositories/views";
 import { requireAdminPage } from "@/lib/page-auth";
 import Link from "next/link";
-import { asc, eq } from "drizzle-orm";
 import { Sparkles, CheckCircle2, Clock, ArrowUpDown, AlertTriangle, Radio } from "lucide-react";
-import { db } from "@/db";
-import { customers, garmentTypes, orderItems, orders, tasks, workers } from "@/db/schema";
+import { listTasksForAdminBoard } from "@/server/queries/tasks";
+import { listActiveWorkers } from "@/server/queries/workers";
 import { PageHead, Empty } from "@/components/admin/PageHead";
 import { LiveSearchInput, LiveSelectFilter } from "@/components/admin/LiveFilters";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -44,25 +42,8 @@ export default async function TasksPage({
   const page = Math.max(1, Number(sp.page ?? 1) || 1);
 
   const [allRows, workerRows, liveWork, problemNotes] = await Promise.all([
-    db
-      .select({
-        t: viewFields(tasks),
-        orderId: orders.id,
-        orderNo: orders.orderNo,
-        delivery: orders.deliveryDate,
-        orderStatus: orders.status,
-        garment: garmentTypes.nameBn,
-        qty: orderItems.quantity,
-        customerName: customers.name,
-      })
-      .from(tasks)
-      .innerJoin(orderItems, eq(tasks.orderItemId, orderItems.id))
-      .innerJoin(orders, eq(orderItems.orderId, orders.id))
-      .innerJoin(garmentTypes, eq(orderItems.garmentTypeId, garmentTypes.id))
-      .innerJoin(customers, eq(orders.customerId, customers.id))
-      .orderBy(asc(orders.deliveryDate), asc(tasks.assignedAt))
-      .limit(600),
-    db.select().from(workers).where(eq(workers.isActive, true)).orderBy(asc(workers.name)),
+    listTasksForAdminBoard(),
+    listActiveWorkers(),
     listLiveWork(),
     listProblemNotes(),
   ]);

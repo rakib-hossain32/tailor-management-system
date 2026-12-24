@@ -1,9 +1,7 @@
 import { requireAdminPage } from "@/lib/page-auth";
 import Link from "next/link";
-import { asc, inArray } from "drizzle-orm";
 import { HardHat, PlusCircle, UserCheck, UserX } from "lucide-react";
-import { db } from "@/db";
-import { tasks, workers } from "@/db/schema";
+import { listAllWorkers, listWorkerTaskStatRows } from "@/server/queries/workers";
 import { PageHead, Empty } from "@/components/admin/PageHead";
 import { LiveSearchInput } from "@/components/admin/LiveFilters";
 import { SubmitButton } from "@/components/admin/SubmitButton";
@@ -46,11 +44,8 @@ export default async function WorkersPage({
   const page = Math.max(1, Number(sp.page ?? 1) || 1);
 
   const [allWorkers, openTasks] = await Promise.all([
-    db.select().from(workers).orderBy(asc(workers.name)),
-    db
-      .select({ workerId: tasks.workerId, status: tasks.status, pieceRate: tasks.pieceRate, stage: tasks.stage })
-      .from(tasks)
-      .where(inArray(tasks.status, ["assigned", "in_progress", "done", "rework", "qc_passed"])),
+    listAllWorkers(),
+    listWorkerTaskStatRows(),
   ]);
 
   const stats = new Map<

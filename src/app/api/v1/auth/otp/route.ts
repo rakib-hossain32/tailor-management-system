@@ -1,14 +1,12 @@
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { customers } from "@/db/schema";
 import { isValidBdPhone, normalizePhone } from "@/lib/format";
 import { authSecret, SESSION_MAX_AGE } from "@/lib/auth";
 import { sign, SESSION_COOKIE } from "@/lib/session";
 import { requestClientKey, takeRateLimit } from "@/lib/rate-limit";
 
 import { getShopProfile } from "@/server/services/shop-profile";
+import { getPortalCustomerByPhone } from "@/server/queries/auth";
 
 export const dynamic = "force-dynamic";
 const TTL_MS = 5 * 60_000;
@@ -39,7 +37,7 @@ export async function POST(req: Request) {
     return fail("RATE_LIMITED", "অনেকবার চেষ্টা হয়েছে — ১০ মিনিট পরে চেষ্টা করুন", 429);
   }
   try {
-    const [customer] = await db.select({ id: customers.id, name: customers.name, enabled: customers.portalEnabled }).from(customers).where(eq(customers.phone, phone)).limit(1);
+    const customer = await getPortalCustomerByPhone(phone);
     if (!customer || !customer.enabled) {
       store.delete(phone);
       return fail("PORTAL_UNAVAILABLE", "এই নম্বরে পোর্টাল চালু নেই — দোকানের সঙ্গে যোগাযোগ করুন", 403);

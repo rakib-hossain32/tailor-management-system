@@ -1,9 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
 import { Bell, CheckCircle2, ClipboardList, RotateCcw, Sparkles } from "lucide-react";
-import { db } from "@/db";
-import { workers } from "@/db/schema";
 import { getStaffSession } from "@/lib/access";
 import { BarcodeScanner } from "@/components/BarcodeScanner";
 import { TaskCard } from "@/components/worker/TaskCard";
@@ -16,6 +13,7 @@ import {
   listWorkerTasks,
   type WorkerTaskRow,
 } from "@/server/services/worker-dashboard";
+import { getWorkerById } from "@/server/queries/worker";
 
 export const dynamic = "force-dynamic";
 
@@ -41,8 +39,8 @@ export default async function WorkerHome({
   if (!session || session.role !== "worker" || !session.workerId)
     redirect("/staff-login?next=/worker");
 
-  const [[me], { rows, cancelledCount }, notices] = await Promise.all([
-    db.select().from(workers).where(eq(workers.id, session.workerId)).limit(1),
+  const [me, { rows, cancelledCount }, notices] = await Promise.all([
+    getWorkerById(session.workerId),
     listWorkerTasks(session.workerId),
     listWorkerNotices(session.workerId),
   ]);

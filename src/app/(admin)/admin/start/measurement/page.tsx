@@ -1,9 +1,12 @@
 import { requireAdminPage } from "@/lib/page-auth";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { asc, eq, inArray } from "drizzle-orm";
-import { db } from "@/db";
-import { customers, garmentTypes, measurementProfiles, measurementSets } from "@/db/schema";
+import { getCustomerSummary } from "@/server/queries/customers";
+import {
+  listActiveGarmentTypes,
+  listMeasurementProfilesForCustomer,
+  listMeasurementSetsForProfiles,
+} from "@/server/queries/measurements";
 import { FlowSteps } from "@/components/admin/FlowSteps";
 import { MeasurementStep } from "@/components/admin/MeasurementStep";
 import type { LatestSet } from "@/components/MeasurementForm";
@@ -30,30 +33,15 @@ export default async function MeasurementStepPage({
   if (!sp.customer || !/^[a-f\d-]{36}$/i.test(sp.customer)) redirect("/admin/start");
   const customerId = sp.customer;
 
-  const [customer] = await db
-    .select({ id: customers.id, name: customers.name, phone: customers.phone })
-    .from(customers)
-    .where(eq(customers.id, customerId))
-    .limit(1);
+  const customer = await getCustomerSummary(customerId);
   if (!customer) notFound();
 
-  const profileRows = await db
-    .select()
-    .from(measurementProfiles)
-    .where(eq(measurementProfiles.customerId, customerId));
+  const profileRows = await listMeasurementProfilesForCustomer(customerId);
   if (profileRows.length === 0) notFound();
 
-  const garmentRows = await db
-    .select()
-    .from(garmentTypes)
-    .where(eq(garmentTypes.isActive, true))
-    .orderBy(asc(garmentTypes.sortOrder));
+  const garmentRows = await listActiveGarmentTypes();
 
-  const sets = await db
-    .select()
-    .from(measurementSets)
-    .where(inArray(measurementSets.profileId, profileRows.map((p) => p.id)))
-    .orderBy(asc(measurementSets.version));
+  const sets = await listMeasurementSetsForProfiles(profileRows.map((p) => p.id));
 
   const latest: Record<string, LatestSet | undefined> = {};
   for (const s of sets) {

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Check } from "lucide-react";
 import { ShopLogo } from "@/components/ShopBrand";
 import { Reveal } from "@/components/public/motion/Reveal";
+import { WovenDecor } from "@/components/public/WovenDecor";
 
 /**
  * Shared premium shell for customer login, registration guidance and
@@ -34,14 +35,7 @@ export function AuthShell({
         <div className="overflow-hidden rounded-[1.4rem] bg-[#fffefb] shadow-[0_2px_6px_rgba(15,26,44,0.05),0_30px_60px_-32px_rgba(15,26,44,0.45)] ring-1 ring-ink/10 md:grid md:grid-cols-[0.92fr_1.08fr]">
           {/* Brand side — woven fabric, stitched gold seam, chalk ring */}
           <div className="hero-fabric relative overflow-hidden px-5 py-5 text-paper sm:px-7 md:flex md:flex-col md:justify-center md:py-9">
-            <svg
-              aria-hidden
-              viewBox="0 0 200 200"
-              className="pointer-events-none absolute -right-14 -top-14 size-48 opacity-50 md:-bottom-16 md:-right-16 md:top-auto md:size-64"
-            >
-              <circle cx="100" cy="100" r="78" fill="none" stroke="rgba(248,245,239,0.35)" strokeWidth="1.6" strokeDasharray="3 7" className="auth-ring" />
-              <circle cx="100" cy="100" r="56" fill="none" stroke="rgba(232,200,119,0.5)" strokeWidth="1.4" strokeDasharray="2 6" className="auth-ring-rev" />
-            </svg>
+            <WovenDecor seam={false} />
             <div className="relative flex items-center gap-3">
               <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white/8 ring-1 ring-gold/50">
                 <ShopLogo size={26} />

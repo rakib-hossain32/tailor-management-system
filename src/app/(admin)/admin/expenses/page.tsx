@@ -1,8 +1,11 @@
 import { requireAdminPage } from "@/lib/page-auth";
 import Link from "next/link";
-import { and, asc, desc, gte, lte, sql } from "drizzle-orm";
-import { db } from "@/db";
-import { expenses } from "@/db/schema";
+import {
+  getExpenseRangeSummary,
+  getExpenseTotalSinceDate,
+  listExpenseCategoryTotals,
+  listExpensesInRange,
+} from "@/server/queries/expenses";
 import { PageHead, Empty } from "@/components/admin/PageHead";
 import { LiveDateFilter, LiveSearchInput } from "@/components/admin/LiveFilters";
 import { SubmitButton } from "@/components/admin/SubmitButton";
@@ -46,30 +49,11 @@ export default async function ExpensesPage({
   const to = sp.to && ISO_RE.test(sp.to) ? sp.to : localIso(today);
   const q = (sp.q ?? "").trim();
 
-  const range = and(gte(expenses.date, from), lte(expenses.date, to));
   const [rows, catRows, totalRows, monthRows] = await Promise.all([
-    db
-      .select()
-      .from(expenses)
-      .where(range)
-      .orderBy(desc(expenses.date), asc(expenses.createdAt))
-      .limit(300),
-    db
-      .select({ category: expenses.category, total: sql<string>`sum(${expenses.amount})` })
-      .from(expenses)
-      .where(range)
-      .groupBy(expenses.category),
-    db
-      .select({
-        total: sql<string>`coalesce(sum(${expenses.amount}),0)`,
-        n: sql<number>`count(*)::int`,
-      })
-      .from(expenses)
-      .where(range),
-    db
-      .select({ total: sql<string>`coalesce(sum(${expenses.amount}),0)` })
-      .from(expenses)
-      .where(gte(expenses.date, localIso(monthStart))),
+    listExpensesInRange({ from, to }),
+    listExpenseCategoryTotals({ from, to }),
+    getExpenseRangeSummary({ from, to }),
+    getExpenseTotalSinceDate(localIso(monthStart)),
   ]);
 
   const qNorm = normalizeDigits(q).toLowerCase();

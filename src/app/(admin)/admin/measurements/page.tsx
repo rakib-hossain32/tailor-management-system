@@ -1,10 +1,11 @@
 import { getPinnedMeasurementSchemas } from "@/server/repositories/measurement-schema";
-import { viewFields } from "@/server/repositories/views";
 import { requireAdminPage } from "@/lib/page-auth";
 import Link from "next/link";
-import { asc, desc, eq } from "drizzle-orm";
-import { db } from "@/db";
-import { customers, garmentTypes, measurementProfiles, measurementSets } from "@/db/schema";
+import {
+  listAllMeasurementProfiles,
+  listGarmentTypesBySortOrder,
+  listRecentMeasurementSets,
+} from "@/server/queries/measurements";
 import { PageHead, Empty } from "@/components/admin/PageHead";
 import { LiveSearchInput, LiveSelectFilter } from "@/components/admin/LiveFilters";
 import { Badge } from "@/components/ui/badge";
@@ -61,18 +62,12 @@ const SIZE_CHARTS: Record<string, { label: string; values: Record<string, number
 
 async function loadMeasurementIndex() {
   const [garmentRows, profileRows] = await Promise.all([
-    db.select().from(garmentTypes).orderBy(asc(garmentTypes.sortOrder)),
-    db.select().from(measurementProfiles).orderBy(asc(measurementProfiles.displayName)),
+    listGarmentTypesBySortOrder(),
+    listAllMeasurementProfiles(),
   ]);
   const garmentById = new Map(garmentRows.map((g) => [g.id, g]));
 
-  const sets = await db
-    .select({ s: viewFields(measurementSets), p: viewFields(measurementProfiles), c: viewFields(customers) })
-    .from(measurementSets)
-    .innerJoin(measurementProfiles, eq(measurementSets.profileId, measurementProfiles.id))
-    .innerJoin(customers, eq(measurementProfiles.customerId, customers.id))
-    .orderBy(desc(measurementSets.measuredAt))
-    .limit(200);
+  const sets = await listRecentMeasurementSets();
   const schemaById = await getPinnedMeasurementSchemas(sets.map((row) => row.s));
   return { garmentRows, profileRows, garmentById, sets, schemaById, now: Date.now() };
 }

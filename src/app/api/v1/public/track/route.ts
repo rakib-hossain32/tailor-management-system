@@ -1,9 +1,7 @@
 import { NextResponse } from "next/server";
-import { db } from "@/db";
-import { customers, orders } from "@/db/schema";
-import { eq, and } from "drizzle-orm";
 import { statusMeta, publicProgress, PUBLIC_STEPS } from "@/lib/order-status";
 import { isValidBdPhone, normalizePhone } from "@/lib/format";
+import { getTrackedOrder } from "@/server/queries/tracking";
 
 export const dynamic = "force-dynamic";
 
@@ -56,21 +54,15 @@ export async function POST(req: Request) {
     );
   }
 
-  const rows = await db
-    .select({ orderNo: orders.orderNo, status: orders.status, deliveryDate: orders.deliveryDate, trialDate: orders.trialDate, dueAmount: orders.dueAmount, priority: orders.priority })
-    .from(orders)
-    .innerJoin(customers, eq(orders.customerId, customers.id))
-    .where(and(eq(orders.orderNo, orderNo), eq(customers.phone, phone)))
-    .limit(1);
+  const o = await getTrackedOrder(orderNo, phone);
 
-  if (rows.length === 0) {
+  if (!o) {
     return NextResponse.json(
       { error: { code: "NOT_FOUND", message: "এই ফোন নম্বরে অর্ডার নম্বর মেলেনি" } },
       { status: 404 },
     );
   }
 
-  const o = rows[0];
   const meta = statusMeta(o.status);
   const step = publicProgress(o.status);
 

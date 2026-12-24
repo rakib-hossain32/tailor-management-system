@@ -23,8 +23,8 @@ export function HeroScene() {
     >
       <defs>
         <radialGradient id="hero-glow" cx="50%" cy="34%" r="68%">
-          <stop offset="0%" stopColor="#2c3f63" stopOpacity="0.95" />
-          <stop offset="55%" stopColor="#16233a" stopOpacity="0.55" />
+          <stop offset="0%" stopColor="#3d5885" stopOpacity="0.98" />
+          <stop offset="55%" stopColor="#22355a" stopOpacity="0.65" />
           <stop offset="100%" stopColor="#0a1220" stopOpacity="0" />
         </radialGradient>
         <linearGradient id="hero-thread" x1="0" y1="0" x2="1" y2="0">
@@ -39,14 +39,14 @@ export function HeroScene() {
           <stop offset="100%" stopColor="#e6ecf6" />
         </linearGradient>
         <linearGradient id="hero-table" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#4a3421" />
-          <stop offset="45%" stopColor="#38261a" />
-          <stop offset="100%" stopColor="#21150d" />
+          <stop offset="0%" stopColor="#6b4a2c" />
+          <stop offset="45%" stopColor="#4f3822" />
+          <stop offset="100%" stopColor="#2e1f13" />
         </linearGradient>
         <linearGradient id="hero-cloth" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#2e4468" />
-          <stop offset="55%" stopColor="#22355a" />
-          <stop offset="100%" stopColor="#182a4a" />
+          <stop offset="0%" stopColor="#46679c" />
+          <stop offset="55%" stopColor="#33507e" />
+          <stop offset="100%" stopColor="#243d66" />
         </linearGradient>
       </defs>
 
@@ -82,9 +82,9 @@ export function HeroScene() {
         <path d="M120 640 C320 618 580 618 790 644" />
         <path d="M160 540 C340 524 560 524 748 542" />
       </g>
-      <ellipse cx="450" cy="560" rx="360" ry="105" fill="#e8c877" opacity="0.07" />
+      <ellipse cx="450" cy="560" rx="380" ry="115" fill="#e8c877" opacity="0.14" />
       {/* back edge highlight where table meets the dark */}
-      <line x1="150" y1="452" x2="750" y2="452" stroke="#c9961a" strokeOpacity="0.5" strokeWidth="2" />
+      <line x1="150" y1="452" x2="750" y2="452" stroke="#e8c877" strokeOpacity="0.85" strokeWidth="3" />
 
       {/* cloth spread across the table, slightly askew */}
       <g transform="rotate(-1.6 450 565)">
@@ -95,7 +95,7 @@ export function HeroScene() {
         {/* stitched gold border of the cloth */}
         <polygon
           points="256,700 306,492 600,492 650,700"
-          fill="none" stroke="#e8c877" strokeOpacity="0.55" strokeWidth="2"
+          fill="none" stroke="#e8c877" strokeOpacity="0.9" strokeWidth="3"
           strokeDasharray="7 6" strokeLinejoin="round"
         />
         {/* chalk cutting lines on the cloth (draw in on load) */}
@@ -104,20 +104,20 @@ export function HeroScene() {
             className="hero-chalk"
             pathLength={100}
             d="M330 640 C360 560 350 520 392 500 C440 478 520 492 566 522"
-            strokeOpacity="0.85" strokeWidth="2.4" strokeDasharray="9 7"
+            strokeOpacity="1" strokeWidth="3.6" strokeDasharray="10 7"
           />
           <path
             className="hero-chalk hero-chalk-late"
             pathLength={100}
             d="M318 676 C420 646 520 660 606 624"
-            strokeOpacity="0.6" strokeWidth="2" strokeDasharray="9 7"
+            strokeOpacity="0.9" strokeWidth="3" strokeDasharray="10 7"
           />
           {/* chalk X marks + measure ticks */}
-          <g strokeOpacity="0.75" strokeWidth="2.2">
+          <g strokeOpacity="1" strokeWidth="3.4">
             <path d="M402 596 l14 14 M416 596 l-14 14" />
             <path d="M520 566 l12 12 M532 566 l-12 12" />
           </g>
-          <g strokeOpacity="0.5" strokeWidth="1.6">
+          <g strokeOpacity="0.85" strokeWidth="2.6">
             <path d="M340 512 h26 M353 505 v14" />
             <path d="M556 640 h26 M569 633 v14" />
           </g>
@@ -126,9 +126,9 @@ export function HeroScene() {
 
       {/* ── thread spools, left edge of the table ─────────────── */}
       {[
-        { x: 168, y: 560, s: 1, thread: "#c9961a" },
-        { x: 222, y: 596, s: 0.82, thread: "#e9e2d2" },
-        { x: 150, y: 628, s: 0.7, thread: "#7a2e35" },
+        { x: 162, y: 552, s: 1.3, thread: "#e0aa2e" },
+        { x: 226, y: 600, s: 1.05, thread: "#f2ead8" },
+        { x: 144, y: 634, s: 0.9, thread: "#a03a44" },
       ].map((spool) => (
         <g key={`${spool.x}-${spool.y}`} transform={`translate(${spool.x} ${spool.y}) scale(${spool.s})`}>
           <ellipse cx="0" cy="46" rx="30" ry="7" fill="#000000" opacity="0.35" />
@@ -150,7 +150,7 @@ export function HeroScene() {
       />
 
       {/* ── tailor's scissors, right edge of the table ────────── */}
-      <g transform="translate(716 578) rotate(24)">
+      <g transform="translate(712 584) rotate(24) scale(1.25)">
         <ellipse cx="6" cy="58" rx="52" ry="9" fill="#000000" opacity="0.35" />
         <path d="M0 0 L-16 -118 L-2 -124 L10 -6 Z" fill="url(#hero-steel)" />
         <path d="M0 0 L26 -112 L38 -104 L12 4 Z" fill="url(#hero-steel)" opacity="0.88" />
@@ -190,8 +190,8 @@ export function HeroScene() {
         d="M318 592 C408 532 500 626 596 556"
         fill="none"
         stroke="#f8f5ef"
-        strokeOpacity="0.35"
-        strokeWidth="1.6"
+        strokeOpacity="0.55"
+        strokeWidth="2.2"
         strokeDasharray="2 6"
         strokeLinecap="round"
       />
@@ -201,7 +201,7 @@ export function HeroScene() {
         d="M318 592 C408 532 500 626 596 556"
         fill="none"
         stroke="url(#hero-thread)"
-        strokeWidth="4.2"
+        strokeWidth="5.6"
         strokeLinecap="round"
         className="hero-seam"
       />
@@ -209,7 +209,7 @@ export function HeroScene() {
           seam's end with no JS / reduced motion) — big tapered steel
           body, sharp point on the seam, eye with gold thread looped
           through it and trailing behind (v25). */}
-      <g data-needle transform="translate(596 556) rotate(-38)">
+      <g data-needle transform="translate(596 556) rotate(-38) scale(1.3)">
         <circle className="hero-needle-halo" cx="-40" cy="0" r="30" fill="rgba(232,200,119,0.35)" />
         <path
           d="M-84 0 C-102 -20 -116 4 -134 -16"

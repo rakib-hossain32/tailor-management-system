@@ -54,8 +54,8 @@ export function SiteFooter() {
         className="pointer-events-none absolute -top-40 right-0 size-96 rounded-full bg-gold/10 blur-3xl"
         aria-hidden
       />
-      <div className="relative mx-auto max-w-[1280px] px-4 pb-24 pt-14 sm:px-6 sm:pb-28 sm:pt-16">
-        <div className="grid gap-10 lg:grid-cols-[1.35fr_1.6fr_1.15fr] lg:gap-14">
+      <div className="relative mx-auto max-w-[1280px] px-4 pb-20 pt-10 sm:px-6 sm:pb-24 sm:pt-12">
+        <div className="grid gap-8 lg:grid-cols-[1.35fr_1.6fr_1.15fr] lg:gap-10">
           <div>
             <div className="flex items-center gap-3">
               <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white/5 text-gold shadow-[0_16px_36px_-18px_rgba(0,0,0,0.7)] ring-1 ring-gold/40 backdrop-blur">
@@ -131,12 +131,12 @@ export function SiteFooter() {
             ))}
           </div>
 
-          <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-5 shadow-[0_24px_50px_-30px_rgba(0,0,0,0.8)] backdrop-blur sm:p-6">
+          <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-4 shadow-[0_24px_50px_-30px_rgba(0,0,0,0.8)] backdrop-blur sm:p-5">
             <h2 className="smallcaps mb-4 flex items-center gap-2.5 text-gold">
               <span className="h-px w-6 bg-gold/70" aria-hidden />
               {t.footer.contactAndHours}
             </h2>
-            <ul className="space-y-3 text-[14.5px] leading-relaxed text-paper/80">
+            <ul className="space-y-2 text-[14.5px] leading-relaxed text-paper/80">
               {shop.address && (
                 <li className="flex gap-2.5">
                   <MapPin className="mt-0.5 size-4 shrink-0 text-gold" />
@@ -169,7 +169,7 @@ export function SiteFooter() {
               )}
             </ul>
             {hours.length > 0 && (
-              <div className="mt-5 border-t border-white/10 pt-4">
+              <div className="mt-4 border-t border-white/10 pt-3">
                 <div className="mb-2 flex items-center gap-2 text-sm text-paper/70">
                   <Clock3 className="size-4 text-gold" />
                   {t.footer.openingHours}

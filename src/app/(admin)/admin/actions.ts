@@ -4,9 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { AuthError, requireAdmin, requireOwnerOrManager, requireStaff, type StaffSession } from "@/lib/access";
 import { ApiError } from "@/lib/api-route";
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { appointmentRecords } from "@/db/schema";
+import { getAppointmentPersonId } from "@/server/queries/appointments";
 import { createExpense } from "@/server/services/expenses";
 import { adjustStock, createFabric } from "@/server/services/inventory";
 import { createCustomer } from "@/server/services/customers";
@@ -158,11 +156,7 @@ export async function openCustomerFromAppointment(form: FormData): Promise<void>
   let customerId = "";
   try {
     const actor = await requireAdmin();
-    const [appt] = await db
-      .select({ personId: appointmentRecords.personId })
-      .from(appointmentRecords)
-      .where(eq(appointmentRecords.id, value(form, "id")))
-      .limit(1);
+    const appt = await getAppointmentPersonId(value(form, "id"));
     if (!appt) flash(path, "error", "অ্যাপয়েন্টমেন্ট পাওয়া যায়নি");
     const result = await createCustomer(actor, { personId: appt!.personId });
     customerId = result.id;

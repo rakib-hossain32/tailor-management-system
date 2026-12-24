@@ -1,8 +1,6 @@
 import { requireAdminPage } from "@/lib/page-auth";
 import Link from "next/link";
-import { asc, desc, eq } from "drizzle-orm";
-import { db } from "@/db";
-import { fabrics, stockMovements } from "@/db/schema";
+import { listActiveFabrics, listRecentStockMovements } from "@/server/queries/inventory";
 import { PageHead, Empty } from "@/components/admin/PageHead";
 import { LiveSearchInput } from "@/components/admin/LiveFilters";
 import { SubmitButton } from "@/components/admin/SubmitButton";
@@ -41,20 +39,8 @@ export default async function InventoryPage({
   const q = (sp.q ?? "").trim();
 
   const [allRows, movements] = await Promise.all([
-    db.select().from(fabrics).where(eq(fabrics.isActive, true)).orderBy(asc(fabrics.name)),
-    db
-      .select({
-        id: stockMovements.id,
-        qtyDelta: stockMovements.qtyDelta,
-        reason: stockMovements.reason,
-        createdAt: stockMovements.createdAt,
-        fabricName: fabrics.name,
-        unit: fabrics.unit,
-      })
-      .from(stockMovements)
-      .innerJoin(fabrics, eq(stockMovements.fabricId, fabrics.id))
-      .orderBy(desc(stockMovements.createdAt))
-      .limit(15),
+    listActiveFabrics(),
+    listRecentStockMovements(),
   ]);
 
   const qNorm = normalizeDigits(q).toLowerCase();

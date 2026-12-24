@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
-import { db } from "@/db";
-import { appointments, customers } from "@/db/schema";
 import { getStaffSession } from "@/lib/access";
 import { isAdminRole } from "@/lib/auth";
 import { recordCode, digitsOnly } from "@/lib/barcode";
 import { takeRateLimit } from "@/lib/rate-limit";
+import { listAppointmentCodeRefs, listCustomerCodeRefs } from "@/server/queries/by-code";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -63,7 +62,7 @@ export async function GET(request: Request) {
     hitCache.set(code, { ...hit, exp: Date.now() + 5 * 60_000 });
   };
 
-  const apptRows = await db.select({ id: appointments.id, customerId: appointments.customerId }).from(appointments);
+  const apptRows = await listAppointmentCodeRefs();
   const appt = apptRows.find((r) => recordCode(r.id) === code);
   if (appt) {
     remember({ type: "appointment", id: appt.id, customerId: appt.customerId });
@@ -71,7 +70,7 @@ export async function GET(request: Request) {
   }
 
   if (isAdminRole(session.role)) {
-    const custRows = await db.select({ id: customers.id }).from(customers);
+    const custRows = await listCustomerCodeRefs();
     const cust = custRows.find((r) => recordCode(r.id) === code);
     if (cust) {
       remember({ type: "customer", id: cust.id });

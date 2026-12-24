@@ -1,4 +1,3 @@
-import { asc, eq, sql } from "drizzle-orm";
 import {
   Clock3,
   MessageSquareText,
@@ -9,8 +8,11 @@ import {
   Users,
 } from "lucide-react";
 import { requireAdminPage } from "@/lib/page-auth";
-import { db } from "@/db";
-import { garmentTypes, tasks, users, workers } from "@/db/schema";
+import {
+  listAllGarmentTypes,
+  listAllUsers,
+  listWorkerStageAverageRates,
+} from "@/server/queries/settings";
 import { getAdminSiteContent } from "@/server/cms/admin";
 import { getCustomization, renderSmsTemplate } from "@/server/services/customization";
 import { toBnDigits } from "@/lib/units";
@@ -52,15 +54,9 @@ export default async function SettingsPage({
   const [site, customization, garmentRows, userRows, wageRows] = await Promise.all([
     getAdminSiteContent(actor),
     getCustomization(),
-    db.select().from(garmentTypes).orderBy(asc(garmentTypes.sortOrder)),
-    db.select().from(users).orderBy(asc(users.name)),
-    db
-      .select({ worker: workers.name, stage: tasks.stage, rate: sql<string>`avg(${tasks.pieceRate})` })
-      .from(tasks)
-      .innerJoin(workers, eq(tasks.workerId, workers.id))
-      .where(sql`${tasks.pieceRate} is not null`)
-      .groupBy(workers.name, tasks.stage)
-      .orderBy(asc(workers.name)),
+    listAllGarmentTypes(),
+    listAllUsers(),
+    listWorkerStageAverageRates(),
   ]);
 
   const smsPreview = renderSmsTemplate(customization.smsTemplates.orderConfirmed, {
