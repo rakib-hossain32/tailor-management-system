@@ -203,7 +203,7 @@ export default async function DashboardPage({
       {/* KPI Strip */}
       <Card className="overflow-hidden">
         <div className="ticks-h h-1.5" />
-        <div className="grid grid-cols-2 divide-ink/10 sm:grid-cols-3 lg:grid-cols-5 lg:divide-x">
+        <div className="kpi-strip grid grid-cols-2 divide-ink/10 sm:grid-cols-3 lg:grid-cols-5 lg:divide-x">
           {kpis.map((k) => (
             <div key={k.label} className="border-b border-ink/10 px-5 py-4 lg:border-b-0">
               <div className="smallcaps text-stone">{k.label}</div>

@@ -101,7 +101,7 @@ export default async function WorkerHome({
       </div>
 
       {/* counts that add up */}
-      <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      <dl className="kpi-grid grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {TASK_GROUPS.map((g, i) => (
           <a
             key={g.key}

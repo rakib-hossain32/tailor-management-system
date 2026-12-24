@@ -37,18 +37,18 @@ export default async function WorkerLayout({ children }: { children: React.React
   return (
     <DashboardLocaleProvider locale={locale}>
     <div className="admin-shell min-h-screen bg-[#F4F0E8]">
-      <header className="no-print sticky top-0 z-40 border-b border-gold/40 hero-fabric text-paper">
+      <header className="no-print sticky top-0 z-40 border-b border-ink/10 bg-[#fffdf9]/95 text-ink backdrop-blur">
         <div className="mx-auto max-w-[1100px] px-4 pt-3 pb-2.5">
           <div className="flex items-center gap-3">
             <Link href="/worker" className="flex min-w-0 items-center gap-2.5">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-gold/15 text-gold ring-1 ring-gold/40">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-gold-light text-gold-dark ring-1 ring-gold/40">
                 <Logo size={22} />
               </span>
               <span className="min-w-0 leading-tight">
-                <span className="block truncate text-[19px] font-semibold text-white">
+                <span className="block truncate text-[19px] font-semibold text-ink">
                   {me?.name ?? session.name}
                 </span>
-                <span className="block truncate text-[12.5px] text-gold">
+                <span className="block truncate text-[12.5px] text-gold-dark">
                   {me ? t(WORKER_ROLE_BN[me.role] ?? me.role) : t("কারিগর")} · {shop.nameBn}
                 </span>
               </span>
@@ -57,25 +57,25 @@ export default async function WorkerLayout({ children }: { children: React.React
             <nav className="ml-auto flex shrink-0 items-center gap-1.5">
               <Link
                 href="/worker"
-                className="rounded-md bg-white/10 px-3 py-2.5 text-[15px] font-medium text-white hover:bg-white/20"
+                className="rounded-lg bg-ink px-3 py-2.5 text-[15px] font-medium text-white hover:bg-ink/90"
               >
                 <ClipboardList className="mr-1.5 inline size-4.5 text-gold" />
                 {t("কাজ")}
               </Link>
               <Link
                 href="/worker/earnings"
-                className="rounded-md px-3 py-2.5 text-[15px] font-medium text-white/85 hover:bg-white/10"
+                className="rounded-lg px-3 py-2.5 text-[15px] font-medium text-ink-2 hover:bg-gold-light/70"
               >
-                <Banknote className="mr-1.5 inline size-4.5 text-gold" />
+                <Banknote className="mr-1.5 inline size-4.5 text-gold-dark" />
                 {t("আয়")}
               </Link>
               {tel && (
                 <a
                   href={`tel:${tel}`}
                   aria-label={t("দোকানে কল করুন")}
-                  className="rounded-md px-2.5 py-2.5 text-white/85 hover:bg-white/10"
+                  className="rounded-lg px-2.5 py-2.5 text-ink-2 hover:bg-gold-light/70"
                 >
-                  <Phone className="size-4.5 text-gold" />
+                  <Phone className="size-4.5 text-gold-dark" />
                 </a>
               )}
               <DashboardLanguageSwitch />
@@ -83,9 +83,9 @@ export default async function WorkerLayout({ children }: { children: React.React
                 <Button
                   type="submit"
                   variant="ghost"
-                  className="px-2.5 py-2.5 text-[15px] text-white/70 hover:bg-white/10 hover:text-white"
+                  className="px-2.5 py-2.5 text-[15px] text-ink-2 hover:bg-gold-light/70 hover:text-ink"
                 >
-                  <LogOut className="size-4.5 text-gold" />
+                  <LogOut className="size-4.5 text-gold-dark" />
                   <span className="hidden sm:inline">{t("লগআউট")}</span>
                 </Button>
               </form>
@@ -93,15 +93,15 @@ export default async function WorkerLayout({ children }: { children: React.React
           </div>
 
           {/* income strip — always visible, Bengali digits */}
-          <dl className="mt-2.5 grid grid-cols-3 gap-2">
+          <dl className="kpi-grid mt-2.5 grid grid-cols-3 gap-2">
             {[
               { l: "আজ জমা", v: income.today },
               { l: "এ মাসে জমা", v: income.month },
               { l: "মোট জমা মজুরি", v: income.total },
             ].map((k) => (
-              <div key={k.l} className="rounded-md bg-white/8 px-3 py-2 ring-1 ring-white/10">
-                <dt className="text-[11.5px] tracking-wide text-white/60">{t(k.l)}</dt>
-                <dd className="num text-[19px] leading-tight font-semibold text-white">
+              <div key={k.l} className="rounded-lg bg-white px-3 py-2 ring-1 ring-ink/10">
+                <dt className="text-[11.5px] tracking-wide text-stone">{t(k.l)}</dt>
+                <dd className="num text-[19px] leading-tight font-semibold text-ink">
                   {money(locale, k.v)}
                 </dd>
               </div>

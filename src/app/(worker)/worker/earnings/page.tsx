@@ -55,7 +55,7 @@ export default async function WorkerEarnings() {
         </Link>
       </header>
 
-      <dl className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+      <dl className="kpi-grid grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         {[
           { l: "আজ জমা", v: income.today },
           { l: "এ সপ্তাহে জমা", v: income.week },
