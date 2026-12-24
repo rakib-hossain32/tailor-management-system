@@ -28,12 +28,39 @@ const enDigits = (text: string) => normalizeDigits(text);
 const DUMMY_NUMBER = /০১৭১১[-\s]?০০০০০১|01711[-\s]?000001/g;
 const scrubDummy = (text: string) =>
   text.replace(DUMMY_NUMBER, "").replace(/[ \t]{2,}/g, " ").trim();
-const scrubValue = (value: unknown): unknown => {
-  if (typeof value === "string") return scrubDummy(value);
-  if (Array.isArray(value)) return value.map(scrubValue);
+
+/**
+ * Language purity (v21): known stray-English fragments from the old
+ * seed must never show inside Bengali text, even when the live
+ * database still holds them (owner caught "fit_adjusted" inside the
+ * কেন অনন্য card). Bengali view only; English view and owner-entered
+ * real names (bKash, order codes) are untouched.
+ */
+const BN_PURITY: Array<[RegExp, string]> = [
+  [/\s*\(?`?fit_adjusted`?\)?/g, ""],
+  [/\s*\(sms_opt_in\)/g, ""],
+  [/Bespoke Standard/g, "বেসপোক মান"],
+  [/\bWhatsApp\b/g, "হোয়াটসঅ্যাপ"],
+  [/\bSMS\b/g, "এসএমএস"],
+  [/\s*\(QC\)/g, ""],
+  [/\bQC\b/g, "মান যাচাই"],
+];
+const scrubText = (text: string, locale: Locale) => {
+  let out = scrubDummy(text);
+  if (locale === "bn")
+    for (const [pattern, replacement] of BN_PURITY)
+      out = out.replace(pattern, replacement);
+  return out.replace(/[ \t]{2,}/g, " ").trim();
+};
+const scrubValue = (value: unknown, locale: Locale): unknown => {
+  if (typeof value === "string") return scrubText(value, locale);
+  if (Array.isArray(value)) return value.map((entry) => scrubValue(entry, locale));
   if (value && typeof value === "object")
     return Object.fromEntries(
-      Object.entries(value as Record<string, unknown>).map(([k, v]) => [k, scrubValue(v)]),
+      Object.entries(value as Record<string, unknown>).map(([k, v]) => [
+        k,
+        scrubValue(v, locale),
+      ]),
     );
   return value;
 };
@@ -123,7 +150,7 @@ function presentPages(
           ? DEFAULT_PAGES_EN[page.slug].en
           : undefined;
       const pick = (owner: string | undefined, prepared: string | undefined, bn: string) =>
-        scrubDummy(locale === "en" ? pickEn(owner, prepared ?? enDigits(bn)) : bn);
+        scrubText(locale === "en" ? pickEn(owner, prepared ?? enDigits(bn)) : bn, locale);
       return [
         page.slug,
         {
@@ -161,6 +188,7 @@ function presentPages(
                         ownerEn?.data,
                       )
                     : section.data,
+                  locale,
                 ) as Record<string, unknown>,
               };
             },
@@ -195,7 +223,7 @@ function presentGarments(
       summary:
         locale === "en"
           ? pickEn(contentEn.services?.[garment.id]?.summary, enDigits(detail?.summary ?? ""))
-          : (detail?.summary ?? ""),
+          : scrubText(detail?.summary ?? "", locale),
       features:
         locale === "en" && contentEn.services?.[garment.id]?.features?.length
           ? contentEn.services[garment.id].features!
@@ -224,21 +252,21 @@ function presentGallery(
                     contentEn.gallery?.[entry.id]?.title,
                     DEFAULT_GALLERY_EN[entry.title]?.title ?? enDigits(entry.title),
                   )
-                : entry.title,
+                : scrubText(entry.title, locale),
             caption:
               locale === "en"
                 ? pickEn(
                     contentEn.gallery?.[entry.id]?.caption,
                     DEFAULT_GALLERY_EN[entry.title]?.caption ?? enDigits(entry.caption),
                   )
-                : entry.caption,
+                : scrubText(entry.caption, locale),
             category:
               locale === "en"
                 ? pickEn(
                     contentEn.gallery?.[entry.id]?.category,
                     DEFAULT_GALLERY_EN[entry.title]?.category ?? enDigits(entry.category),
                   )
-                : entry.category,
+                : scrubText(entry.category, locale),
             imageUrl: url,
           },
         ]

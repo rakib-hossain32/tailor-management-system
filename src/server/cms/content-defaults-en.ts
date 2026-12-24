@@ -133,7 +133,7 @@ export const DEFAULT_SECTIONS_EN: Record<string, { bnHeading: string; en: Sectio
   }),
   "home|benefit|8": S("ট্রায়াল ও পারফেক্ট ফিট গ্যারান্টি", {
     heading: "Trial and Perfect-Fit Guarantee",
-    body: "A trial before finishing. Even the smallest change is saved as a new version (fit_adjusted) so the next garment is even more precise.",
+    body: "A trial before finishing. Even the smallest change is saved as a new version so the next garment is even more precise.",
   }),
   "home|benefit|9": S("স্বচ্ছ হিসাব ও লাইভ ট্র্যাকিং", {
     heading: "Transparent Accounts and Live Tracking",
@@ -495,7 +495,7 @@ export const DEFAULT_GALLERY_EN: Record<string, { title: string; caption: string
   },
   "ট্রায়ালে ফিট যাচাই": {
     title: "Checking the Fit at Trial",
-    caption: "Shoulder fit corrected; a new measurement version (fit_adjusted)",
+    caption: "Shoulder fit corrected; a new measurement version",
     category: "Trial",
   },
   "সেলাইয়ের কাজ": {

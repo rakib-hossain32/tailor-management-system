@@ -2,14 +2,14 @@ import type { PublicGarment, PublicSection, PublicShop } from "@/server/cms/type
 import { asList, asRecord } from "./content";
 import { HeroBackdrop } from "./hero/HeroBackdrop";
 import { HeroOverlay } from "./hero/HeroOverlay";
+import { HeroMotion } from "./hero/HeroMotion";
 
 /**
- * Hero — full-bleed cinematic cover. The shop photograph fills the
- * entire first screen edge to edge; the copy is set over it like a
- * fashion-house masthead. Deliberately NOT the split layout (text one
- * side, picture the other) and no floating dashboard cards — that
- * pattern is a decade old. Mobile first: full-viewport height, copy
- * anchored to the bottom, actions full-width.
+ * Hero (v21) — the tailor's table: one unified full-bleed scene of
+ * dark fabric, a chalked garment outline and a gold thread stitching
+ * itself across the seam on scroll, copy woven over the scene.
+ * Deliberately NEVER the split layout (text one side, picture the
+ * other) — the owner's hard rule. Mobile first.
  * Composed from the modules in ./hero — nothing else lives here.
  */
 export function HomeHero({ section, title, intro, shop, showPromises = true }: {
@@ -27,7 +27,7 @@ export function HomeHero({ section, title, intro, shop, showPromises = true }: {
   const image = section?.imageUrl || shop.heroUrl;
 
   return (
-    <section className="relative isolate flex min-h-[100svh] flex-col overflow-hidden bg-ink text-paper">
+    <section data-hero-scene className="relative isolate flex min-h-[100svh] flex-col overflow-hidden bg-ink text-paper">
       <HeroBackdrop image={image} alt={heading} />
       <HeroOverlay
         label={section?.label || section?.subtitle || shop.nameEn}
@@ -35,6 +35,7 @@ export function HomeHero({ section, title, intro, shop, showPromises = true }: {
         body={section?.body || intro}
         promises={showPromises ? promises : []}
       />
+      <HeroMotion />
     </section>
   );
 }

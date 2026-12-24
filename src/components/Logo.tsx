@@ -1,4 +1,12 @@
-/** Hand-drawn brand mark: a needle threading a tape-measure loop. */
+/**
+ * Brand mark (v21): the letter R sewn from the tailor's own tools —
+ * the stem is a needle (eye at the top), the bowl is a loop of gold
+ * thread, and the leg is a row of stitches. One quiet mark that
+ * reads at 25px in the header and on the home-screen icon alike.
+ * Stem follows currentColor (ink on paper, gold/paper on ink);
+ * thread stays antique gold. Owner logoUrl override still wins
+ * wherever ShopLogo/brandMark is used.
+ */
 export function Logo({ size = 40, className = "", label = "দোকানের লোগো" }: { size?: number; className?: string; label?: string }) {
   return (
     <svg
@@ -9,50 +17,49 @@ export function Logo({ size = 40, className = "", label = "দোকানের
       role="img"
       aria-label={label}
     >
-      <circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" strokeWidth="2" />
-      {/* tape ticks around the ring */}
-      {Array.from({ length: 24 }).map((_, i) => {
-        const a = (i * Math.PI * 2) / 24;
-        const inner = i % 3 === 0 ? 15.5 : 18;
-        return (
-          <line
-            key={i}
-            x1={Number((24 + Math.cos(a) * inner).toFixed(3))}
-            y1={Number((24 + Math.sin(a) * inner).toFixed(3))}
-            x2={Number((24 + Math.cos(a) * 21).toFixed(3))}
-            y2={Number((24 + Math.sin(a) * 21).toFixed(3))}
-            stroke="currentColor"
-            strokeWidth={i % 3 === 0 ? 1.6 : 0.9}
-            opacity={i % 3 === 0 ? 0.9 : 0.55}
-          />
-        );
-      })}
-      {/* needle */}
+      {/* needle stem */}
       <path
-        d="M14 34 L31 17"
+        d="M15 7 L15 41"
         fill="none"
         stroke="currentColor"
-        strokeWidth="2.4"
+        strokeWidth="3.6"
         strokeLinecap="round"
       />
+      {/* needle eye */}
       <ellipse
-        cx="32.4"
-        cy="15.6"
-        rx="2.6"
-        ry="1.6"
-        transform="rotate(-45 32.4 15.6)"
+        cx="15"
+        cy="10.5"
+        rx="2.1"
+        ry="3.4"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.5"
+        strokeWidth="1.7"
       />
-      {/* thread */}
+      {/* gold thread bowl of the R */}
       <path
-        d="M14 34 C 10 30, 16 26, 13 22 C 11 19, 15 17, 18 19"
+        d="M15 9 C 26 5.5, 35.5 10, 34.5 17.5 C 33.6 24.5, 25 27.5, 15 26"
         fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
+        stroke="#c9961a"
+        strokeWidth="3.2"
         strokeLinecap="round"
-        opacity="0.75"
+      />
+      {/* stitched leg */}
+      <path
+        d="M24.5 27.5 L36 41"
+        fill="none"
+        stroke="#c9961a"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+        strokeDasharray="0.1 5.4"
+      />
+      {/* thread tail escaping the eye */}
+      <path
+        d="M15 7 C 10 3.5, 6.5 6, 5 10"
+        fill="none"
+        stroke="#c9961a"
+        strokeWidth="2"
+        strokeLinecap="round"
+        opacity="0.85"
       />
     </svg>
   );
