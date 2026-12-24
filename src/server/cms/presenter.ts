@@ -8,6 +8,7 @@ import {
   DEFAULT_GALLERY_EN,
   DEFAULT_PAGES_EN,
   DEFAULT_SECTIONS_EN,
+  DEFAULT_SERVICES_EN,
   DEFAULT_SHOP_EN,
 } from "./content-defaults-en";
 import {
@@ -172,14 +173,34 @@ function presentGarments(
       basePrice: garment.basePrice,
       defaultDeliveryDays: garment.defaultDeliveryDays,
       defaultFabricEstimate: garment.defaultFabricEstimate,
-      summary:
-        locale === "en"
-          ? pickEn(contentEn.services?.[garment.id]?.summary, enDigits(detail?.summary ?? ""))
-          : scrubText(detail?.summary ?? "", locale),
-      features:
-        locale === "en" && contentEn.services?.[garment.id]?.features?.length
-          ? contentEn.services[garment.id].features!
-          : (detail?.features ?? []),
+      summary: (() => {
+        const prepared = DEFAULT_SERVICES_EN[garment.code];
+        const bnSummary = detail?.summary ?? "";
+        if (locale === "en") {
+          return pickEn(
+            contentEn.services?.[garment.id]?.summary,
+            prepared && (bnSummary === prepared.bnSummary || !bnSummary)
+              ? prepared.summary
+              : enDigits(bnSummary),
+          );
+        }
+        return scrubText(bnSummary || prepared?.bnSummary || "", locale);
+      })(),
+      features: (() => {
+        const prepared = DEFAULT_SERVICES_EN[garment.code];
+        const bnFeatures = detail?.features ?? [];
+        if (locale === "en") {
+          if (contentEn.services?.[garment.id]?.features?.length) {
+            return contentEn.services[garment.id].features!;
+          }
+          const seedMatch =
+            prepared &&
+            (bnFeatures.length === 0 ||
+              JSON.stringify(bnFeatures) === JSON.stringify(prepared.bnFeatures));
+          return seedMatch ? prepared.features : bnFeatures;
+        }
+        return bnFeatures.length ? bnFeatures : (prepared?.bnFeatures ?? []);
+      })(),
       imageUrl: imageUrl(detail?.mediaAssetId ?? null),
       featured: detail?.featured ?? false,
     };

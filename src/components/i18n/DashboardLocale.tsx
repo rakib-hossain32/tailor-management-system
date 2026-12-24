@@ -10,7 +10,7 @@ import { dt, type DtVars } from "@/lib/i18n/dashboard";
  * site's cookie; the server renders only the chosen language and
  * passes it down here for client components.
  */
-const DashboardLocaleContext = createContext<Locale>("bn");
+const DashboardLocaleContext = createContext<Locale>("en");
 
 export function DashboardLocaleProvider({
   locale,
@@ -35,8 +35,8 @@ export function useDt() {
 }
 
 /**
- * Simple light language pill for dashboard headers — same plain
- * design as the public masthead (v38), compact for phone headers.
+ * Small physical language switch for dashboard headers — same
+ * inset-track glossy-knob design as the public masthead (v39).
  */
 export function DashboardLanguageSwitch({ compact = true }: { compact?: boolean }) {
   const locale = useDashboardLocale();
@@ -62,7 +62,7 @@ export function DashboardLanguageSwitch({ compact = true }: { compact?: boolean 
     <div
       role="group"
       aria-label={locale === "en" ? "Language" : "ভাষা"}
-      className={`lang-pill relative flex shrink-0 items-center rounded-full p-1 ${compact ? "h-10" : "h-11"}`}
+      className={`lang-pill relative flex shrink-0 items-center rounded-full p-1 ${compact ? "h-9" : "h-10"}`}
     >
       <span
         aria-hidden
@@ -77,7 +77,7 @@ export function DashboardLanguageSwitch({ compact = true }: { compact?: boolean 
             type="button"
             aria-pressed={active}
             onClick={() => choose(option.value)}
-            className={`relative z-10 flex h-full min-w-12 items-center justify-center rounded-full px-2.5 text-[13.5px] font-semibold transition-colors ${
+            className={`relative z-10 flex h-full min-w-[44px] items-center justify-center rounded-full px-2 text-[12.5px] font-semibold transition-colors ${
               active ? "text-paper" : "text-ink/55 hover:text-ink"
             }`}
           >

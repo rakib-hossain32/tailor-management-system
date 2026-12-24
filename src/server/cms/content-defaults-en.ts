@@ -105,6 +105,21 @@ export const DEFAULT_SECTIONS_EN: Record<string, { bnHeading: string; en: Sectio
         { value: "7 days", label: "Free Alteration" },
         { value: "4–8 days", label: "On-Time Delivery" },
       ],
+      measurementCard: {
+        name: "Rahimuddin Ahmed",
+        profile: "Profile: Self · Panjabi",
+        version: "v3",
+        date: "19/11/2026",
+        measurements: [
+          { label: "Chest", value: "42″", change: "+½" },
+          { label: "Waist", value: "38″", change: "+1″" },
+          { label: "Shoulder", value: "18″", change: "—" },
+          { label: "Sleeve", value: "24½″", change: "—" },
+          { label: "Neck", value: "16″", change: "+¼" },
+        ],
+        note: "Corrected at trial — saved as a new version",
+        brand: "Rahman Tailors",
+      },
     },
   }),
   "home|statistic|1": S("কারুশিল্পের ঐতিহ্য", { heading: "Heritage of Craftsmanship" }),
@@ -125,18 +140,22 @@ export const DEFAULT_SECTIONS_EN: Record<string, { bnHeading: string; en: Sectio
   }),
   "home|benefit|6": S("সিনিয়র মাস্টারের হাতে নিখুঁত মাপ", {
     heading: "Precise Measurement by a Senior Master",
+    data: { badge: "Bespoke Standard" },
     body: "An experienced master does not only measure with a tape — he reads your posture, shoulder slope and comfort in movement to set the measurement.",
   }),
   "home|benefit|7": S("আজীবন ডিজিটাল মাপ সংরক্ষণ", {
     heading: "Lifetime Digital Measurement Records",
+    data: { badge: "Bespoke Standard" },
     body: "No fear of a lost notebook. Measurements for you and your whole family stay in a digital vault with versions — ready in one click on your next order.",
   }),
   "home|benefit|8": S("ট্রায়াল ও পারফেক্ট ফিট গ্যারান্টি", {
     heading: "Trial and Perfect-Fit Guarantee",
+    data: { badge: "Bespoke Standard" },
     body: "A trial before finishing. Even the smallest change is saved as a new version so the next garment is even more precise.",
   }),
   "home|benefit|9": S("স্বচ্ছ হিসাব ও লাইভ ট্র্যাকিং", {
     heading: "Transparent Accounts and Live Tracking",
+    data: { badge: "Bespoke Standard" },
     body: "Cutting, stitching or finishing — see live from your phone whose table your garment is on and when it will be delivered.",
   }),
   "home|service|10": S("বেসপোক ফরমাল ও ক্যাজুয়াল শার্ট", {
@@ -176,18 +195,22 @@ export const DEFAULT_SECTIONS_EN: Record<string, { bnHeading: string; en: Sectio
     data: { days: "5 days", fabric: "1.25 yards", features: ["Padded and non-padded options", "Back design customisation", "Piping and tassel finish"] },
   }),
   "home|process|16": S("অ্যাপয়েন্টমেন্ট বা শোরুমে আগমন", {
+    label: "01",
     heading: "Appointment or Visit the Shop",
     body: "Book a 30-minute slot online or come straight to our shop. No waiting.",
   }),
   "home|process|17": S("মাস্টারের পরামর্শ ও ডিজিটাল মাপ", {
+    label: "02",
     heading: "Master's Advice and Digital Measurement",
     body: "After choosing fabric and design, the master takes precise measurements, saved at once to your digital measurement card.",
   }),
   "home|process|18": S("কাটিং, সেলাই ও ট্রায়াল ফিটিং", {
+    label: "03",
     heading: "Cutting, Stitching and Trial Fitting",
     body: "Skilled cutters and stitching craftsmen make the garment. A trial confirms the fit 100% when needed.",
   }),
   "home|process|19": S("কোয়ালিটি চেক ও সময়মতো ডেলিভারি", {
+    label: "04",
     heading: "Quality Check and On-Time Delivery",
     body: "After ironing and finishing, a ready SMS comes to your phone. Collect your garment and printed cash memo at the shop.",
   }),
@@ -267,18 +290,22 @@ export const DEFAULT_SECTIONS_EN: Record<string, { bnHeading: string; en: Sectio
     body: "Immutable digital measurement cards, online appointments and live order tracking added in place of the paper notebook.",
   }),
   "about|team|10": S("মোঃ সাইফুল ইসলাম", {
+    heading: "Md. Saiful Islam",
     subtitle: "Founder and Head Master",
     body: "Specialist in precise pattern cutting for bespoke suits, sherwanis and complex builds.",
   }),
   "about|team|11": S("হাবিব মিয়া", {
+    heading: "Habib Mia",
     subtitle: "Senior Master (Measurement and Trial) · 22 years of experience",
     body: "In charge of customer measurement, fit correction and trial verification.",
   }),
   "about|team|12": S("নাজমুল হক", {
+    heading: "Nazmul Haque",
     subtitle: "Shop Manager · 14 years of experience",
     body: "Manages delivery deadlines, craftsman work distribution and final quality control (QC).",
   }),
   "about|team|13": S("রুবেল হোসেন", {
+    heading: "Rubel Hossain",
     subtitle: "Customer Relations and Reception · 9 years of experience",
     body: "Looks after customer reception, fabric advice, invoices and appointment coordination.",
   }),
@@ -291,26 +318,32 @@ export const DEFAULT_SECTIONS_EN: Record<string, { bnHeading: string; en: Sectio
     heading: "The Hands That Make Your Garment",
   }),
   "how-it-works|process|0": S("অ্যাপয়েন্টমেন্ট", {
+    label: "01",
     heading: "Appointment",
     body: "Choose a time by phone or on the website. Each slot is 30 minutes — no waiting. Tell us the purpose: new measurement, trial, delivery or consultation.",
   }),
   "how-it-works|process|1": S("মাপ গ্রহণ", {
+    label: "02",
     heading: "Measurement Taking",
     body: "The master measures with a tape and writes it on a tablet at once. If an old measurement exists, differences are highlighted beside it. Measurements are never deleted — a new version is created every time.",
   }),
   "how-it-works|process|2": S("অর্ডার ও অ্যাডভান্স", {
+    label: "03",
     heading: "Order and Advance",
     body: "Garment, fabric, style options, delivery date and price are confirmed. On paying the advance, an SMS goes out with the cash memo and order number.",
   }),
   "how-it-works|process|3": S("কাটিং → সেলাই → ফিনিশিং", {
+    label: "04",
     heading: "Cutting → Stitching → Finishing",
     body: "Craftsmen update the status at every stage, so on the tracking page you can see which stage your garment is at.",
   }),
   "how-it-works|process|4": S("ট্রায়াল (প্রয়োজনে)", {
+    label: "05",
     heading: "Trial (If Needed)",
     body: "After stitching you are called to check the fit. If it is not right, a new measurement version is created from the correction note — no fabric is wasted.",
   }),
   "how-it-works|process|5": S("ডেলিভারি", {
+    label: "06",
     heading: "Delivery",
     body: "An SMS when ready. Pay the balance and collect your garment, with the invoice and a copy of your measurements.",
   }),
@@ -416,6 +449,7 @@ export const DEFAULT_SECTIONS_EN: Record<string, { bnHeading: string; en: Sectio
     body: "Fastest — for appointments and order updates",
   }),
   "contact|benefit|2": S("", {
+    label: "WhatsApp",
     body: "Send photos and get a quick reply",
   }),
   "contact|benefit|3": S("", {
@@ -517,5 +551,55 @@ export const DEFAULT_GALLERY_EN: Record<string, { title: string; caption: string
     title: "Measurement Taking and Entry",
     caption: "The master measures; reception enters it into the system at once",
     category: "Measurement",
+  },
+};
+
+/**
+ * Prepared English for garment service cards (v39), keyed by garment
+ * code. Applied while the Bengali summary still matches the seed
+ * section body exactly; owner-entered English (contentEn.services)
+ * always wins, and owner-edited Bengali falls back as before.
+ * Pajama has no editorial section, so its card text lives only here
+ * (both languages) until the owner writes his own.
+ */
+export const DEFAULT_SERVICES_EN: Record<
+  string,
+  { bnSummary: string; bnFeatures: string[]; summary: string; features: string[] }
+> = {
+  shirt: {
+    bnSummary: "ম্যান্ডারিন, কাটওয়ে বা বাটন-ডাউন কলার; ১০টি নিখুঁত শারীরিক মাপে তৈরি।",
+    bnFeatures: ["কলার ও কাফ কাস্টমাইজেশন", "স্লিম বা রেগুলার ফিট", "প্রিমিয়াম ইন্টারলাইনিং"],
+    summary: "Mandarin, cutaway or button-down collar; made to 10 precise body measurements.",
+    features: ["Collar and cuff customisation", "Slim or regular fit", "Premium interlining"],
+  },
+  panjabi: {
+    bnSummary: "ইন্ডিগো সুতি, রাজশাহী সিল্ক বা খাদি কাপড়ে নিখুঁত কাঁধ ও ঘেরের ব্যালেন্স।",
+    bnFeatures: ["ব্যান্ড ও ক্লাসিক কলার", "হাতের সূক্ষ্ম এমব্রয়ডারি", "ম্যাচিং পায়জামা অপশন"],
+    summary: "Perfect balance of shoulder and flare in indigo cotton, Rajshahi silk or khadi fabric.",
+    features: ["Band and classic collars", "Fine hand embroidery", "Matching pajama option"],
+  },
+  pant: {
+    bnSummary: "ক্রচ, থাই ও হাঁটুর আরামদায়ক অনুপাত — সারাদিন পরলেও ভাঁজ বা টান পড়ে না।",
+    bnFeatures: ["সিঙ্গেল/ডাবল প্লিট বা ফ্ল্যাট ফ্রন্ট", "গ্রিপার ওয়েস্টব্যান্ড", "ইতালিয়ান বটম ফোল্ড"],
+    summary: "Comfortable proportions at crotch, thigh and knee — no creasing or pulling even worn all day.",
+    features: ["Single/double pleat or flat front", "Gripper waistband", "Italian bottom fold"],
+  },
+  pajama: {
+    bnSummary: "পাঞ্জাবির সঙ্গে মানানসই আরামদায়ক পায়জামা — কোমর ও ঘেরের নিখুঁত মাপে সেলাই।",
+    bnFeatures: ["ইলাস্টিক বা ফিতা কোমর", "সোজা বা চুড়িদার ঘের", "পাঞ্জাবির সঙ্গে ম্যাচিং"],
+    summary: "Comfortable pajama to match your panjabi — stitched to exact waist and flare measurements.",
+    features: ["Elastic or drawstring waist", "Straight or churidar flare", "Matched with your panjabi"],
+  },
+  kameez: {
+    bnSummary: "আর্মহোল, গলা ও স্লিটের নিখুঁত ফিনিশিং — ফুল লাইনিং ও কাস্টম নেকলাইন ডিজাইন।",
+    bnFeatures: ["সুইটহার্ট, বোট বা ভি-নেক", "সিল্ক ও কটন লাইনিং", "ফ্রি ফিট অল্টারেশন"],
+    summary: "Precise finishing at armhole, neck and slit — full lining and custom neckline designs.",
+    features: ["Sweetheart, boat or V-neck", "Silk and cotton lining", "Free fit alteration"],
+  },
+  blouse: {
+    bnSummary: "ডার্ট পয়েন্ট ও আন্ডারবাস্টের নিখুঁত হিসেবে তৈরি ব্রাইডাল ও ট্র্যাডিশনাল ব্লাউজ।",
+    bnFeatures: ["প্যাডেড ও নন-প্যাডেড অপশন", "ব্যাক ডিজাইন কাস্টমাইজেশন", "পাইপিং ও ট্যাসেল ফিনিশ"],
+    summary: "Bridal and traditional blouses made to precise dart-point and underbust measurements.",
+    features: ["Padded and non-padded options", "Back design customisation", "Piping and tassel finish"],
   },
 };

@@ -27,7 +27,7 @@ export function HomeHero({ section, title, intro, shop, showPromises = true }: {
   const image = section?.imageUrl || shop.heroUrl;
 
   return (
-    <section data-hero-scene className="relative isolate flex min-h-[100svh] flex-col overflow-hidden bg-ink text-paper">
+    <section data-hero-scene className="relative isolate flex min-h-[92svh] sm:min-h-[100svh] flex-col overflow-hidden bg-ink text-paper">
       <HeroBackdrop image={image} alt={heading} />
       <HeroOverlay
         label={section?.label || section?.subtitle || shop.nameEn}

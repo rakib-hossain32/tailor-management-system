@@ -796,17 +796,37 @@ html {
   .auth-seam, .auth-ring, .auth-ring-rev { animation: none; }
 }
 
-/* v38 language pill — simple and light (owner: the stitched woven
-   design was too heavy). Plain soft track, hairline ring, ink
-   indicator sliding under the chosen language. Same pill in the
-   public masthead, admin sidebar, worker header and auth pages. */
+/* v39 language switch — small, premium, a real physical switch
+   (owner: v38 pill still not right; make it SMALL with a realistic
+   switch look). Inset track with inner shadow like a machined
+   slot, glossy raised knob sliding with a spring ease, hairline
+   gold ring. Same switch in the public masthead, admin sidebar,
+   worker header and auth pages. */
 .lang-pill {
-  background: rgba(255, 255, 255, 0.72);
-  box-shadow: inset 0 0 0 1px rgba(15, 26, 44, 0.12);
+  background: linear-gradient(180deg, #e9e2d2 0%, #f6f1e6 55%, #efe8d8 100%);
+  box-shadow:
+    inset 0 2px 5px rgba(15, 26, 44, 0.28),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 0 0 1px rgba(15, 26, 44, 0.14),
+    0 1px 0 rgba(255, 255, 255, 0.65);
 }
 .lang-indicator {
-  background: #16263f;
-  box-shadow: 0 4px 10px -4px rgba(15, 26, 44, 0.45);
+  background: linear-gradient(180deg, #33507e 0%, #1d3257 48%, #101f38 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.45),
+    inset 0 0 0 1px rgba(232, 200, 119, 0.55),
+    0 3px 7px -2px rgba(15, 26, 44, 0.55),
+    0 1px 2px rgba(15, 26, 44, 0.35);
+}
+.lang-indicator::after {
+  content: "";
+  position: absolute;
+  inset: 2px 6px auto 6px;
+  height: 42%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0));
+  pointer-events: none;
 }
 
 /* v30 floating measurement guide: floats up when a field is tapped,

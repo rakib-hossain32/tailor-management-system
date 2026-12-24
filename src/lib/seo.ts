@@ -25,7 +25,7 @@ export function siteUrl(): URL {
   }
 }
 
-export function shopName(shop: PublicShop, locale: Locale = "bn"): string {
+export function shopName(shop: PublicShop, locale: Locale = "en"): string {
   if (locale === "en") return shop.nameEn || shop.nameBn || "Tailor Management";
   return shop.nameBn || shop.nameEn || "টেইলর ব্যবস্থাপনা";
 }
@@ -45,9 +45,9 @@ export function pageMetadata(
     locale?: Locale;
   },
 ): Metadata {
-  const locale = opts.locale ?? "bn";
+  const locale = opts.locale ?? "en";
   const name = shopName(shop, locale);
-  const enPath = opts.path === "/" ? "/?lang=en" : `${opts.path}?lang=en`;
+  const bnPath = opts.path === "/" ? "/?lang=bn" : `${opts.path}?lang=bn`;
   const title = opts.title || name;
   const description = opts.description || shop.tagline || undefined;
   const image = opts.image || shareImage(shop);
@@ -56,8 +56,8 @@ export function pageMetadata(
     title,
     description,
     alternates: {
-      canonical: locale === "en" ? enPath : opts.path,
-      languages: { bn: opts.path, en: enPath, "x-default": opts.path },
+      canonical: locale === "bn" ? bnPath : opts.path,
+      languages: { en: opts.path, bn: bnPath, "x-default": opts.path },
     },
     openGraph: {
       type: "website",
@@ -84,7 +84,7 @@ const hhmm = (minute: number) =>
   `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
 
 /** LocalBusiness JSON-LD from owner settings only; empty facts omitted. */
-export function localBusinessJsonLd(shop: PublicShop, locale: Locale = "bn"): Record<string, unknown> {
+export function localBusinessJsonLd(shop: PublicShop, locale: Locale = "en"): Record<string, unknown> {
   const name = shopName(shop, locale);
   const data: Record<string, unknown> = {
     "@context": "https://schema.org",

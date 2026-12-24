@@ -9,7 +9,7 @@ import type { Locale } from "@/lib/i18n/locale";
  * renders only this language; the dictionary for the other language is
  * never sent to the visitor.
  */
-const LocaleContext = createContext<Locale>("bn");
+const LocaleContext = createContext<Locale>("en");
 
 export function LocaleProvider({ locale, children }: { locale: Locale; children: ReactNode }) {
   return <LocaleContext.Provider value={locale}>{children}</LocaleContext.Provider>;

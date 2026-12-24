@@ -29,7 +29,7 @@ export async function HeroOverlay({
   const tapeMarks = [34, 36, 38, 40, 42, 44, 46];
   return (
     <div className="relative flex flex-1 flex-col">
-      <div className="mx-auto flex w-full max-w-[880px] flex-1 flex-col items-center justify-start px-4 pb-36 pt-12 text-center sm:px-6 sm:pt-20 lg:pt-24">
+      <div className="mx-auto flex w-full max-w-[880px] flex-1 flex-col items-center justify-center px-4 pb-32 pt-16 text-center sm:px-6">
         <div className="hero-rise flex items-center gap-3" style={{ animationDelay: "0.15s" }}>
           <span className="h-px w-10 bg-gold/80" aria-hidden />
           <span className="text-[12.5px] font-semibold uppercase tracking-[0.24em] text-gold">
