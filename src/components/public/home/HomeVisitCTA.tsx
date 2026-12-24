@@ -20,7 +20,7 @@ export async function HomeVisitCTA({ section, shop }: { section?: PublicSection;
   if (!section) return null;
   const bg = section.imageUrl || shop.aboutUrl;
   return (
-    <section className="bg-paper px-4 py-14 sm:px-6 sm:py-20 lg:px-8"><Reveal variant="scale">
+    <section className="bg-paper px-4 py-12 sm:px-6 sm:py-16 lg:px-8"><Reveal variant="scale">
       <div className="relative mx-auto max-w-[1280px] overflow-hidden rounded-[2rem] bg-ink text-paper shadow-[0_30px_60px_-30px_rgba(15,26,44,0.5)]">
         {bg && (
           <>

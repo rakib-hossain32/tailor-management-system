@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CalendarIcon, Check, ChevronDown, FileDown, X } from "lucide-react";
+import { CalendarIcon, Check, FileDown, X } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -9,7 +9,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { matchGarmentName } from "@/lib/garment-match";
@@ -68,7 +67,6 @@ export function BookForm({
       ),
     ),
   );
-  const [garmentOpen, setGarmentOpen] = useState(false);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
@@ -178,7 +176,7 @@ export function BookForm({
   today.setHours(0, 0, 0, 0);
 
   return (
-    <form onSubmit={submit} className="luxury-card space-y-6 p-4 sm:p-6 lg:p-8">
+    <form onSubmit={submit} className="luxe space-y-6 p-4 sm:p-6 lg:p-7">
       {/* ── কবে / কখন আসবেন: date + time slot together, in one place ── */}
       <section aria-labelledby="bk-when" className="space-y-3">
         <div>
@@ -196,7 +194,7 @@ export function BookForm({
                 <Button
                   type="button"
                   variant="outline"
-                  className="min-h-12 w-full justify-between text-base font-normal text-ink"
+                  className="press min-h-12 w-full justify-between rounded-xl text-base font-normal text-ink"
                 >
                   <span className="num">
                     {date ? `${digits(locale, dateShort(date))} (${relativeDay(locale, iso)})` : t.book.pickDate}
@@ -225,30 +223,36 @@ export function BookForm({
 
           <div className="space-y-1.5">
             <Label>{t.book.time}</Label>
-            <Select value={slot} onValueChange={setSlot} disabled={slotsLoading || slots.length === 0}>
-              <SelectTrigger aria-label={t.book.timeSlot} className="min-h-12 w-full text-base">
-                <SelectValue
-                  placeholder={
-                    slotsLoading
-                      ? t.book.findingTimes
-                      : slots.length === 0
-                        ? t.book.noFreeTime
-                        : t.book.pickTime
-                  }
-                />
-              </SelectTrigger>
-              <SelectContent>
-                {slots.map((s) => (
-                  <SelectItem key={s.start} value={s.start} className="num min-h-11 text-base">
-                    {slotLabel(locale, s.start)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {!slotsLoading && slots.length === 0 && (
-              <p className="text-[13px] leading-relaxed text-stone">
+            {slotsLoading ? (
+              <div className="flex min-h-12 items-center gap-2 rounded-xl border border-ink/10 bg-paper-2/60 px-4 text-[15px] text-stone" aria-live="polite">
+                <span className="size-2 animate-pulse rounded-full bg-gold" aria-hidden />
+                {t.book.findingTimes}
+              </div>
+            ) : slots.length === 0 ? (
+              <p className="flex min-h-12 items-center rounded-xl border border-ink/10 bg-paper-2/60 px-4 text-[14px] leading-snug text-stone">
                 {t.book.noFreeTimeNote}
               </p>
+            ) : (
+              <div className="grid max-h-44 grid-cols-3 gap-2 overflow-y-auto pr-1" role="group" aria-label={t.book.timeSlot}>
+                {slots.map((s) => {
+                  const active = slot === s.start;
+                  return (
+                    <button
+                      key={s.start}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setSlot(s.start)}
+                      className={`num press min-h-11 rounded-full border px-2 text-[14px] font-medium transition ${
+                        active
+                          ? "border-ink bg-ink text-gold shadow-[0_10px_22px_-12px_rgba(15,26,44,0.7)]"
+                          : "border-ink/15 bg-[#fffdf9] text-ink hover:border-gold/70 hover:bg-gold-light/30"
+                      }`}
+                    >
+                      {slotLabel(locale, s.start)}
+                    </button>
+                  );
+                })}
+              </div>
             )}
           </div>
         </div>
@@ -260,54 +264,34 @@ export function BookForm({
       {garments.length > 0 && (
         <section aria-labelledby="bk-garments" className="space-y-3">
           <div>
-            <h2 id="bk-garments" className="text-[19px] font-medium leading-snug sm:text-[21px]">
+            <h2 id="bk-garments" className="flex items-center gap-2.5 text-[19px] font-semibold leading-snug sm:text-[20px]">
+              <span className="num flex size-7 items-center justify-center rounded-full bg-ink text-[13px] font-semibold text-gold">{digits(locale, 2)}</span>
               {t.book.garmentsTitle}
             </h2>
             <p className="mt-0.5 text-xs leading-relaxed text-stone">{t.book.garmentsHint}</p>
           </div>
 
-          <Popover open={garmentOpen} onOpenChange={setGarmentOpen}>
-            <PopoverTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                className="min-h-12 w-full justify-between text-base font-normal text-ink"
-                aria-label={t.book.pickGarments}
-              >
-                <span className={picked.length ? "" : "text-stone"}>
-                  {picked.length ? `${digits(locale, picked.length)}${t.book.garmentsPicked}` : t.book.pickGarments}
-                </span>
-                <ChevronDown className="size-4 shrink-0 text-stone" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent align="start" className="w-[min(22rem,calc(100vw-2rem))] p-1.5">
-              <ul className="max-h-72 overflow-y-auto">
-                {garments.map((garment) => {
-                  const active = picked.includes(garment.nameBn);
-                  return (
-                    <li key={garment.id}>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        onClick={() => toggleGarment(garment.nameBn)}
-                        aria-pressed={active}
-                        className="flex min-h-11 w-full items-center justify-start gap-3 rounded-md px-2.5 py-2 text-left text-base font-normal hover:bg-gold-light/50"
-                      >
-                        <span aria-hidden className={`flex size-4 shrink-0 items-center justify-center rounded-[4px] border ${active ? "border-gold-dark bg-gold text-ink" : "border-ink/40 bg-paper"}`}>{active && <Check className="size-3" />}</span>
-                        <span className="flex-1">{garmentLabel(garment)}</span>
-                        {active && <Check className="size-4 shrink-0 text-gold-dark" />}
-                      </Button>
-                    </li>
-                  );
-                })}
-              </ul>
-              <div className="border-t border-ink/10 p-1.5">
-                <Button type="button" variant="ghost" size="sm" className="w-full" onClick={() => setGarmentOpen(false)}>
-                  {t.book.done}
-                </Button>
-              </div>
-            </PopoverContent>
-          </Popover>
+          <div className="flex flex-wrap gap-2" role="group" aria-label={t.book.pickGarments}>
+            {garments.map((garment) => {
+              const active = picked.includes(garment.nameBn);
+              return (
+                <button
+                  key={garment.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => toggleGarment(garment.nameBn)}
+                  className={`press inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-[15px] font-medium transition ${
+                    active
+                      ? "border-ink bg-ink text-paper shadow-[0_10px_22px_-12px_rgba(15,26,44,0.7)]"
+                      : "border-ink/15 bg-[#fffdf9] text-ink hover:border-gold/70 hover:bg-gold-light/30"
+                  }`}
+                >
+                  {active && <Check className="size-4 text-gold" />}
+                  {garmentLabel(garment)}
+                </button>
+              );
+            })}
+          </div>
 
           {picked.length > 0 && (
             <ul className="flex flex-wrap gap-2" aria-label={t.book.pickedGarments}>
@@ -338,26 +322,38 @@ export function BookForm({
 
       {/* ── উদ্দেশ্য ও যোগাযোগ ── */}
       <section className="space-y-4">
-        <div className="space-y-1.5">
-          <Label>{t.book.purpose}</Label>
-          <Select value={purpose} onValueChange={setPurpose}>
-            <SelectTrigger aria-label={t.book.purpose} className="min-h-12 w-full text-base">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {PURPOSES.map((p, i) => (
-                <SelectItem key={p} value={p} className="min-h-11 text-base">
+        <div className="space-y-2">
+          <h2 className="flex items-center gap-2.5 text-[19px] font-semibold leading-snug sm:text-[20px]">
+            <span className="num flex size-7 items-center justify-center rounded-full bg-ink text-[13px] font-semibold text-gold">{digits(locale, garments.length > 0 ? 3 : 2)}</span>
+            {t.book.purpose}
+          </h2>
+          <div className="flex flex-wrap gap-2" role="group" aria-label={t.book.purpose}>
+            {PURPOSES.map((p, i) => {
+              const active = purpose === p;
+              return (
+                <button
+                  key={p}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setPurpose(p)}
+                  className={`press inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-[15px] font-medium transition ${
+                    active
+                      ? "border-gold-dark bg-gold text-ink shadow-[0_10px_22px_-12px_rgba(201,150,26,0.8)]"
+                      : "border-ink/15 bg-[#fffdf9] text-ink hover:border-gold/70 hover:bg-gold-light/30"
+                  }`}
+                >
+                  {active && <Check className="size-4" />}
                   {t.book.purposes[i]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="bk-name">{t.book.yourName}</Label>
-            <Input id="bk-name" required value={name} onChange={(e) => setName(e.target.value)} placeholder={t.book.fullName} className="min-h-12 text-base" />
+            <Input id="bk-name" required value={name} onChange={(e) => setName(e.target.value)} placeholder={t.book.fullName} className="min-h-12 rounded-xl text-base" />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="bk-phone">{t.book.mobile}</Label>
@@ -368,7 +364,7 @@ export function BookForm({
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="01XXXXXXXXX"
-              className="num min-h-12 text-base"
+              className="num min-h-12 rounded-xl text-base"
             />
           </div>
         </div>
@@ -394,7 +390,7 @@ export function BookForm({
             value={address}
             onChange={(e) => setAddress(e.target.value)}
             placeholder={t.book.homeAddressHint}
-            className="min-h-12 text-base"
+            className="min-h-12 rounded-xl text-base"
           />
         </div>
       )}
@@ -407,12 +403,12 @@ export function BookForm({
           onChange={(e) => setNotes(e.target.value)}
           rows={2}
           placeholder={t.book.notesHint}
-          className="text-base"
+          className="rounded-xl text-base"
         />
       </div>
 
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
-        <Button type="submit" variant="gold" size="lg" disabled={busy || !slot} className="min-h-12 w-full text-base sm:w-auto">
+      <div className="sticky bottom-14 z-10 -mx-4 flex flex-col gap-2 border-t border-ink/10 bg-[#fffdf9]/92 px-4 py-3 backdrop-blur-md sm:static sm:mx-0 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+        <Button type="submit" variant="gold" size="lg" disabled={busy || !slot} className="sheen press min-h-12 w-full rounded-full text-base sm:w-auto sm:px-8">
           {busy ? t.book.confirming : t.book.confirm}
         </Button>
         {!slot && <span className="text-[13.5px] text-stone">{t.book.pickDateTimeFirst}</span>}

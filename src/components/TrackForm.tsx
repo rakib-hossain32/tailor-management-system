@@ -59,7 +59,7 @@ export function TrackForm({ compact = false }: { compact?: boolean }) {
   }
 
   return (
-    <div className={compact ? "" : "luxury-card p-6 sm:p-8"}>
+    <div className={compact ? "" : "luxe p-5 sm:p-6"}>
       <form onSubmit={submit} className="grid gap-3.5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <div className="space-y-1.5">
           <Label htmlFor="tr-phone">{t.track.mobile}</Label>
@@ -69,7 +69,7 @@ export function TrackForm({ compact = false }: { compact?: boolean }) {
             onChange={(e) => setPhone(e.target.value)}
             inputMode="tel"
             placeholder="01XXXXXXXXX"
-            className="num"
+            className="num min-h-12 rounded-xl text-base"
           />
         </div>
         <div className="space-y-1.5">

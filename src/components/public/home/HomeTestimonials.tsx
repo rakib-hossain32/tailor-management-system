@@ -17,7 +17,7 @@ export function HomeTestimonials({
   if (!sections.length) return null;
   return (
     <section className="border-y border-ink/10 bg-paper-2/50">
-      <div className="mx-auto max-w-[1280px] px-4 py-14 sm:px-6 sm:py-20">
+      <div className="mx-auto max-w-[1280px] px-4 py-12 sm:px-6 sm:py-16">
         <div className="mb-10 max-w-3xl">
           <SectionHeading
             eyebrow={heading?.label || undefined}
@@ -25,10 +25,10 @@ export function HomeTestimonials({
             sub={heading?.body || undefined}
           />
         </div>
-        <div className="grid gap-5 lg:grid-cols-3">
+        <div className="grid gap-4 lg:grid-cols-3">
           {sections.map((section, index) => (
             <Reveal key={section.id} variant="fade" index={index} className="h-full">
-              <figure className="lift flex h-full flex-col rounded-3xl border border-ink/10 bg-[#fffdf9] p-6 sm:p-7">
+              <figure className="lift flex h-full flex-col luxe p-5">
                 <span className="flex size-10 items-center justify-center rounded-full bg-gold/15 text-gold-dark">
                   <Quote className="size-4.5 fill-current" />
                 </span>

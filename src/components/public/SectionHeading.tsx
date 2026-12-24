@@ -27,7 +27,7 @@ export function SectionHeading({
           className={`flex items-center gap-3 ${centered ? "justify-center" : ""}`}
         >
           <span
-            className="reveal reveal-line h-px w-10 bg-gold"
+            className="eyebrow-line h-px w-10 bg-gold"
             aria-hidden
           />
           <span
@@ -37,7 +37,7 @@ export function SectionHeading({
           </span>
           {centered && (
             <span
-              className="reveal reveal-line h-px w-10 bg-gold"
+              className="eyebrow-line h-px w-10 bg-gold"
               aria-hidden
             />
           )}

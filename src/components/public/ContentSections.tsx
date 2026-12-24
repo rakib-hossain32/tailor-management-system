@@ -3,7 +3,8 @@ import { getLocale } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { digits, money } from "@/lib/i18n/format";
 import { Check } from "lucide-react";
-import { FaqItem } from "./FaqItem";
+import { FaqAccordion } from "./FaqAccordion";
+import { ProgressLine } from "./motion/ProgressLine";
 import type { PublicSiteSnapshot } from "@/server/cms/types";
 import { asList, asRecord, asText } from "./home/content";
 import { Reveal } from "./motion/Reveal";
@@ -12,11 +13,11 @@ import { SectionHeading } from "./SectionHeading";
 type Section = PublicSiteSnapshot["pages"][string]["sections"][number];
 
 /**
- * Renders owner-edited page sections with a design per kind instead of
- * one generic card for everything: milestones become a timeline,
- * paragraphs editorial text, statistics figures, team portraits,
- * policies numbered clauses, FAQs an accordion. All text comes from
- * the admin panel — nothing is written into the code.
+ * Renders owner-edited page sections with a design per kind (v20):
+ * milestones a drawn timeline (empty ones hidden), paragraphs and
+ * policies editorial numbered rows — never giant cards — statistics
+ * compact figures, FAQs one single-open accordion. All text comes
+ * from the admin panel; nothing is written into the code.
  */
 
 function safeHref(raw: string) {
@@ -76,7 +77,7 @@ function Card({ section, index }: { section: Section; index: number }) {
   const data = asRecord(section.data);
   const href = safeHref(asText(data.href));
   const card = (
-    <article className="lift h-full overflow-hidden rounded-3xl border border-ink/10 bg-[#fffdf9]">
+    <article className="luxe lift h-full overflow-hidden">
       {section.imageUrl && (
         <div className="img-zoom overflow-hidden">
           <Image
@@ -85,15 +86,15 @@ function Card({ section, index }: { section: Section; index: number }) {
             width={1000}
             height={700}
             sizes="(max-width: 768px) 100vw, 50vw"
-            className="h-56 w-full object-cover"
+            className="h-44 w-full object-cover"
           />
         </div>
       )}
-      <div className="p-5 sm:p-6">
+      <div className="p-4 sm:p-5">
         {section.label && (
           <div className="smallcaps mb-2 text-gold-dark">{section.label}</div>
         )}
-        <h2 className="text-[23px] font-semibold leading-snug tracking-tight">
+        <h2 className="text-[20px] font-semibold leading-snug tracking-tight">
           {section.heading}
         </h2>
         {section.subtitle && (
@@ -140,11 +141,11 @@ async function Milestone({ section, index }: { section: Section; index: number }
   const locale = await getLocale();
   return (
     <Reveal variant={index % 2 === 0 ? "slide-left" : "slide-right"} index={index}>
-      <li className="relative pl-14 sm:pl-16">
-        <span className="num absolute left-0 top-0 flex size-11 items-center justify-center rounded-full bg-ink text-[13px] font-semibold text-gold ring-4 ring-paper">
+      <li className="relative pl-24 sm:pl-28">
+        <span className="num absolute left-0 top-0.5 inline-flex min-w-[4.5rem] items-center justify-center rounded-full bg-ink px-2.5 py-1.5 text-[13px] font-semibold text-gold ring-4 ring-paper sm:min-w-[5.5rem]">
           {digits(locale, section.label || String(index + 1))}
         </span>
-        <h3 className="pt-1.5 text-[20px] font-semibold leading-snug tracking-tight">
+        <h3 className="text-[19px] font-semibold leading-snug tracking-tight">
           {section.heading}
         </h3>
         {section.subtitle && (
@@ -164,24 +165,30 @@ export async function ContentSections({ sections }: { sections: Section[] }) {
   const locale = await getLocale();
   if (!sections.length) return null;
   const sorted = [...sections].sort((a, b) => a.position - b.position);
-  const milestones = sorted.filter((s) => s.kind === "milestone");
-  const rest = sorted.filter((s) => s.kind !== "milestone");
+  // Empty milestones (a year with nothing written) never render as
+  // giant empty date cards — they simply don't appear (v20).
+  const milestones = sorted.filter(
+    (s) =>
+      s.kind === "milestone" &&
+      (s.heading.trim() || s.body.trim()) &&
+      s.heading.trim() !== "—",
+  );
+  const faqs = sorted.filter((s) => s.kind === "faq" && s.heading.trim());
+  const rest = sorted.filter((s) => s.kind !== "milestone" && s.kind !== "faq");
 
   return (
     <div className="space-y-14">
       {milestones.length > 0 && (
-        <ol className="relative space-y-9">
-          <span
-            className="absolute bottom-2 left-[21px] top-2 w-px bg-gradient-to-b from-gold/60 via-ink/15 to-transparent"
-            aria-hidden
-          />
+        <ol className="relative space-y-7">
+          <span className="absolute bottom-2 left-[35px] top-2 w-px bg-ink/10 sm:left-[43px]" aria-hidden />
+          <ProgressLine className="absolute bottom-2 left-[34px] top-2 w-[3px] sm:left-[42px]" />
           {milestones.map((section, index) => (
             <Milestone key={section.id} section={section} index={index} />
           ))}
         </ol>
       )}
       {rest.length > 0 && (
-        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {rest.map((section, index) => {
             const data = asRecord(section.data);
             if (data.sectionHeader === true) {
@@ -195,18 +202,11 @@ export async function ContentSections({ sections }: { sections: Section[] }) {
                 </div>
               );
             }
-            if (section.kind === "faq") {
-              return (
-                <Reveal key={section.id} variant="fade" index={index % 3}>
-                  <FaqItem heading={section.heading} body={section.body} />
-                </Reveal>
-              );
-            }
             if (section.kind === "statistic") {
               return (
                 <Reveal key={section.id} variant="rise" index={index % 3} className="h-full">
-                  <article className="lift h-full rounded-3xl border border-ink/10 bg-[#fffdf9] p-6">
-                    <div className="num text-[38px] font-semibold leading-none tracking-tight text-ink">
+                  <article className="luxe lift h-full p-5">
+                    <div className="num text-[32px] font-semibold leading-none tracking-tight text-ink">
                       {digits(locale, section.label)}
                       <span
                         className="ml-2 inline-block h-1.5 w-1.5 rounded-full bg-gold align-middle"
@@ -224,23 +224,27 @@ export async function ContentSections({ sections }: { sections: Section[] }) {
               );
             }
             if (section.kind === "paragraph" || section.kind === "policy") {
+              // Editorial row, not a giant card: numbered clause with
+              // a hairline rule, text in a readable narrow column.
               return (
-                <Reveal key={section.id} variant="fade" index={index % 3} className="h-full">
-                  <article className="h-full rounded-3xl border border-ink/10 bg-[#fffdf9] p-6">
-                    {section.label && (
-                      <div className="smallcaps mb-2 text-gold-dark">
-                        {digits(locale, section.label)}
-                      </div>
-                    )}
-                    <h2 className="text-[21px] font-semibold leading-snug tracking-tight">
-                      {section.heading}
-                    </h2>
-                    {section.body && (
-                      <p className="mt-2.5 whitespace-pre-line text-[15px] leading-relaxed text-ink-3">
-                        {section.body}
-                      </p>
-                    )}
-                    <Features data={data} />
+                <Reveal key={section.id} variant="rise" index={index % 3} className="col-span-full">
+                  <article className="grid gap-2 border-t border-ink/10 py-5 sm:grid-cols-[3.5rem_1fr] sm:gap-5">
+                    <span className="num text-[15px] font-semibold text-gold-dark">
+                      {section.label
+                        ? digits(locale, section.label)
+                        : digits(locale, String(index + 1).padStart(2, "0"))}
+                    </span>
+                    <div className="max-w-3xl">
+                      <h2 className="text-[19px] font-semibold leading-snug tracking-tight">
+                        {section.heading}
+                      </h2>
+                      {section.body && (
+                        <p className="mt-1.5 whitespace-pre-line text-[15px] leading-relaxed text-ink-3">
+                          {section.body}
+                        </p>
+                      )}
+                      <Features data={data} />
+                    </div>
                   </article>
                 </Reveal>
               );
@@ -248,6 +252,13 @@ export async function ContentSections({ sections }: { sections: Section[] }) {
             return <Card key={section.id} section={section} index={index} />;
           })}
         </div>
+      )}
+      {faqs.length > 0 && (
+        <Reveal variant="rise" className="mx-auto max-w-3xl">
+          <FaqAccordion
+            items={faqs.map((s) => ({ id: s.id, heading: s.heading, body: s.body }))}
+          />
+        </Reveal>
       )}
     </div>
   );

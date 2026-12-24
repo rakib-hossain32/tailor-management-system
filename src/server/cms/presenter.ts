@@ -19,6 +19,25 @@ import {
  */
 const enDigits = (text: string) => normalizeDigits(text);
 
+/**
+ * The old placeholder hotline must never reach a visitor (v20) —
+ * scrubbed from every presented string, so even a live database
+ * still holding it in CMS content cannot show it. Owner-entered
+ * real numbers are untouched; phone UI hides when unset.
+ */
+const DUMMY_NUMBER = /০১৭১১[-\s]?০০০০০১|01711[-\s]?000001/g;
+const scrubDummy = (text: string) =>
+  text.replace(DUMMY_NUMBER, "").replace(/[ \t]{2,}/g, " ").trim();
+const scrubValue = (value: unknown): unknown => {
+  if (typeof value === "string") return scrubDummy(value);
+  if (Array.isArray(value)) return value.map(scrubValue);
+  if (value && typeof value === "object")
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>).map(([k, v]) => [k, scrubValue(v)]),
+    );
+  return value;
+};
+
 function localizeData(
   data: Record<string, unknown>,
   enData: Record<string, unknown> | undefined,
@@ -60,9 +79,9 @@ function presentShop(data: PublicSiteData, locale: Locale, contentEn: ContentEn)
       locale === "en"
         ? pickEn(contentEn.shop?.address, enDigits(source?.address ?? ""))
         : (source?.address ?? ""),
-    phone: source?.phone ?? "",
+    phone: scrubDummy(source?.phone ?? ""),
     email: source?.email ?? "",
-    whatsapp: source?.whatsapp ?? "",
+    whatsapp: scrubDummy(source?.whatsapp ?? ""),
     facebookUrl: source?.facebookUrl ?? "",
     foundedYear: source?.foundedYear ?? null,
     invoiceFooter: source?.invoiceFooter ?? "",
@@ -104,7 +123,7 @@ function presentPages(
           ? DEFAULT_PAGES_EN[page.slug].en
           : undefined;
       const pick = (owner: string | undefined, prepared: string | undefined, bn: string) =>
-        locale === "en" ? pickEn(owner, prepared ?? enDigits(bn)) : bn;
+        scrubDummy(locale === "en" ? pickEn(owner, prepared ?? enDigits(bn)) : bn);
       return [
         page.slug,
         {
@@ -135,13 +154,14 @@ function presentPages(
                 position: section.position,
                 imageUrl: imageUrl(section.mediaAssetId),
                 personName,
-                data:
+                data: scrubValue(
                   locale === "en"
                     ? localizeData(
                         localizeData(section.data, prepared?.data),
                         ownerEn?.data,
                       )
                     : section.data,
+                ) as Record<string, unknown>,
               };
             },
           ),

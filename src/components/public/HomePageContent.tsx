@@ -12,9 +12,13 @@ import { HomeVisitCTA } from "./home/HomeVisitCTA";
 export function HomePageContent({ snapshot }: { snapshot: PublicSiteSnapshot }) {
   const page = snapshot.pages.home;
   const sections = page?.sections ?? [];
+  const stats = homeSections(sections, "statistic");
   return <>
-    <HomeHero section={homeSections(sections, "hero")[0]} title={page?.title || snapshot.shop.nameBn} intro={page?.intro || snapshot.shop.tagline} shop={snapshot.shop} garments={snapshot.garments} />
-    <HomeStats sections={homeSections(sections, "statistic")} />
+    {/* Exactly ONE set of figures (v20): when the owner has statistic
+        sections, the hero's proof strip stands down so two number
+        sets never sit together under the hero. */}
+    <HomeHero section={homeSections(sections, "hero")[0]} title={page?.title || snapshot.shop.nameBn} intro={page?.intro || snapshot.shop.tagline} shop={snapshot.shop} garments={snapshot.garments} showPromises={stats.length === 0} />
+    <HomeStats sections={stats} />
     <HomeTracking section={homeSections(sections, "tracking")[0]} />
     <HomeBenefits heading={headerFor(sections, "benefits")} sections={homeSections(sections, "benefit")} />
     <HomeServices heading={headerFor(sections, "services")} sections={homeSections(sections, "service")} garments={snapshot.garments} />

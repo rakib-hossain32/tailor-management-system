@@ -10,10 +10,10 @@ import { asList, asRecord, asText } from "./home/content";
 import { Reveal } from "./motion/Reveal";
 
 /**
- * The service / appointment card — one design shared by the home page
- * and সার্ভিস ও মূল্য. Everything on it is owner-edited content (image,
- * label, heading, body, days, fabric, features, price); booking from
- * the card preselects that garment on the booking form.
+ * The service / appointment card (v20) — compact premium card shared
+ * by home and সার্ভিস ও মূল্য: short image, tight editorial type,
+ * price + appointment CTA pinned to the foot. Everything on it is
+ * owner-edited content; booking preselects that garment.
  */
 export async function ServiceCard({
   section,
@@ -44,7 +44,7 @@ export async function ServiceCard({
 
   return (
     <Reveal variant="scale" index={index} className="h-full">
-      <article className="lift group flex h-full flex-col overflow-hidden rounded-3xl border border-ink/10 bg-[#fffdf9] shadow-[0_1px_2px_rgba(15,26,44,0.04),0_18px_40px_-28px_rgba(15,26,44,0.35)]">
+      <article className="luxe lift group flex h-full flex-col overflow-hidden">
         {section.imageUrl && (
           <div className="img-zoom relative overflow-hidden">
             <Image
@@ -53,7 +53,7 @@ export async function ServiceCard({
               height={700}
               sizes="(max-width: 768px) 100vw, 33vw"
               alt={section.heading}
-              className="h-52 w-full object-cover sm:h-56"
+              className="h-40 w-full object-cover sm:h-44"
             />
             <div
               className="absolute inset-0 bg-gradient-to-t from-ink/45 via-transparent to-transparent"
@@ -66,15 +66,15 @@ export async function ServiceCard({
             )}
           </div>
         )}
-        <div className="flex flex-1 flex-col p-5 sm:p-6">
+        <div className="flex flex-1 flex-col p-4 sm:p-5">
           {!section.imageUrl && section.label && (
             <div className="smallcaps text-gold-dark">{section.label}</div>
           )}
-          <h3 className="mt-1 text-[23px] font-semibold leading-snug tracking-tight">
+          <h3 className="mt-1 text-[20px] font-semibold leading-snug tracking-tight">
             {section.heading}
           </h3>
           {section.body && (
-            <p className="mt-2.5 whitespace-pre-line text-[15px] leading-relaxed text-ink-3">
+            <p className="mt-2 whitespace-pre-line text-[14.5px] leading-relaxed text-ink-3">
               {section.body}
             </p>
           )}
@@ -119,7 +119,7 @@ export async function ServiceCard({
             </div>
             <Link
               href={bookHref}
-              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-sm font-medium text-paper transition hover:bg-ink-2"
+              className="sheen press inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-sm font-medium text-paper transition hover:bg-ink-2"
             >
               {t.service.appointment}
               <ArrowRight className="size-4 text-gold transition-transform group-hover:translate-x-0.5" />
@@ -139,7 +139,7 @@ export function ServiceCards({
   garments?: PublicGarment[];
 }) {
   return (
-    <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {sections.map((section, index) => (
         <ServiceCard
           key={section.id}

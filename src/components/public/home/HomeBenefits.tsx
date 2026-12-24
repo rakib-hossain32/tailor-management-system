@@ -28,7 +28,7 @@ export async function HomeBenefits({
   const locale = await getLocale();
   if (!sections.length) return null;
   return (
-    <section className="mx-auto max-w-[1280px] px-4 py-14 sm:px-6 sm:py-20">
+    <section className="mx-auto max-w-[1280px] px-4 py-12 sm:px-6 sm:py-16">
       <div className="mb-10 max-w-3xl">
         <SectionHeading
           eyebrow={heading?.label || undefined}
@@ -36,12 +36,12 @@ export async function HomeBenefits({
           sub={heading?.body || undefined}
         />
       </div>
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {sections.map((section, index) => {
           const Icon = ICONS[section.label] ?? Sparkles;
           return (
             <Reveal key={section.id} variant="rise" index={index} className="h-full">
-              <article className="lift relative h-full overflow-hidden rounded-3xl border border-ink/10 bg-[#fffdf9] p-6">
+              <article className="luxe lift relative h-full overflow-hidden p-5">
                 <span
                   className="num pointer-events-none absolute -right-1 top-3 text-[64px] font-semibold leading-none text-ink/[0.05]"
                   aria-hidden
@@ -51,7 +51,7 @@ export async function HomeBenefits({
                 <span className="flex size-12 items-center justify-center rounded-2xl bg-ink text-gold">
                   <Icon className="size-5.5" />
                 </span>
-                <h3 className="mt-5 text-[21px] font-semibold leading-snug tracking-tight">
+                <h3 className="mt-5 text-[19px] font-semibold leading-snug tracking-tight">
                   {section.heading}
                 </h3>
                 <p className="mt-2 whitespace-pre-line text-[14.5px] leading-relaxed text-ink-3">

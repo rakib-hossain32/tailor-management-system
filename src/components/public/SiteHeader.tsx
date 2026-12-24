@@ -29,10 +29,11 @@ import { digits } from "@/lib/i18n/format";
 const HREFS = ["/", "/services", "/how-it-works", "/gallery", "/about", "/contact"];
 
 /**
- * Public header — quiet luxury: a slim ink strip carrying the owner's
- * own address / today's hours / phone (all edited in admin settings),
- * then a glass masthead that firms up on scroll. Phone-first: track +
- * menu stay one thumb away; booking lives in the mobile action bar.
+ * Public header (v20) — slim ink strip with the owner's address /
+ * today's hours / phone (admin settings), then a glass masthead that
+ * firms up on scroll. The language pill lives in the masthead's
+ * right-hand cluster at exactly the same height as ট্র্যাক and menu;
+ * on phone the cluster is [বাংলা|EN] [ট্র্যাক] [☰], all h-10.
  */
 export function SiteHeader() {
   const shop = useShop();
@@ -84,9 +85,6 @@ export function SiteHeader() {
               <span className="sm:hidden">{t.nav.callNow}</span>
             </a>
           )}
-          <span className={`${shop.phone || today ? "" : "ml-auto"} shrink-0 sm:hidden`}>
-            <LanguageSwitch />
-          </span>
         </div>
       </div>
 
@@ -146,45 +144,45 @@ export function SiteHeader() {
             ))}
           </nav>
 
-          <div className="ml-auto hidden shrink-0 gap-2 sm:flex lg:ml-0">
-            <Button asChild variant="outline" className="rounded-full">
+          {/* Right-hand cluster (v20): language pill sits here — never
+              orphaned at the top — and every button shares one height
+              (h-11 tablet/desktop, h-10 phone) so nothing looks off. */}
+          <div className="ml-auto hidden shrink-0 items-center gap-2 sm:flex lg:ml-0">
+            <Button asChild variant="outline" className="press h-11 rounded-full px-4">
               <Link href="/track">
                 <SearchCheck className="size-4 text-gold-dark" />
                 {t.nav.track}
               </Link>
             </Button>
-            <Button asChild variant="gold" className="rounded-full px-5">
+            <Button asChild variant="gold" className="sheen press h-11 rounded-full px-5">
               <Link href="/book">
                 <CalendarCheck className="size-4" />
                 {t.nav.booking}
               </Link>
             </Button>
-          </div>
-          <span className="hidden shrink-0 sm:block">
             <LanguageSwitch />
-          </span>
-          <div className="ml-auto flex shrink-0 gap-2 sm:hidden">
-            <Button asChild variant="outline" size="sm" className="rounded-full">
-              <Link href="/track">{t.nav.track}</Link>
-            </Button>
             <Button
-              size="sm"
-              className="rounded-full"
+              variant="outline"
+              className="press h-11 w-11 shrink-0 rounded-full p-0 lg:hidden"
               onClick={() => setOpen(true)}
               aria-label={t.nav.openMenu}
             >
-              <Menu className="size-4" />
-              {t.nav.menu}
+              <Menu className="size-5" />
             </Button>
           </div>
-          <Button
-            variant="outline"
-            className="hidden shrink-0 rounded-full sm:inline-flex lg:hidden"
-            onClick={() => setOpen(true)}
-            aria-label={t.nav.openMenu}
-          >
-            <Menu className="size-4" />
-          </Button>
+          <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:hidden">
+            <LanguageSwitch compact />
+            <Button asChild variant="outline" className="press h-10 rounded-full px-3.5 text-[13.5px]">
+              <Link href="/track">{t.nav.track}</Link>
+            </Button>
+            <Button
+              className="press h-10 w-10 shrink-0 rounded-full p-0"
+              onClick={() => setOpen(true)}
+              aria-label={t.nav.openMenu}
+            >
+              <Menu className="size-5" />
+            </Button>
+          </div>
         </div>
       </header>
 

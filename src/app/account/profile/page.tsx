@@ -110,7 +110,7 @@ export default async function AccountProfilePage() {
               <li>• লেনদেনের SMS: চালু (অর্ডার/ট্রায়াল/রেডি)</li>
               <li>• মার্কেটিং SMS: {c.smsOptIn ? "সম্মতি আছে" : "বন্ধ"} — পরিবর্তন দোকানে জানান</li>
               <li>• আপনার মাপ কোনো তৃতীয় পক্ষের কাছে যায় না</li>
-              <li>• অ্যাকাউন্ট মুছে ফেলার অনুরোধ: ০১৭১১-০০০০০১</li>
+              <li>• অ্যাকাউন্ট মুছে ফেলার অনুরোধ দোকানে জানান</li>
             </ul>
             <Link href="/privacy" className="chalk-link mt-3 inline-block text-[15px] text-gold-dark">
               গোপনীয়তা নীতি →

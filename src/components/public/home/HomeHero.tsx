@@ -12,18 +12,19 @@ import { HeroOverlay } from "./hero/HeroOverlay";
  * anchored to the bottom, actions full-width.
  * Composed from the modules in ./hero — nothing else lives here.
  */
-export function HomeHero({ section, title, intro, shop }: {
+export function HomeHero({ section, title, intro, shop, showPromises = true }: {
   section?: PublicSection;
   title: string;
   intro: string;
   shop: PublicShop;
   garments?: PublicGarment[];
+  /** False when the stats strip below carries the figures (v20 dedupe). */
+  showPromises?: boolean;
 }) {
   const data = asRecord(section?.data);
   const promises = asList(data.promises).map(asRecord);
   const heading = section?.heading || title;
   const image = section?.imageUrl || shop.heroUrl;
- 
 
   return (
     <section className="relative isolate flex min-h-[100svh] flex-col overflow-hidden bg-ink text-paper">
@@ -32,7 +33,7 @@ export function HomeHero({ section, title, intro, shop }: {
         label={section?.label || section?.subtitle || shop.nameEn}
         heading={heading}
         body={section?.body || intro}
-        promises={promises}
+        promises={showPromises ? promises : []}
       />
     </section>
   );

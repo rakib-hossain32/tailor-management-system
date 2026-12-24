@@ -59,10 +59,10 @@ export default async function ServicesPage() {
           <ServiceCards sections={editorialServices} garments={snapshot.garments} />
         </>
       ) : snapshot.garments.length > 0 ? (
-        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {snapshot.garments.map((garment, index) => (
             <Reveal key={garment.id} variant="scale" index={index % 3} className="h-full">
-              <article className="lift group flex h-full flex-col overflow-hidden rounded-3xl border border-ink/10 bg-[#fffdf9]">
+              <article className="luxe lift group flex h-full flex-col overflow-hidden">
                 {garment.imageUrl && (
                   <div className="img-zoom relative overflow-hidden">
                     <Image
@@ -71,7 +71,7 @@ export default async function ServicesPage() {
                       height={700}
                       sizes="(max-width: 768px) 100vw, 33vw"
                       alt={locale === "en" ? garment.nameEn || garment.nameBn : garment.nameBn}
-                      className="h-52 w-full object-cover sm:h-56"
+                      className="h-40 w-full object-cover sm:h-44"
                     />
                     <div
                       className="absolute inset-0 bg-gradient-to-t from-ink/45 via-transparent to-transparent"
@@ -84,8 +84,8 @@ export default async function ServicesPage() {
                     )}
                   </div>
                 )}
-                <div className="flex flex-1 flex-col p-5 sm:p-6">
-                  <h2 className="text-[23px] font-semibold leading-snug tracking-tight">
+                <div className="flex flex-1 flex-col p-4 sm:p-5">
+                  <h2 className="text-[20px] font-semibold leading-snug tracking-tight">
                     {locale === "en" ? garment.nameEn || garment.nameBn : garment.nameBn}
                   </h2>
                   {garment.summary && (
@@ -119,7 +119,7 @@ export default async function ServicesPage() {
                     </div>
                     <Link
                       href={`/book?garment=${encodeURIComponent(garment.nameBn)}`}
-                      className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-sm font-medium text-paper transition hover:bg-ink-2"
+                      className="sheen press inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-sm font-medium text-paper transition hover:bg-ink-2"
                     >
                       {t.service.appointment}
                       <ArrowRight className="size-4 text-gold transition-transform group-hover:translate-x-0.5" />
@@ -131,7 +131,7 @@ export default async function ServicesPage() {
           ))}
         </div>
       ) : (
-        <p className="rounded-3xl border border-ink/10 bg-[#fffdf9] p-6 text-ink-3">
+        <p className="luxe p-5 text-ink-3">
           {t.service.empty}
         </p>
       )}

@@ -55,7 +55,7 @@ export default async function AboutPage() {
           <Reveal variant="curtain">
             <figure className="relative">
               <div
-                className="absolute -inset-3 rounded-[2rem] border border-gold/35"
+                className="absolute -inset-2.5 rounded-[1.75rem] border border-gold/35"
                 aria-hidden
               />
               <Image
@@ -65,7 +65,7 @@ export default async function AboutPage() {
                 alt={page?.title || shop.nameBn || ""}
                 loading="eager"
                 sizes="(max-width: 1024px) 100vw, 50vw"
-                className="relative h-[320px] w-full rounded-[1.75rem] object-cover shadow-[0_30px_60px_-30px_rgba(15,26,44,0.5)] sm:h-[420px]"
+                className="relative h-[260px] w-full rounded-3xl object-cover shadow-[0_30px_60px_-30px_rgba(15,26,44,0.5)] sm:h-[360px]"
               />
             </figure>
           </Reveal>
@@ -74,7 +74,7 @@ export default async function AboutPage() {
       {page?.sections.length ? (
         <ContentSections sections={page.sections} />
       ) : (
-        <p className="rounded-3xl border border-ink/10 bg-[#fffdf9] p-6 text-ink-3">
+        <p className="luxe p-5 text-ink-3">
           {t.about.empty}
         </p>
       )}

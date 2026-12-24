@@ -21,7 +21,7 @@ export async function HomeTracking({ section }: { section?: PublicSection }) {
   );
   return (
     <section id="track" className="scroll-mt-24 overflow-hidden bg-paper-2/50">
-      <div className="mx-auto grid max-w-[1280px] items-center gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[.92fr_1.08fr] lg:gap-16">
+      <div className="mx-auto grid max-w-[1280px] items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[.92fr_1.08fr] lg:gap-16">
         <Reveal variant="slide-left">
           <SectionHeading
             eyebrow={section.label || undefined}
@@ -42,7 +42,7 @@ export async function HomeTracking({ section }: { section?: PublicSection }) {
           )}
         </Reveal>
         <Reveal variant="slide-right">
-          <div className="relative rounded-3xl border border-ink/10 bg-[#fffdf9] p-5 shadow-[0_24px_50px_-30px_rgba(15,26,44,0.45)] sm:p-8">
+          <div className="relative luxe p-5 shadow-[0_24px_50px_-30px_rgba(15,26,44,0.45)] sm:p-8">
             <div
               className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-gold/80 to-transparent"
               aria-hidden

@@ -411,11 +411,11 @@ export const DEFAULT_SECTIONS_EN: Record<string, { bnHeading: string; en: Sectio
     data: { days: "5 days", fabric: "1.25 yards", features: ["Padded and non-padded options", "Back design customisation", "Piping and tassel finish"] },
   }),
   "contact|showroom|0": S("দোকান", { label: "Contact", heading: "The Shop", body: "Rahman Tailors" }),
-  "contact|benefit|1": S("০১৭১১-০০০০০১", {
+  "contact|benefit|1": S("", {
     label: "Phone",
     body: "Fastest — for appointments and order updates",
   }),
-  "contact|benefit|2": S("০১৭১১-০০০০০১", {
+  "contact|benefit|2": S("", {
     body: "Send photos and get a quick reply",
   }),
   "contact|benefit|3": S("", {

@@ -10,15 +10,18 @@ import { SectionHead } from "@/components/public/PublicPage";
 import { ContentSections } from "@/components/public/ContentSections";
 import { Reveal } from "@/components/public/motion/Reveal";
 import { SectionHeading } from "@/components/public/SectionHeading";
+import { ProgressLine } from "@/components/public/motion/ProgressLine";
+import { FaqAccordion } from "@/components/public/FaqAccordion";
 
 export async function generateMetadata() {
   return publicPageMetadata("how-it-works");
 }
 
 /**
- * কীভাবে কাজ করে — the owner's steps as one connected journey
- * (alternating slide-ins along a thread), then his own policy/FAQ
- * sections, then the booking invitation.
+ * কীভাবে কাজ করে (v20) — owner's steps along a gold thread that
+ * draws itself as you scroll, then নীতিমালা সংক্ষেপ and সাধারণ প্রশ্ন
+ * (owner CMS content when published, dictionary text otherwise),
+ * then the booking invitation.
  */
 export default async function HowItWorksPage() {
   const locale = await getLocale();
@@ -29,7 +32,19 @@ export default async function HowItWorksPage() {
   const steps = sections
     .filter((section) => section.kind === "process")
     .sort((a, b) => a.position - b.position);
-  const rest = sections.filter((section) => section.kind !== "process");
+  const rest = sections.filter(
+    (section) => section.kind !== "process" && section.kind !== "faq" && section.kind !== "policy",
+  );
+  const cmsPolicies = sections.filter((section) => section.kind === "policy" && section.heading.trim());
+  const cmsFaqs = sections.filter((section) => section.kind === "faq" && section.heading.trim());
+  // Owner content wins; dictionary text only fills the gap so
+  // নীতিমালা সংক্ষেপ / সাধারণ প্রশ্ন are never missing (v20).
+  const policies = cmsPolicies.length
+    ? cmsPolicies.map((x) => ({ heading: x.heading, body: x.body }))
+    : t.how.policies;
+  const faqs = cmsFaqs.length
+    ? cmsFaqs.map((x) => ({ id: x.id, heading: x.heading, body: x.body }))
+    : t.how.faqs.map((x, i) => ({ id: `faq-${i}`, heading: x.heading, body: x.body }));
 
   return (
     <section className="mx-auto max-w-[1100px] px-4 py-12 sm:px-6 sm:py-16">
@@ -40,11 +55,9 @@ export default async function HowItWorksPage() {
       />
 
       {steps.length > 0 && (
-        <ol className="relative mx-auto max-w-3xl space-y-6">
-          <span
-            className="absolute bottom-6 left-[27px] top-6 w-px bg-gradient-to-b from-gold/70 via-ink/15 to-transparent sm:left-1/2"
-            aria-hidden
-          />
+        <ol className="relative mx-auto max-w-3xl space-y-5">
+          <span className="absolute bottom-6 left-[21px] top-6 w-px bg-ink/10 sm:left-1/2" aria-hidden />
+          <ProgressLine className="absolute bottom-6 left-[20px] top-6 w-[3px] sm:left-[calc(50%-1px)]" />
           {steps.map((step, index) => {
             const left = index % 2 === 0;
             return (
@@ -54,22 +67,22 @@ export default async function HowItWorksPage() {
                 index={index}
               >
                 <li
-                  className={`relative pl-[4.5rem] sm:w-1/2 sm:pl-0 ${
+                  className={`relative pl-14 sm:w-1/2 sm:pl-0 ${
                     left
                       ? "sm:pr-14 sm:text-right"
                       : "sm:ml-auto sm:pl-14"
                   }`}
                 >
                   <span
-                    className={`num absolute left-0 top-5 z-10 flex size-14 items-center justify-center rounded-full bg-ink text-[19px] font-semibold text-gold ring-4 ring-paper sm:top-6 ${
+                    className={`num absolute left-0 top-4 z-10 flex size-11 items-center justify-center rounded-full bg-ink text-[16px] font-semibold text-gold shadow-[0_10px_24px_-10px_rgba(15,26,44,0.6)] ring-4 ring-paper sm:top-5 ${
                       left
-                        ? "sm:-right-7 sm:left-auto"
-                        : "sm:-left-7"
+                        ? "sm:-right-[22px] sm:left-auto"
+                        : "sm:-left-[22px]"
                     }`}
                   >
                     {digits(locale, step.label || String(index + 1).padStart(2, "0"))}
                   </span>
-                  <article className="lift overflow-hidden rounded-3xl border border-ink/10 bg-[#fffdf9] text-left">
+                  <article className="luxe lift overflow-hidden text-left">
                     {step.imageUrl && (
                       <div className="img-zoom overflow-hidden">
                         <Image
@@ -78,12 +91,12 @@ export default async function HowItWorksPage() {
                           height={600}
                           sizes="(max-width: 640px) 100vw, 50vw"
                           alt={step.heading}
-                          className="h-44 w-full object-cover"
+                          className="h-36 w-full object-cover"
                         />
                       </div>
                     )}
-                    <div className="p-5 sm:p-6">
-                      <h2 className="text-[21px] font-semibold leading-snug tracking-tight">
+                    <div className="p-4 sm:p-5">
+                      <h2 className="text-[19px] font-semibold leading-snug tracking-tight">
                         {step.heading}
                       </h2>
                       {step.body && (
@@ -106,8 +119,36 @@ export default async function HowItWorksPage() {
         </div>
       )}
 
+      <div className="mx-auto mt-16 max-w-3xl">
+        <SectionHeading eyebrow={t.how.policyTitle} title={t.how.policyTitle} />
+        <div className="mt-2">
+          {policies.map((policy, index) => (
+            <Reveal key={policy.heading} variant="rise" index={index}>
+              <article className="grid gap-1.5 border-t border-ink/10 py-4 sm:grid-cols-[3.5rem_1fr] sm:gap-5">
+                <span className="num text-[15px] font-semibold text-gold-dark">
+                  {digits(locale, String(index + 1).padStart(2, "0"))}
+                </span>
+                <div>
+                  <h2 className="text-[18px] font-semibold leading-snug tracking-tight">{policy.heading}</h2>
+                  {policy.body && (
+                    <p className="mt-1 whitespace-pre-line text-[15px] leading-relaxed text-ink-3">{policy.body}</p>
+                  )}
+                </div>
+              </article>
+            </Reveal>
+          ))}
+        </div>
+      </div>
+
+      <div className="mx-auto mt-14 max-w-3xl">
+        <SectionHeading eyebrow={t.how.faqTitle} title={t.how.faqTitle} />
+        <Reveal variant="rise" className="mt-6">
+          <FaqAccordion items={faqs} />
+        </Reveal>
+      </div>
+
       <Reveal variant="scale" className="mt-16">
-        <div className="relative overflow-hidden rounded-[2rem] bg-ink px-6 py-10 text-center text-paper sm:px-10 sm:py-12">
+        <div className="relative overflow-hidden rounded-3xl bg-ink px-6 py-9 text-center text-paper sm:px-10 sm:py-11">
           <div
             className="pointer-events-none absolute -top-24 left-1/2 size-72 -translate-x-1/2 rounded-full bg-gold/15 blur-3xl"
             aria-hidden
@@ -121,7 +162,7 @@ export default async function HowItWorksPage() {
             />
             <Link
               href="/book"
-              className="group mt-7 inline-flex min-h-12 items-center gap-2 rounded-full bg-gold px-7 py-3 font-medium text-ink transition hover:bg-gold-light"
+              className="sheen press group mt-7 inline-flex min-h-12 items-center gap-2 rounded-full bg-gold px-7 py-3 font-medium text-ink transition hover:bg-gold-light"
             >
               <CalendarCheck className="size-5" />
               {t.how.bookAppointment}

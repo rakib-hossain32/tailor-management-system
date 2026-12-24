@@ -23,7 +23,7 @@ export async function HomeServices({
   if (!sections.length) return null;
   return (
     <section className="border-y border-ink/10 bg-paper-2/50">
-      <div className="mx-auto max-w-[1280px] px-4 py-14 sm:px-6 sm:py-20">
+      <div className="mx-auto max-w-[1280px] px-4 py-12 sm:px-6 sm:py-16">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-5">
           <div className="max-w-2xl">
             <SectionHeading

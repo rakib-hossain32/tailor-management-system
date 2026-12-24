@@ -420,13 +420,10 @@ button.tap-row:hover {
   background: rgba(201, 150, 26, 0.06);
 }
 
-/* ---------- public site v16: modern scrollbar + scroll motion ----------
-   Pure-CSS scroll-driven reveals (animation-timeline: view()) — zero
-   JavaScript, zero libraries, nothing to download. Browsers without
-   scroll-timeline support simply show the content, fully visible.
-   Each home section picks the variant that suits it (rise / fade /
-   slide / scale / curtain); stagger comes from --reveal-shift, which
-   moves the animation range so siblings cascade. */
+/* ---------- public site: modern scrollbar + v20 motion ----------
+   IntersectionObserver reveals (see motion/Reveal.tsx) — one tiny
+   shared client component, no animation library, transform/opacity
+   only, so motion never makes the site heavy. */
 html {
   scrollbar-width: thin;
   scrollbar-color: rgba(125, 91, 6, 0.55) transparent;
@@ -447,53 +444,88 @@ html {
   background: var(--color-gold-dark);
 }
 
-@keyframes reveal-rise {
-  from { opacity: 0; transform: translateY(34px); }
-  to { opacity: 1; transform: none; }
+/* v20 motion: IntersectionObserver reveals (motion/Reveal.tsx).
+   Server/no-JS renders content fully visible; the effect arms the
+   hidden state, the observer releases it with a soft cascade.
+   Transform/opacity/clip only — never layout, never heavy. */
+.reveal {
+  transition:
+    opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+    transform 0.85s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+    clip-path 0.95s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms);
+  will-change: opacity, transform;
 }
-@keyframes reveal-fade {
-  from { opacity: 0; }
-  to { opacity: 1; }
+.reveal[data-motion="armed"] { opacity: 0; }
+.reveal-rise[data-motion="armed"] { transform: translateY(44px); }
+.reveal-fade[data-motion="armed"] { transform: translateY(10px); }
+.reveal-slide-left[data-motion="armed"] { transform: translateX(-52px); }
+.reveal-slide-right[data-motion="armed"] { transform: translateX(52px); }
+.reveal-scale[data-motion="armed"] { transform: scale(0.92) translateY(18px); }
+.reveal-curtain[data-motion="armed"] { clip-path: inset(6% 4% 6% 4% round 1.25rem); transform: scale(1.04); }
+.reveal-line[data-motion="armed"] { transform: scaleX(0); }
+.reveal-line { transform-origin: left center; }
+.reveal[data-motion="in"] { opacity: 1; transform: none; clip-path: inset(0 0 0 0 round 0); }
+
+/* scroll-linked journey thread (motion/ProgressLine.tsx) */
+.progress-line {
+  background: linear-gradient(180deg, var(--color-gold) 0%, rgba(201, 150, 26, 0.55) 70%, rgba(201, 150, 26, 0.15) 100%);
+  border-radius: 999px;
 }
-@keyframes reveal-slide-left {
-  from { opacity: 0; transform: translateX(-42px); }
-  to { opacity: 1; transform: none; }
+.progress-line.origin-left {
+  background: linear-gradient(90deg, var(--color-gold) 0%, rgba(201, 150, 26, 0.55) 70%, rgba(201, 150, 26, 0.15) 100%);
 }
-@keyframes reveal-slide-right {
-  from { opacity: 0; transform: translateX(42px); }
-  to { opacity: 1; transform: none; }
+
+/* eyebrow hairline draws itself on load */
+.eyebrow-line {
+  transform-origin: left center;
+  animation: eyebrow-line 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-@keyframes reveal-scale {
-  from { opacity: 0; transform: scale(0.94) translateY(14px); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes reveal-curtain {
-  from { opacity: 0; clip-path: inset(0 0 100% 0); }
-  to { opacity: 1; clip-path: inset(0 0 0 0); }
-}
-@keyframes reveal-line {
+@keyframes eyebrow-line {
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
 }
 
-@supports (animation-timeline: view()) {
-  .reveal {
-    animation-duration: 1ms; /* duration is driven by the timeline */
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-    animation-fill-mode: both;
-    animation-timeline: view();
-    animation-range: entry calc(8% + var(--reveal-shift, 0%)) entry calc(72% + var(--reveal-shift, 0%));
-  }
-  .reveal-rise { animation-name: reveal-rise; }
-  .reveal-fade { animation-name: reveal-fade; }
-  .reveal-slide-left { animation-name: reveal-slide-left; }
-  .reveal-slide-right { animation-name: reveal-slide-right; }
-  .reveal-scale { animation-name: reveal-scale; }
-  .reveal-curtain { animation-name: reveal-curtain; }
-  .reveal-line {
-    transform-origin: left center;
-    animation-name: reveal-line;
-  }
+/* accordion: smooth height via grid rows, one panel at a time */
+.accordion-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.accordion-panel[data-open="true"] { grid-template-rows: 1fr; }
+.accordion-panel > div { overflow: hidden; min-height: 0; }
+
+/* lightbox entrance */
+.lightbox-backdrop { animation: lightbox-fade 0.3s ease both; }
+.lightbox-figure { animation: lightbox-zoom 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes lightbox-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes lightbox-zoom {
+  from { opacity: 0; transform: scale(0.94) translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* tactile press + gold sheen sweep on primary actions */
+.press { transition: transform 0.18s ease, background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease; }
+.press:active { transform: scale(0.97); }
+.sheen { position: relative; overflow: hidden; }
+.sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.35) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .sheen:hover::after { transform: translateX(120%); }
+}
+
+/* compact premium surface shared by v20 public cards/rows */
+.luxe {
+  background: linear-gradient(180deg, #fffefb 0%, #fbf7ee 100%);
+  border: 1px solid rgba(15, 26, 44, 0.09);
+  border-radius: 1.25rem;
+  box-shadow: 0 1px 2px rgba(15, 26, 44, 0.04), 0 14px 34px -24px rgba(15, 26, 44, 0.32);
 }
 
 /* quiet premium hover: gentle lift + image breath, transform/opacity only */
@@ -541,7 +573,13 @@ html {
   .reveal,
   .lift,
   .img-zoom img,
-  .nav-link::after {
+  .nav-link::after,
+  .eyebrow-line,
+  .accordion-panel,
+  .lightbox-backdrop,
+  .lightbox-figure,
+  .press,
+  .sheen::after {
     animation: none !important;
     transition: none !important;
     opacity: 1 !important;
