@@ -14,6 +14,21 @@ export const adminShopEn: Record<string, string> = {
   "পোশাক ও দাম": "Garments & prices",
   "ব্যবহারকারী": "Users",
   "ওয়েবসাইটের লেখা-ছবি": "Website text & photos",
+  "সব সেটিংস": "All settings",
+  "যেটা বদলাতে চান সেটায় ঢুকুন — প্রতিটা বিষয়ের আলাদা পেজ, অল্প করে বদলে সেভ করুন।": "Open the one you want to change — each topic has its own page; change a little and save.",
+  "নাম, ঠিকানা, ফোন, ট্যাগলাইন": "Name, address, phone, tagline",
+  "কোন দিন খোলা, কয়টা থেকে কয়টা": "Which days open, from when to when",
+  "ওয়েবসাইটের মূল রং আর লোগো": "Website colour and logo",
+  "ডেলিভারি, ট্রায়াল, রসিদের লেখা": "Delivery, trial, receipt text",
+  "কোন বার্তা যাবে, কী লেখা থাকবে": "Which messages go, what they say",
+  "কোন পোশাক, মাপের ঘর, মূল দাম": "Garments, measurement fields, base prices",
+  "ব্যবহারকারী ও মজুরি রেট": "Users & wage rates",
+  "কে কী করতে পারবে, গড় মজুরি": "Who can do what, average wages",
+  "পাতার লেখা, সার্ভিস, গ্যালারি, ছবি": "Page text, services, gallery, photos",
+  "রং ও লোগো সেভ করুন": "Save colour & logo",
+  "নিয়ম সেভ করুন": "Save rules",
+  "নতুন অর্ডারে ডেলিভারি আর ট্রায়ালের তারিখ এই নিয়মেই বসবে।": "Delivery and trial dates on new orders follow these rules.",
+
   "পাবলিক ওয়েবসাইটে যা দেখা যায় — পেজের লেখা, সার্ভিসের বিবরণ আর ছবি এখান থেকে বদলান। দোকানের নাম, সময় ও রং বদলাতে দোকানের সেটিংসে যান।":
     "Change what visitors see on the public website — page text, service descriptions and photos. To change the shop name, hours and colour, go to Shop settings.",
 

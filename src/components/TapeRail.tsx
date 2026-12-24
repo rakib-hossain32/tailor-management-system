@@ -29,8 +29,10 @@ import {
   LogOut,
   Database,
   Globe,
+  ChevronDown,
 } from "lucide-react";
-import { Logo } from "./Logo";
+import { BrandMark } from "./ShopBrand";
+import { SETTINGS_MENU } from "./admin/settings/menu";
 import { digits } from "@/lib/i18n/format";
 import { DashboardLanguageSwitch, useDashboardLocale, useDt } from "@/components/i18n/DashboardLocale";
 import type { NavBadges } from "@/server/services/nav-badges";
@@ -49,6 +51,10 @@ interface NavItem {
   /** Attention count key — a pill renders when the count is > 0. */
   badge?: keyof NavBadges;
   badgeTone?: "gold" | "red" | "soft";
+  /** Expandable sub-menu (Settings): each child is its own page. */
+  children?: NavItem[];
+  /** Rendered indented under a parent in the mobile drawer. */
+  indent?: boolean;
 }
 
 function BadgePill({ value, tone = "soft", active = false }: { value: number; tone?: "gold" | "red" | "soft"; active?: boolean }) {
@@ -126,7 +132,7 @@ const GROUPS: NavGroup[] = [
       { href: "/admin/manage", label: "মূল তথ্য বদলান", icon: Database },
       { href: "/admin/notifications", label: "কাস্টমারকে SMS", icon: MessageSquare },
       { href: "/admin/content", label: "ওয়েবসাইটের লেখা-ছবি", icon: Globe },
-      { href: "/admin/settings", label: "দোকানের সেটিংস", icon: Settings },
+      { href: "/admin/settings", label: "দোকানের সেটিংস", icon: Settings, children: SETTINGS_MENU.map((m) => ({ href: m.href, label: m.label, icon: m.icon })) },
     ],
   },
 ];
@@ -134,6 +140,46 @@ const GROUPS: NavGroup[] = [
 function RailLink({ item, pathname, collapsed, badges }: { item: NavItem; pathname: string; collapsed: boolean; badges?: NavBadges }) {
   const t = useDt();
   const active = isActive(pathname, item.href);
+  const inSection = item.children?.some((c) => isActive(pathname, c.href)) ?? false;
+  const [userOpen, setUserOpen] = useState<boolean | null>(null);
+  const open = userOpen ?? (inSection || active);
+  if (item.children && !collapsed) {
+    const Icon = item.icon;
+    return (
+      <div>
+        <button
+          type="button"
+          onClick={() => setUserOpen(!open)}
+          aria-expanded={open}
+          className={`group flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[14px] leading-snug transition-colors ${
+            inSection || active ? "bg-gold-light/80 font-medium text-ink" : "text-ink-2 hover:bg-gold-light/70 hover:text-ink"
+          }`}
+        >
+          <Icon className="size-4 shrink-0 text-gold-dark" />
+          <span className="flex-1 truncate">{t(item.label)}</span>
+          <ChevronDown className={`size-4 shrink-0 text-stone transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
+        </button>
+        {open && (
+          <div className="mb-1 ml-[1.35rem] space-y-0.5 border-l border-dashed border-gold/50 pl-2 pt-1">
+            <Link href={item.href} className={`block rounded-lg px-2.5 py-1.5 text-[13.5px] ${pathname === item.href ? "bg-ink font-medium text-white" : "text-ink-2 hover:bg-gold-light/70 hover:text-ink"}`}>
+              {t("সব সেটিংস")}
+            </Link>
+            {item.children.map((child) => {
+              const childActive = isActive(pathname, child.href);
+              const ChildIcon = child.icon;
+              return (
+                <Link key={child.href} href={child.href} aria-current={childActive ? "page" : undefined}
+                  className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13.5px] ${childActive ? "bg-ink font-medium text-white" : "text-ink-2 hover:bg-gold-light/70 hover:text-ink"}`}>
+                  <ChildIcon className={`size-3.5 shrink-0 ${childActive ? "text-gold" : "text-gold-dark/70"}`} />
+                  <span className="truncate">{t(child.label)}</span>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
+  }
   const Icon = item.icon;
   const badgeValue = item.badge ? (badges?.[item.badge] ?? 0) : 0;
   return (
@@ -181,14 +227,9 @@ export function TapeRail({ defaultCollapsed = false, badges, shopName = "রহ�
   // (globals.css .admin-main) follows the rail's width, and saved back
   // to the cookie for the next visit.
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
-  const brandMark = (size: number) =>
-    logoUrl ? (
-      // Owner-supplied logo from settings; plain img so any URL works.
-      // eslint-disable-next-line @next/next/no-img-element
-      <img src={logoUrl} alt={shopName} width={size} height={size} className="object-contain" />
-    ) : (
-      <Logo size={size} />
-    );
+  // Shared with the public header: a dead logo URL falls back to the
+  // built-in mark instead of a broken icon + wrapping alt text (v34).
+  const brandMark = (size: number) => <BrandMark logoUrl={logoUrl} name={shopName} size={size} />;
   useEffect(() => {
     document.body.dataset.adminSidebar = collapsed ? "collapsed" : "expanded";
     document.cookie = `admin-sidebar=${collapsed ? "collapsed" : "expanded"}; path=/; max-age=31536000; samesite=lax`;
@@ -205,7 +246,7 @@ export function TapeRail({ defaultCollapsed = false, badges, shopName = "রহ�
         {/* Top Brand Header + collapse toggle (pinned) */}
         <div className="shrink-0">
           <div className={`flex items-center gap-3 border-b border-ink/8 py-3.5 ${collapsed ? "justify-center px-2" : "px-5"}`}>
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-gold-light text-gold-dark ring-1 ring-gold/40">
+            <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-gold-light text-gold-dark ring-1 ring-gold/40">
               {brandMark(24)}
             </div>
             {!collapsed && (
@@ -320,7 +361,7 @@ export function TapeRail({ defaultCollapsed = false, badges, shopName = "রহ�
       <div className="no-print sticky top-0 z-40 border-b border-ink/10 bg-[#fffdf9]/95 text-ink backdrop-blur lg:hidden">
         <div className="flex items-center justify-between gap-3 px-4 py-3">
           <Link href="/admin" className="flex items-center gap-2.5">
-            <div className="flex size-8 items-center justify-center rounded-md bg-gold-light text-gold-dark ring-1 ring-gold/40">
+            <div className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md bg-gold-light text-gold-dark ring-1 ring-gold/40">
               {brandMark(20)}
             </div>
             <div className="hidden leading-tight min-[430px]:block">
@@ -353,7 +394,7 @@ export function TapeRail({ defaultCollapsed = false, badges, shopName = "রহ�
       <Dialog open={mobileOpen} onOpenChange={setMobileOpen}>
         <DialogContent className="flex max-h-[92dvh] w-[92vw] max-w-sm flex-col overflow-hidden border-ink/10 bg-[#fffdf9] p-0 text-ink">
           <div className="flex shrink-0 items-center gap-2.5 border-b border-ink/8 px-5 py-4 pr-14">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-gold-light text-gold-dark">
+            <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md bg-gold-light text-gold-dark">
               {brandMark(20)}
             </span>
             <DialogTitle className="truncate font-display text-lg text-ink">
@@ -372,7 +413,7 @@ export function TapeRail({ defaultCollapsed = false, badges, shopName = "রহ�
                     key={item.href}
                     href={item.href}
                     onClick={() => setMobileOpen(false)}
-                    className={`flex items-center gap-3 rounded-md px-3 py-2 text-[14.5px] ${
+                    className={`flex items-center gap-3 rounded-md py-2 text-[14.5px] ${item.indent ? "pl-9 pr-3 text-[13.5px]" : "px-3"} ${
                       active ? "bg-ink font-medium text-white" : "text-ink-2 hover:bg-gold-light/70"
                     }`}
                   >
@@ -389,7 +430,14 @@ export function TapeRail({ defaultCollapsed = false, badges, shopName = "রহ�
                   {t(group.title)}
                 </div>
                 <div className="grid grid-cols-1 gap-1">
-                  {group.items.map((item) => {
+                  {group.items.flatMap((item) =>
+                    item.children
+                      ? [
+                          item,
+                          ...item.children.map((c) => ({ ...c, indent: true })),
+                        ]
+                      : [item],
+                  ).map((item) => {
                     const active = isActive(pathname, item.href);
                     const Icon = item.icon;
                     return (
@@ -397,7 +445,7 @@ export function TapeRail({ defaultCollapsed = false, badges, shopName = "রহ�
                         key={item.href}
                         href={item.href}
                         onClick={() => setMobileOpen(false)}
-                        className={`flex items-center gap-3 rounded-md px-3 py-2 text-[14.5px] ${
+                        className={`flex items-center gap-3 rounded-md py-2 text-[14.5px] ${item.indent ? "pl-9 pr-3 text-[13.5px]" : "px-3"} ${
                           active
                             ? "bg-ink font-medium text-white"
                             : "text-ink-2 hover:bg-gold-light/70"

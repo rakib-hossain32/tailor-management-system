@@ -31,7 +31,7 @@ export async function ShopHoursSection({ hours }: { hours: ShopHour[] }) {
       </CardHeader>
       <CardContent>
         <form action={updateShopHours} className="space-y-3">
-          <input type="hidden" name="return_path" value="/admin/settings#settings-hours" />
+          <input type="hidden" name="return_path" value="/admin/settings/hours" />
           {WEEKDAY_BN.map((label, weekday) => {
             const row = hoursByWeekday.get(weekday);
             const closed = row?.closed ?? weekday === 5;

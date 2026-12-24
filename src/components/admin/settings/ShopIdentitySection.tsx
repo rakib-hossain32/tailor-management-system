@@ -27,7 +27,7 @@ export async function ShopIdentitySection({ shop }: { shop: Shop }) {
       </CardHeader>
       <CardContent>
         <form action={updateShopInfo} className="space-y-4">
-          <input type="hidden" name="return_path" value="/admin/settings#settings-shop" />
+          <input type="hidden" name="return_path" value="/admin/settings/shop" />
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="st-name-bn">{t("দোকানের নাম (বাংলা) *")}</Label>

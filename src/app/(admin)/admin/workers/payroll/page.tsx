@@ -114,26 +114,50 @@ export default async function PayrollPage({
             key={key}
             asChild
             variant={period.key === key ? "default" : "outline"}
-            className="min-h-11 px-5"
+            className="min-h-11 flex-1 px-3 sm:flex-none sm:px-5"
           >
             <Link href={`/admin/workers/payroll?period=${key}`}>{t(label)}</Link>
           </Button>
         ))}
-        <span className="num ml-auto text-[14.5px] text-ink-3">
+        <span className="num w-full text-[13.5px] text-ink-3 sm:ml-auto sm:w-auto sm:text-[14.5px]">
           {shop.nameBn} · {period.label}
         </span>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid auto-rows-fr grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         {[
-          ["জমা মজুরি (QC পাস)", money(locale, grandEarned)],
-          ["চলমান কাজের সম্ভাব্য", money(locale, grandPending)],
-          ["মাসিক বেতন মোট", money(locale, salaryTotal)],
-          ["মোট দায় (জমা + চলমান)", money(locale, grandEarned + grandPending)],
-        ].map(([label, value]) => (
-          <div key={label} className="stat-tile">
-            <div className="smallcaps text-stone">{t(label)}</div>
-            <div className="num mt-1.5 text-[24px] leading-none font-semibold">{value}</div>
+          {
+            label: "জমা মজুরি",
+            sub: t("QC পাস হলেই যোগ হয়"),
+            value: money(locale, grandEarned),
+            total: false,
+          },
+          {
+            label: "চলমান সম্ভাব্য মজুরি",
+            sub: t("কাজ শেষ ও QC পাস হলে"),
+            value: money(locale, grandPending),
+            total: false,
+          },
+          {
+            label: "মাসিক বেতন মোট",
+            sub: t("{n} জন বেতনভুক্ত কারিগর", { n: digits(locale, salaryRows.length) }),
+            value: money(locale, salaryTotal),
+            total: false,
+          },
+          {
+            label: "মোট জমা+চলমান",
+            sub: t("সব মিলিয়ে দায়"),
+            value: money(locale, grandEarned + grandPending),
+            total: true,
+          },
+        ].map((card) => (
+          <div
+            key={card.label}
+            className={`payroll-kpi${card.total ? " payroll-kpi-total" : ""}`}
+          >
+            <div className="payroll-kpi-label">{t(card.label)}</div>
+            <div className="payroll-kpi-sub">{card.sub}</div>
+            <div className="payroll-kpi-value num">{card.value}</div>
           </div>
         ))}
       </div>
@@ -151,7 +175,7 @@ export default async function PayrollPage({
                     {r.w.name.charAt(0)}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block font-medium">{r.w.name}</span>
+                    <span className="block truncate font-medium">{r.w.name}</span>
                     <span className="num mt-0.5 block text-[13.5px] text-ink-3">
                       {t(
                         r.w.role === "cutting"
@@ -165,7 +189,7 @@ export default async function PayrollPage({
                     </span>
                   </span>
                   <span className="shrink-0 text-right">
-                    <span className="num block text-[17px] font-semibold">
+                    <span className="num block text-[17px] font-semibold whitespace-nowrap">
                       {money(locale, r.earned)}
                     </span>
                     <span className="num block text-[12.5px] text-stone">
@@ -194,7 +218,7 @@ export default async function PayrollPage({
                     {r.w.name.charAt(0)}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2 font-medium">
+                    <span className="flex min-w-0 items-center gap-2 font-medium">
                       {r.w.name}
                       <Badge variant="outline">{t("মাসিক বেতন")}</Badge>
                     </span>
@@ -202,7 +226,7 @@ export default async function PayrollPage({
                       {t("চলমান কাজ {open}টি · পাস {passed}টি", { open: digits(locale, r.open), passed: digits(locale, r.passed) })}
                     </span>
                   </span>
-                  <span className="num shrink-0 text-[17px] font-semibold">
+                  <span className="num shrink-0 text-[17px] font-semibold whitespace-nowrap">
                     {money(locale, r.w.monthlySalary ?? 0)}
                     <span className="block text-right text-[12.5px] font-normal text-stone">
                       {t("প্রতি মাসে")}

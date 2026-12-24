@@ -31,7 +31,7 @@ export async function SmsSection({
       </CardHeader>
       <CardContent>
         <form action={updateSmsSettings} className="space-y-4">
-          <input type="hidden" name="return_path" value="/admin/settings#settings-sms" />
+          <input type="hidden" name="return_path" value="/admin/settings/sms" />
           <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-ink/8 bg-paper/60 px-3.5 py-3">
             <input
               type="checkbox"
