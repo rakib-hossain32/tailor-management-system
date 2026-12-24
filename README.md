@@ -2,19 +2,20 @@
 
 **একটি দোকানের পুরো কাজ — বুকিং, মাপ, অর্ডার, কারিগরের কাজ ও QC, পেমেন্ট-বকেয়া, রিপোর্ট — এক জায়গায়, পুরোপুরি বাংলায়, ফোন ও ট্যাবলেট-প্রথম ডিজাইনে।**
 
-TailorPro is a Bengali-first, single-shop tailor management system with a public website, a guided order workflow for the owner, a minimal-tap dashboard for workers, and privacy-safe order tracking for customers. It is built to run a real shop: measurements are immutable versioned records, orders carry a measurement snapshot, work moves through a strict cutting → stitching → finishing → QC state machine, and money is tracked to the paisa.
+TailorPro is a Bengali-first, single-shop tailor management system with a bilingual (বাংলা / English) public website, a guided order workflow for the owner, a minimal-tap dashboard for workers, and privacy-safe order tracking for customers. It is built to run a real shop: measurements are immutable versioned records, orders carry a measurement snapshot, work moves through a strict cutting → stitching → finishing → QC state machine, and money is tracked to the paisa.
 
 ---
 
 ## Features — যা যা আছে
 
 ### Public website — গ্রাহকের জন্য
-- Premium, mobile/tablet-first public site: home, services & prices, about, gallery, how-it-works, contact, privacy, terms.
-- **No invented information:** every public fact (shop name, address, phone, opening hours, prices, statistics, testimonials, page text, footer) is edited by the owner in the admin panel, stored in the backend, and rendered exactly as entered.
-- Online appointment booking with real slot availability (opening hours + weekly holiday from settings), and a downloadable appointment slip (PDF).
+- Premium, mobile/tablet-first public site: home, services & prices, about, gallery (tap-to-enlarge lightbox with swipe/keyboard), how-it-works (step thread, policy summary, single-open FAQ), contact, privacy, terms.
+- **বাংলা / English, visitor's choice:** a stitched-label language pill in the header (বাংলা default, choice remembered for a year, `?lang=en|bn` deep links). Language is resolved **on the server** — only the chosen language is rendered and sent, so there is no double load, no translation widget and no performance cost. Digits, dates, prices, phone numbers and opening hours switch with the language; order numbers stay Latin. Booking and tracking are fully bilingual, including slot labels and error messages.
+- **No invented information:** every public fact (shop name, address, phone, opening hours, prices, statistics, testimonials, page text, footer) is edited by the owner in the admin panel, stored in the backend, and rendered exactly as entered. English fields sit beside the Bengali ones in the content editor; an empty English field falls back to Bengali, never to a blank. Known placeholder/dummy text from early seed data is scrubbed at render time so it can never reach visitors.
+- Online appointment booking with real slot availability (opening hours + weekly holiday from settings; time chosen from a dropdown, booked slots shown disabled), form first on mobile, and a downloadable appointment slip (PDF). Ten people booking the same slot at once: exactly one succeeds, the rest get a clear Bengali “slot taken” message — enforced by a database lock, not by luck.
 - **Privacy-safe order tracking:** phone + order number shows only status, delivery/trial date and due amount — never measurements, address, phone or worker data.
-- SEO/share ready: OpenGraph/Twitter share cards, canonical URLs, `sitemap.xml`, `robots.txt`, web manifest, and LocalBusiness structured data built from owner settings.
-- Customer portal with phone OTP (when an SMS provider is configured).
+- SEO/share ready per language: OpenGraph/Twitter share cards, canonical URLs, `hreflang` alternates, `sitemap.xml`, `robots.txt`, web manifest, and LocalBusiness structured data built from owner settings only.
+- Customer login by phone + one-time code (when an SMS provider is configured), a registration page that explains the real account path (book or visit → the shop adds you to the customer book → log in with a code; there is no password signup to weaken security), and a bilingual staff login — all in one shared premium auth shell.
 
 ### Guided order chain — মালিকের জন্য
 - Five separate pages with automatic page-to-page progression: **ধাপ ১ কাস্টমার → ২ মাপ → ৩ অর্ডার → ৪ কাজ ও QC → ৫ ট্রায়াল ও ডেলিভারি**, with a step strip on every page.
@@ -46,9 +47,11 @@ TailorPro is a Bengali-first, single-shop tailor management system with a public
 - Public-site content is searchable and editable page by page (পাতার লেখা); publish/unpublish controls what visitors see.
 
 ### Design & language
-- Bengali-first throughout; **Hind Siliguri** for writing, **Tiro Bangla** for every displayed number, **IBM Plex Mono** only for Latin data (order numbers, codes).
-- Quiet, premium, ultra-modern design; phone/tablet-first, desktop secondary; loading skeletons, Bengali error messages with retry, and pending states on submit buttons everywhere.
-- Lightweight per-section scroll animations on the public site (pure CSS, zero animation libraries, reduced-motion safe) and a custom scrollbar.
+- Bengali-first throughout; **Hind Siliguri** for writing, **Tiro Bangla** for every displayed number, **IBM Plex Mono** only for Latin data (order numbers, codes). The Bengali view is kept pure — stray English seed words are mapped to Bengali at render time.
+- Quiet, premium, ultra-modern design; phone/tablet-first, desktop secondary; loading skeletons, Bengali error messages with retry, and pending states on submit buttons everywhere. Sparse content is kept compact and tidy in little space — paired panels share one equal-height frame, inputs and buttons in a set always match.
+- **One woven-ink identity** across the site: dark woven fabric, a stitched gold seam and chalk rings (shared `WovenDecor`) on the login/register brand side, contact address and opening-hours blocks, services special-services panel and how-it-works call-to-action; a needle-and-thread “R” logo in header, footer, admin and worker views.
+- **Hero — a tailor's cutting table, one unified scene** (never text-one-side/image-other-side): walnut table in perspective, cloth with chalk cutting lines, scissors, thread spools, buttons and pins, copy woven over the scene. A gold seam auto-stitches on load; a large metallic needle follows the cursor — or a finger on touch — sewing a dashed gold stitch trail that fades behind it. Transform/opacity only, no animation libraries, reduced-motion and no-JS visitors get the finished scene.
+- Lightweight per-section scroll animations on the public site (IntersectionObserver reveals, count-up statistics centred on every device, scroll-drawn progress threads, zero animation libraries, reduced-motion safe), a shine sweep on every button variant, and a custom scrollbar.
 
 ---
 
@@ -72,7 +75,8 @@ The codebase is modular, industry-standard style: one module per concern, schema
 ```text
 src/
   app/
-    (public)/        Public site: home, services, book, track, about, gallery…
+    (public)/        Public site: home, services, book, track, about, gallery,
+                     contact, how-it-works, login, register, staff-login…
     (admin)/admin/   Owner panel: start (guided chain), orders, customers,
                      tasks, workers, payments, reports, settings, content…
     (worker)/worker/ Worker dashboard, task detail, earnings
@@ -82,10 +86,15 @@ src/
     sitemap.ts · robots.ts · manifest.ts · apple-icon.tsx
     error.tsx · global-error.tsx · not-found.tsx
   components/
-    public/          Header, footer, service cards, motion/Reveal, hours
+    public/          Header, footer, LanguageSwitch, WovenDecor, ServiceCard,
+                     ServiceDetails, GalleryGrid, FaqAccordion, hours
+      home/          Hero (cutting-table scene + cursor needle), stats,
+                     services, process, testimonials, tracking, visit CTA
+      auth/          AuthShell (login / register / staff-login)
+      motion/        Reveal, CountUp, ProgressLine
     admin/           FlowSteps, CustomerStep, MeasurementStep, settings sections
     worker/          StageStrip, TaskCard, ProblemNoteForm
-    ui/              Shared primitives
+    ui/              Shared primitives (Button carries the shine sweep)
   lib/               format (Bengali digits/phones), units, barcode, seo,
                      rate-limit, auth/session, order-status, worker-flow
     i18n/            locale, format, content-en (owner English fields)
@@ -254,7 +263,8 @@ OTP এবং rate limits একটি app process-এর memory-তে থা�
 - `npm run check` — ESLint + TypeScript, দুটোই পরিষ্কার থাকতে হবে।
 - `npm run build` — production build সফল হতে হবে।
 - `npm run test:integration` — শুধু loopback database ও `LOCAL_DEMO_MODE=true` configuration-এ চলে (development server চালু থাকতে হবে)। এটি test records তৈরি করে এবং শেষে সেগুলোই মুছে দেয়; auth/role scoping, measurement snapshot, concurrent payment idempotency, OTP portal, concurrent same-slot booking (একজনই পায়), due-block/override যাচাই করে।
-- বড় পরিবর্তনের পর হাতে যাচাই করুন: booking → খাতায় নিন → মাপ → অর্ডার → কাটিং/সেলাই/ফিনিশিং + QC → ট্রায়াল → payment → ডেলিভারি, এবং public tracking-এ শুধু status/delivery/due দেখায় কিনা।
+- Industry-standard pass সম্পন্ন (শুধু local test database-এ, live site-এ নয়): security (role scoping, tampered cookie, rate limit, secret leak, tracking privacy), full order cycle, concurrency (একই slot-এ ১০টি booking → ১টি সফল), performance, bad input (malformed JSON, SQLi/XSS আকারের input-এ পরিষ্কার Bengali error), backup/restore।
+- বড় পরিবর্তনের পর হাতে যাচাই করুন: booking → খাতায় নিন → মাপ → অর্ডার → কাটিং/সেলাই/ফিনিশিং + QC → ট্রায়াল → payment → ডেলিভারি, public tracking-এ শুধু status/delivery/due দেখায় কিনা, এবং বাংলা/English দুই view-তেই public page-গুলো ঠিক আসে কিনা।
 
 ## Deployment notes — লাইভ করা
 
@@ -277,13 +287,13 @@ OTP এবং rate limits একটি app process-এর memory-তে থা�
 
 ## Status & roadmap
 
-বর্তমান অবস্থা: public site, guided order chain, worker dashboard, settings/customization, reports/PDF এবং industry-standard testing pass (security, full cycle, concurrency, performance, bad input, backup/restore) সম্পন্ন।
+বর্তমান অবস্থা: বাংলা + English দ্বিভাষিক public site (server-side ভাষা, stitched-label language pill), cutting-table hero ও cursor needle, login/register/staff-login, guided order chain, worker dashboard, settings/customization, reports/PDF, code-structure refactor (services = writes, queries = reads) এবং industry-standard testing pass (security, full cycle, concurrency, performance, bad input, backup/restore) সম্পন্ন। Admin ও worker panel বাংলায়; customer portal-ও আপাতত বাংলায়।
 
 পরবর্তী পরিকল্পনা:
 
-- বাংলা + English দ্বিভাষিক public site (ভাষা বেছে নেওয়ার বোতামসহ)।
-- আসল SMS provider সংযোগ (বর্তমানে message queue/log হয়; webhook adapter তৈরি)।
+- আসল SMS provider সংযোগ (বর্তমানে message queue/log হয়; webhook adapter তৈরি) — চালু হলে customer OTP login live হবে।
 - প্রয়োজনে এক slot-এ একাধিক booking-এর capacity setting।
+- প্রয়োজনে customer portal-এর English view।
 
 ---
 
