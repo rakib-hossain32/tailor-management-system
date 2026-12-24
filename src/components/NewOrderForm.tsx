@@ -100,6 +100,9 @@ interface NewOrderFormProps {
   workers?: WorkerOption[];
   defaultAssignmentMode?: "auto" | "manual" | "unassigned";
   initialCustomerId?: string;
+  /** Guided chain step 2 hands over the chosen profile + garment. */
+  initialProfileId?: string;
+  initialGarmentId?: string;
 }
 
 function newLine(garment: Garment, key: number): Line {
@@ -143,21 +146,24 @@ function NewOrderFields({
   workers = [],
   defaultAssignmentMode = "auto",
   initialCustomerId,
+  initialProfileId,
+  initialGarmentId,
   draft,
 }: NewOrderFormProps & { draft: OrderDraft | null }) {
+  const initialGarment = garments.find((g) => g.id === initialGarmentId) ?? garments[0];
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<CustomerHit[]>([]);
   const [customer, setCustomer] = useState<CustomerHit | null>(draft?.customer ?? null);
   const [profiles, setProfiles] = useState<Profile[]>([]);
-  const [profileId, setProfileId] = useState(draft?.profileId ?? "");
+  const [profileId, setProfileId] = useState(initialProfileId ?? draft?.profileId ?? "");
   const [lines, setLines] = useState<Line[]>(() =>
-    draft?.customer ? (draft.lines?.length ? draft.lines : [newLine(garments[0], 1)]) : [],
+    draft?.customer ? (draft.lines?.length ? draft.lines : [newLine(initialGarment, 1)]) : [],
   );
   const [delivery, setDelivery] = useState<Date | undefined>(() => {
     if (draft?.delivery) return new Date(`${draft.delivery}T00:00:00`);
     const d = new Date();
-    d.setDate(d.getDate() + garments[0].defaultDeliveryDays);
+    d.setDate(d.getDate() + initialGarment.defaultDeliveryDays);
     return d;
   });
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -233,13 +239,13 @@ function NewOrderFields({
             order_count: 0,
           };
           setCustomer(hit);
-          setLines((prev) => (prev.length ? prev : [newLine(garments[0], 1)]));
+          setLines((prev) => (prev.length ? prev : [newLine(initialGarment, 1)]));
         }
       } catch {
         /* the search box remains available */
       }
     },
-    [garments],
+    [initialGarment],
   );
 
   useEffect(() => {
@@ -437,7 +443,7 @@ function NewOrderFields({
   }
 
   const measureHref = (line: Line) =>
-    `/admin/customers/${customer?.id}/measurements/new?profile=${profileId}&garment=${line.garmentId}&return=/admin/orders/new`;
+    `/admin/start/measurement?customer=${customer?.id}&profile=${profileId}&garment=${line.garmentId}`;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(340px,1fr)]">
@@ -619,8 +625,8 @@ function NewOrderFields({
                     </Button>
                     <Button asChild type="button" variant="gold">
                       <Link
-                        href={`/admin/customers/${customer.id}/measurements/new?profile=${profileId}&return=/admin/orders/new`}
-                        onClick={(event) => void openMeasurements(event, `/admin/customers/${customer.id}/measurements/new?profile=${profileId}&return=/admin/orders/new`)}
+                        href={`/admin/start/measurement?customer=${customer.id}&profile=${profileId}`}
+                        onClick={(event) => void openMeasurements(event, `/admin/start/measurement?customer=${customer.id}&profile=${profileId}`)}
                       >
                         + নতুন মাপ নিন
                       </Link>
@@ -1049,17 +1055,56 @@ function NewOrderFields({
               </Alert>
             )}
 
+            {customer && missing > 0 && (
+              <Alert variant="destructive">
+                <AlertTitle>মাপ ছাড়া অর্ডার নিশ্চিত করা যাবে না</AlertTitle>
+                <AlertDescription>
+                  <span className="num">{missing}</span>টি পোশাকের মাপ নেই। আগে মাপ নিন, তারপর
+                  অর্ডার নিশ্চিত করুন।
+                </AlertDescription>
+              </Alert>
+            )}
+
             <Button
               type="button"
               size="lg"
-              className="w-full"
+              className="min-h-14 w-full text-[16.5px]"
               onClick={submit}
-              disabled={busy || !customer}
+              disabled={busy || !customer || missing > 0 || !profileId}
             >
-              {busy ? "তৈরি হচ্ছে…" : "অর্ডার নিশ্চিত করুন"}
+              {busy
+                ? "তৈরি হচ্ছে…"
+                : !customer
+                  ? "আগে কাস্টমার বাছুন"
+                  : missing > 0
+                    ? "আগে মাপ নিন — তারপর অর্ডার"
+                    : "অর্ডার নিশ্চিত করুন →"}
             </Button>
           </CardContent>
         </Card>
+      </div>
+
+      {/* Phone/tablet: the one primary action always within thumb
+          reach — total + confirm pinned to the bottom of the screen. */}
+      <div className="sticky bottom-3 z-20 col-span-full flex items-center gap-3 rounded-lg border border-ink/15 bg-white p-3 shadow-lg lg:hidden">
+        <div className="min-w-0 flex-1">
+          <div className="smallcaps text-stone">সর্বমোট</div>
+          <div className="num truncate text-[19px] font-semibold">
+            ৳ {total.toLocaleString("en-US")}
+          </div>
+          {customer && missing > 0 && (
+            <div className="text-[12.5px] font-medium text-chalk">মাপ বাকি — আগে মাপ নিন</div>
+          )}
+        </div>
+        <Button
+          type="button"
+          size="lg"
+          className="min-h-14 shrink-0 px-5 text-[16px]"
+          onClick={submit}
+          disabled={busy || !customer || missing > 0 || !profileId}
+        >
+          {busy ? "তৈরি হচ্ছে…" : "অর্ডার নিশ্চিত করুন →"}
+        </Button>
       </div>
     </div>
   );

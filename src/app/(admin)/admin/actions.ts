@@ -53,8 +53,22 @@ export async function updateShopInfo(form: FormData): Promise<void> {
 export async function createAppointment(form: FormData): Promise<void> {
   await perform(form, "/admin/appointments", requireAdmin, (actor) => createBooking(actor, { name: value(form, "name"), phone: value(form, "phone"), purpose: value(form, "purpose"), garments: form.getAll("garments").map(String), date: value(form, "date"), slot: value(form, "time"), notes: value(form, "notes"), status: "confirmed" }), "অ্যাপয়েন্টমেন্ট তৈরি হয়েছে");
 }
+const APPOINTMENT_STATUS_MSG: Record<string, string> = {
+  confirmed: "বুকিং নিশ্চিত হয়েছে — অবস্থা এখন “নিশ্চিত”।",
+  done: "অ্যাপয়েন্টমেন্ট সম্পন্ন হিসেবে চিহ্নিত হয়েছে।",
+  no_show: "কাস্টমার আসেননি হিসেবে চিহ্নিত হয়েছে।",
+  cancelled: "বুকিং বাতিল করা হয়েছে।",
+  booked: "বুকিং আবার “বুকড” অবস্থায় ফেরানো হয়েছে।",
+};
 export async function setAppointmentStatus(form: FormData): Promise<void> {
-  await perform(form, "/admin/appointments", requireAdmin, (actor) => changeAppointmentStatus(actor, value(form, "id"), value(form, "status")), "অ্যাপয়েন্টমেন্টের অবস্থা সংরক্ষিত হয়েছে");
+  const status = value(form, "status");
+  await perform(
+    form,
+    "/admin/appointments",
+    requireAdmin,
+    (actor) => changeAppointmentStatus(actor, value(form, "id"), status),
+    APPOINTMENT_STATUS_MSG[status] ?? "অ্যাপয়েন্টমেন্টের অবস্থা সংরক্ষিত হয়েছে",
+  );
 }
 /**
  * One click from a booking to the customer's measurement page. The
@@ -85,7 +99,10 @@ export async function openCustomerFromAppointment(form: FormData): Promise<void>
     flash(path, "error", "কাস্টমার খাতা খোলা যায়নি — আবার চেষ্টা করুন");
   }
   revalidatePath("/admin", "layout");
-  redirect(`/admin/customers/${customerId}?tab=measurements`);
+  // Guided chain: booking → customer book → straight to step 2
+  // (মাপ), where reuse/new measurement leads automatically to the
+  // order page. No hunting through the profile tabs.
+  redirect(`/admin/start/measurement?customer=${customerId}`);
 }
 export async function autoDistributeTasks(form: FormData): Promise<void> {
   await perform(form, "/admin/tasks", requireAdmin, (actor) => distribute(actor, value(form, "task_id") || undefined), "কাজের বণ্টন সংরক্ষিত হয়েছে");
@@ -93,6 +110,22 @@ export async function autoDistributeTasks(form: FormData): Promise<void> {
 export async function updateAssignmentPolicy(form: FormData): Promise<void> {
   await perform(form, "/admin", requireOwnerOrManager, (actor) => savePolicy(actor, value(form, "mode")), "কাজ বণ্টনের নীতি সংরক্ষিত হয়েছে");
 }
+const TASK_ACTION_MSG: Record<string, string> = {
+  assign: "কারিগর বণ্টন সংরক্ষিত হয়েছে।",
+  unassign: "কাজটি বণ্টন ছাড়া রাখা হয়েছে।",
+  start: "কাজ শুরু হয়েছে।",
+  done: "কাজ শেষ — এখন QC বাকি।",
+  qc: "✓ QC পাস হয়েছে — অর্ডার পরের ধাপে এগিয়ে গেছে।",
+  rework: "কাজ রিওয়ার্কে ফেরানো হয়েছে — অর্ডার ওই ধাপে ফিরে গেছে।",
+  cancel: "কাজ বাতিল করা হয়েছে।",
+};
 export async function moveTask(form: FormData): Promise<void> {
-  await perform(form, "/worker", requireStaff, (actor) => transitionTask(actor, value(form, "id"), { action: value(form, "action"), workerId: value(form, "worker_id"), note: value(form, "note") }), "কাজের পরিবর্তন সংরক্ষিত হয়েছে");
+  const action = value(form, "action");
+  await perform(
+    form,
+    "/worker",
+    requireStaff,
+    (actor) => transitionTask(actor, value(form, "id"), { action, workerId: value(form, "worker_id"), note: value(form, "note") }),
+    TASK_ACTION_MSG[action] ?? "কাজের পরিবর্তন সংরক্ষিত হয়েছে",
+  );
 }

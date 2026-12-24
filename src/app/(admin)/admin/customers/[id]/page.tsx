@@ -121,7 +121,7 @@ export default async function CustomerDetailPage({
               + নতুন মাপ নিন
             </Link>
             <Link
-              href={`/admin/orders/new?customer=${id}`}
+              href={`/admin/start/measurement?customer=${id}`}
               className="rounded-sm border border-ink/30 px-5 py-3 text-[15px] hover:bg-ink/5"
             >
               + অর্ডার

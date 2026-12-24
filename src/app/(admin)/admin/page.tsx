@@ -124,9 +124,9 @@ export default async function DashboardPage({
       .innerJoin(orderItems, eq(tasks.orderItemId, orderItems.id))
       .innerJoin(orders, eq(orderItems.orderId, orders.id))
       .innerJoin(garmentTypes, eq(orderItems.garmentTypeId, garmentTypes.id))
-      .where(inArray(tasks.status, ["assigned", "in_progress", "rework"]))
+      .where(inArray(tasks.status, ["assigned", "in_progress", "rework", "done"]))
       .orderBy(asc(orders.deliveryDate), asc(tasks.assignedAt))
-      .limit(80),
+      .limit(120),
     db.select().from(settings).where(eq(settings.key, "assignment_policy")).limit(1),
   ]);
 
@@ -168,16 +168,33 @@ export default async function DashboardPage({
   const loadByWorkerId = new Map<string, number>();
   for (const w of allWorkers) loadByWorkerId.set(w.id, 0);
   for (const row of openTasks) {
+    if (row.t.status === "done") continue;
     if (row.t.workerId && loadByWorkerId.has(row.t.workerId)) {
       loadByWorkerId.set(row.t.workerId, (loadByWorkerId.get(row.t.workerId) ?? 0) + 1);
     }
   }
 
-  const unassignedTasks = openTasks.filter((r) => !r.t.workerId);
+  const assignableTasks = openTasks.filter((r) => r.t.status !== "done");
+  const unassignedTasks = assignableTasks.filter((r) => !r.t.workerId);
   const displayTasks = [
     ...unassignedTasks,
-    ...openTasks.filter((r) => Boolean(r.t.workerId)),
+    ...assignableTasks.filter((r) => Boolean(r.t.workerId)),
   ].slice(0, 8);
+
+  // ---- আজকের কাজ: one tap from the dashboard to the right page ----
+  const todayAppts = apptRows.filter(
+    (a) => isoDate(new Date(a.startsAt)) === todayISO && !["done", "cancelled", "no_show"].includes(a.status),
+  );
+  const trialToday = active.filter(
+    (r) => r.o.status === "trial_ready" || (r.o.trialDate === todayISO && r.o.status !== "ready"),
+  );
+  const qcWaiting = openTasks.filter((r) => r.t.status === "done");
+  const dueOrders = active
+    .filter((r) => Number(r.o.dueAmount) > 0)
+    .sort((a, b) => a.o.deliveryDate.localeCompare(b.o.deliveryDate))
+    .slice(0, 5);
+  const todayWorkCount =
+    todayAppts.length + trialToday.length + dueToday.length + qcWaiting.length + dueOrders.length;
 
   const kpis = [
     { label: "আজকের নতুন অর্ডার", value: String(newToday.length), sub: "নতুন এন্ট্রি" },
@@ -200,7 +217,7 @@ export default async function DashboardPage({
         <div className="flex flex-wrap items-center gap-2.5">
           <BarcodeScanner />
           <Button asChild size="default">
-            <Link href="/admin/orders/new">+ নতুন অর্ডার</Link>
+            <Link href="/admin/start">+ নতুন অর্ডার শুরু</Link>
           </Button>
           <Button asChild variant="outline" size="default">
             <Link href="/admin/tasks">কাজ বণ্টন বোর্ড</Link>
@@ -233,6 +250,118 @@ export default async function DashboardPage({
             </div>
           ))}
         </div>
+      </Card>
+
+      {/* ==================== আজকের কাজ — one tap to the right page ==================== */}
+      <Card>
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b border-ink/10 pb-3.5">
+          <div>
+            <CardTitle className="text-xl">আজকের কাজ</CardTitle>
+            <CardDescription>
+              {todayWorkCount > 0
+                ? "প্রতিটা সারিতে চাপ দিলেই ঠিক পেজে যাবেন — খুঁজতে হবে না।"
+                : "আজকের জন্য জরুরি কিছু নেই।"}
+            </CardDescription>
+          </div>
+          <Button asChild variant="gold">
+            <Link href="/admin/start">+ নতুন অর্ডার শুরু করুন</Link>
+          </Button>
+        </CardHeader>
+        <CardContent className="pt-3">
+          {todayWorkCount === 0 ? (
+            <p className="py-4 text-[14.5px] text-ink-3">
+              আজ কোনো বুকিং, ট্রায়াল, ডেলিভারি বা QC বাকি নেই।
+            </p>
+          ) : (
+            <ul className="divide-y divide-ink/10">
+              {todayAppts.map((a) => (
+                <li key={`appt-${a.id}`}>
+                  <Link
+                    href={a.customerId ? `/admin/start/measurement?customer=${a.customerId}` : "/admin/start"}
+                    className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 py-2.5 hover:bg-gold-light/30"
+                  >
+                    <Badge variant="gold">আজকের বুকিং</Badge>
+                    <span className="font-medium">{a.name}</span>
+                    <span className="text-[13.5px] text-ink-3">
+                      <span className="num">
+                        {toBnDigits(new Date(a.startsAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Dhaka" }))}
+                      </span>
+                      {" · "}
+                      {a.purpose}
+                    </span>
+                    <span className="ml-auto text-[14px] font-medium text-gold-dark">মাপ ও অর্ডার →</span>
+                  </Link>
+                </li>
+              ))}
+              {qcWaiting.map(({ t, orderId, orderNo, garment }) => (
+                <li key={`qc-${t.id}`}>
+                  <Link
+                    href={`/admin/orders/${orderId}#work`}
+                    className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 py-2.5 hover:bg-gold-light/30"
+                  >
+                    <Badge variant="warning">QC বাকি</Badge>
+                    <span className="code font-medium">{orderNo}</span>
+                    <span className="text-[13.5px] text-ink-3">
+                      {garment} — {STAGE_BN[t.stage] ?? t.stage} শেষ, যাচাই বাকি
+                    </span>
+                    <span className="ml-auto text-[14px] font-medium text-gold-dark">QC করুন →</span>
+                  </Link>
+                </li>
+              ))}
+              {trialToday.map(({ o, c }) => (
+                <li key={`trial-${o.id}`}>
+                  <Link
+                    href={`/admin/orders/${o.id}`}
+                    className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 py-2.5 hover:bg-gold-light/30"
+                  >
+                    <Badge variant="info">ট্রায়াল</Badge>
+                    <span className="code font-medium">{o.orderNo}</span>
+                    <span className="text-[13.5px] text-ink-3">{c.name}</span>
+                    <span className="ml-auto text-[14px] font-medium text-gold-dark">অর্ডার খুলুন →</span>
+                  </Link>
+                </li>
+              ))}
+              {dueToday.map(({ o, c }) => (
+                <li key={`del-${o.id}`}>
+                  <Link
+                    href={`/admin/orders/${o.id}#payment`}
+                    className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 py-2.5 hover:bg-gold-light/30"
+                  >
+                    <Badge variant="success">আজ ডেলিভারি</Badge>
+                    <span className="code font-medium">{o.orderNo}</span>
+                    <span className="text-[13.5px] text-ink-3">
+                      {c.name}
+                      {Number(o.dueAmount) > 0 && (
+                        <>
+                          {" · বকেয়া "}
+                          <span className="num font-medium text-chalk">{taka(o.dueAmount)}</span>
+                        </>
+                      )}
+                    </span>
+                    <span className="ml-auto text-[14px] font-medium text-gold-dark">পেমেন্ট ও ডেলিভারি →</span>
+                  </Link>
+                </li>
+              ))}
+              {dueOrders
+                .filter((r) => r.o.deliveryDate !== todayISO)
+                .map(({ o, c }) => (
+                  <li key={`due-${o.id}`}>
+                    <Link
+                      href={`/admin/orders/${o.id}#payment`}
+                      className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 py-2.5 hover:bg-gold-light/30"
+                    >
+                      <Badge variant="destructive">বকেয়া</Badge>
+                      <span className="code font-medium">{o.orderNo}</span>
+                      <span className="text-[13.5px] text-ink-3">
+                        {c.name} · ডেলিভারি <span className="num">{dateShort(o.deliveryDate)}</span>
+                      </span>
+                      <span className="num ml-auto font-medium text-chalk">{taka(o.dueAmount)}</span>
+                    </Link>
+                  </li>
+                ))}
+            </ul>
+          )}
+        </CardContent>
       </Card>
 
       {/* ==================== WORKER TASK ASSIGNMENT & AUTO-DISTRIBUTION HUB ==================== */}

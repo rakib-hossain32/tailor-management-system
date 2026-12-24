@@ -12,7 +12,7 @@ import { garmentsByAppointment, hasGarmentsColumn, mergeGarmentsIntoNotes } from
 import { authorize, changedFields, choice, page, personFields, present, searchTerms, labelTerm, required, uuid, type Actor, type Input, type ListOptions } from "./ops-common";
 
 const STATES = ["booked", "confirmed", "done", "no_show", "cancelled"];
-const TRANSITIONS: Record<string, string[]> = { booked: ["confirmed", "no_show", "cancelled"], confirmed: ["done", "no_show", "cancelled"], done: [], no_show: ["booked", "confirmed"], cancelled: ["booked", "confirmed"] };
+const TRANSITIONS: Record<string, string[]> = { booked: ["confirmed", "done", "no_show", "cancelled"], confirmed: ["done", "no_show", "cancelled"], done: [], no_show: ["booked", "confirmed"], cancelled: ["booked", "confirmed"] };
 function localTime(start: Date) {
   return new Date(start.getTime() + 6 * 3600000).toISOString().slice(11, 16);
 }

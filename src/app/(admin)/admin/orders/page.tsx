@@ -114,7 +114,7 @@ export default async function OrdersPage({
           <>
             <BarcodeScanner />
             <Button asChild size="lg">
-              <Link href="/admin/orders/new">+ নতুন অর্ডার</Link>
+              <Link href="/admin/start">+ নতুন অর্ডার শুরু</Link>
             </Button>
           </>
         }

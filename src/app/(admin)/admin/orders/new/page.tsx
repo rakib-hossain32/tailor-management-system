@@ -4,7 +4,7 @@ import { asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { garmentTypes, settings, tasks, workers } from "@/db/schema";
 import { NewOrderForm } from "@/components/NewOrderForm";
-import { PageGuide } from "@/components/admin/PageGuide";
+import { FlowSteps } from "@/components/admin/FlowSteps";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +13,7 @@ export const metadata = { title: "নতুন অর্ডার" };
 export default async function NewOrderPage({
   searchParams,
 }: {
-  searchParams: Promise<{ customer?: string }>;
+  searchParams: Promise<{ customer?: string; profile?: string; garment?: string }>;
 }) {
   await requireAdminPage();
   const sp = await searchParams;
@@ -49,28 +49,30 @@ export default async function NewOrderPage({
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
-        <Link href="/admin/orders" className="chalk-link text-[14.5px] text-gold-dark">
-          ← অর্ডার তালিকা
-        </Link>
-        <span className="smallcaps text-stone">নতুন অর্ডার উইজার্ড</span>
+        {sp.customer ? (
+          <Link
+            href={`/admin/start/measurement?customer=${sp.customer}`}
+            className="chalk-link text-[14.5px] text-gold-dark"
+          >
+            ← মাপের ধাপে ফিরুন
+          </Link>
+        ) : (
+          <Link href="/admin/start" className="chalk-link text-[14.5px] text-gold-dark">
+            ← কাস্টমার ধাপ থেকে শুরু করুন
+          </Link>
+        )}
+        <span className="smallcaps text-stone">নতুন অর্ডার</span>
       </div>
 
       <header>
-        <div className="smallcaps text-stone">তিন ধাপে অর্ডার</div>
-        <h1 className="mt-1 text-3xl sm:text-4xl">কাস্টমার → পোশাক ও মাপ → কারিগর বণ্টন ও পেমেন্ট</h1>
+        <h1 className="text-3xl sm:text-4xl">অর্ডার নিশ্চিত করুন</h1>
         <p className="mt-1 max-w-2xl text-[15px] text-ink-3">
-          রিপিট কাস্টমারের ক্ষেত্রে ফোন নম্বর খুঁজলেই সর্বশেষ মাপ স্বয়ংক্রিয়ভাবে যুক্ত হবে এবং কারিগরদের
-          কাজের চাপ অনুযায়ী স্বয়ংক্রিয় বা ম্যানুয়াল কাজ বণ্টন করা যাবে।
+          পোশাক, দাম, অগ্রিম আর ডেলিভারির তারিখ মিলিয়ে নিন। মাপ ছাড়া কোনো পোশাকের অর্ডার নিশ্চিত
+          করা যাবে না — নিশ্চিত হলেই কাজ ও QC-র পেজ খুলবে।
         </p>
       </header>
 
-      <PageGuide
-        items={[
-          ["ধাপ ১ — কাস্টমার", "ফোন নম্বর দিয়ে খুঁজুন; নতুন হলে নাম-ফোন দিলেই প্রোফাইল তৈরি হয়ে যাবে।"],
-          ["ধাপ ২ — পোশাক ও মাপ", "পোশাক বাছুন — আগের মাপ থাকলে নিজে থেকে আসবে, না থাকলে নতুন মাপ নিন। এই মাপের স্ন্যাপশট অর্ডারে সেভ থাকবে।"],
-          ["ধাপ ৩ — বণ্টন ও পেমেন্ট", "কারিগর বণ্টন (অটো/ম্যানুয়াল) আর অগ্রিম পেমেন্ট দিলেই অর্ডার তৈরি, ইনভয়েস প্রিন্ট করা যাবে।"],
-        ]}
-      />
+      <FlowSteps current={3} />
 
       <NewOrderForm
         garments={garments.map((g) => ({
@@ -88,6 +90,8 @@ export default async function NewOrderPage({
         }))}
         defaultAssignmentMode={savedMode}
         initialCustomerId={sp.customer}
+        initialProfileId={sp.profile}
+        initialGarmentId={sp.garment}
       />
     </div>
   );

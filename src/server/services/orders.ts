@@ -74,7 +74,7 @@ export async function createOrder(staff: Actor, body: Input) {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext('tailorpro_order_no'))`);
     const [customer] = await tx.select({ id: customers.id }).from(customers).where(and(eq(customers.id, customerId), eq(customers.isActive, true))).limit(1);
     if (!customer) throw new ApiError(404, "NOT_FOUND", "কাস্টমার পাওয়া যায়নি");
-    const garments = await tx.select({ id: garmentTypes.id, price: garmentTypes.basePrice, code: garmentTypes.code }).from(garmentTypes)
+    const garments = await tx.select({ id: garmentTypes.id, price: garmentTypes.basePrice, code: garmentTypes.code, nameBn: garmentTypes.nameBn }).from(garmentTypes)
       .where(and(inArray(garmentTypes.id, [...new Set(items.map((item) => item.garmentId))]), eq(garmentTypes.isActive, true)));
     const garmentMap = new Map(garments.map((garment) => [garment.id, garment]));
     const resolved: (Item & { priceCents: number; code: string })[] = [];
@@ -98,6 +98,10 @@ export async function createOrder(staff: Actor, body: Input) {
           setId = current?.id ?? null;
         }
       }
+      // An order line without a measurement snapshot is a dead end
+      // in the shop — cutting cannot start. Block it here, not just
+      // in the UI (owner-approved rule, 2026-12-24).
+      if (!setId) throw new ApiError(422, "MEASUREMENT_REQUIRED", `${garment.nameBn} পোশাকের মাপ নেই — আগে মাপ নিন, তারপর অর্ডার নিশ্চিত করুন`);
       const priceCents = item.priceCents ?? money(Number(garment.price), "পোশাকের মূল্য");
       subtotalCents += priceCents * item.quantity;
       if (!Number.isSafeInteger(subtotalCents) || subtotalCents > Math.round(MAX_MONEY * 100)) throw new ApiError(422, "VALIDATION_ERROR", "অর্ডারের মোট মূল্য সীমার বাইরে");

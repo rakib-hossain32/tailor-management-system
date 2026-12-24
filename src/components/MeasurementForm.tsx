@@ -89,6 +89,7 @@ export function MeasurementForm({
   returnTo,
   latest,
   measuredBy,
+  hideSelectors = false,
 }: {
   customerId: string;
   profiles: FormProfile[];
@@ -98,6 +99,13 @@ export function MeasurementForm({
   returnTo?: string | null;
   latest: Record<string, LatestSet | undefined>;
   measuredBy?: string;
+  /**
+   * Guided-chain step 2 already chose profile + garment with big
+   * touch chips and shows the previous measurement itself — hide
+   * the form's own selectors so there is exactly one place to
+   * choose (the parent remounts this form when the choice changes).
+   */
+  hideSelectors?: boolean;
 }) {
   const router = useRouter();
   const [profileId, setProfileId] = useState(initialProfileId ?? profiles[0]?.id ?? "");
@@ -245,6 +253,8 @@ export function MeasurementForm({
       {/* controls */}
       <Card>
         <CardContent className="flex flex-wrap items-end gap-4 pt-5">
+          {!hideSelectors && (
+          <>
           <div className="space-y-1.5">
             <Label>মাপ কার (প্রোফাইল)</Label>
             <Select value={profileId} onValueChange={(id) => selectMeasurement(id, garmentId)}>
@@ -293,6 +303,8 @@ export function MeasurementForm({
               </SelectContent>
             </Select>
           </div>
+          </>
+          )}
 
           <div className="ml-auto space-y-1.5">
             <Label>ইউনিট</Label>
@@ -313,10 +325,11 @@ export function MeasurementForm({
           </div>
         </CardContent>
 
-        <Separator />
-
-        <CardContent className="flex flex-wrap items-center gap-3 pt-4">
-          {prev ? (
+        {!hideSelectors && (
+          <>
+            <Separator />
+            <CardContent className="flex flex-wrap items-center gap-3 pt-4">
+              {prev ? (
             <>
               <Badge>আগের মাপ v{prev.version}</Badge>
               <span className="text-[14.5px] text-ink-3">
@@ -330,8 +343,10 @@ export function MeasurementForm({
           ) : (
             <Badge variant="gold">এই পোশাকের জন্য কোনো মাপ নেই — প্রথমবার নিচ্ছেন</Badge>
           )}
-          {profile?.bodyNotes && <span className="text-ink-3">শারীরিক নোট: {profile.bodyNotes}</span>}
-        </CardContent>
+              {profile?.bodyNotes && <span className="text-ink-3">শারীরিক নোট: {profile.bodyNotes}</span>}
+            </CardContent>
+          </>
+        )}
       </Card>
 
       <div className="grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
@@ -457,7 +472,7 @@ export function MeasurementForm({
                                   type="button"
                                   variant="outline"
                                   size="sm"
-                                  className="num h-7 w-8 px-0 text-[13px]"
+                                  className="num h-10 min-w-11 px-0 text-[15px]"
                                   onClick={() => appendFraction(f.key, fr)}
                                   aria-label={`ভগ্নাংশ ${fr} যোগ করুন`}
                                 >
@@ -559,9 +574,9 @@ export function MeasurementForm({
               </Alert>
             )}
 
-            <div className="flex flex-wrap items-center gap-3 border-t border-ink/15 pt-4">
-              <Button type="button" size="lg" onClick={save} disabled={saving || blocking.length > 0}>
-                {saving ? "সেভ হচ্ছে…" : "নতুন ভার্সন হিসেবে সেভ করুন"}
+            <div className="flex flex-wrap items-center gap-3 border-t border-ink/15 pt-4 max-lg:sticky max-lg:bottom-3 max-lg:z-20 max-lg:rounded-lg max-lg:border max-lg:border-ink/15 max-lg:bg-white max-lg:p-3 max-lg:shadow-lg">
+              <Button type="button" size="lg" className="min-h-12 flex-1 sm:flex-none" onClick={save} disabled={saving || blocking.length > 0}>
+                {saving ? "সেভ হচ্ছে…" : returnTo ? "মাপ সেভ করে এগিয়ে যান →" : "নতুন ভার্সন হিসেবে সেভ করুন"}
               </Button>
               <Button
                 type="button"

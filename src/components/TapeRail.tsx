@@ -88,7 +88,7 @@ const GROUPS: NavGroup[] = [
     title: "বিক্রি ও অর্ডার",
     items: [
       { href: "/admin/orders", label: "অর্ডার তালিকা", icon: ClipboardList, badge: "orders", badgeTone: "soft" },
-      { href: "/admin/orders/new", label: "নতুন অর্ডার", icon: PlusCircle },
+      { href: "/admin/start", label: "নতুন অর্ডার শুরু", icon: PlusCircle },
       { href: "/admin/orders/board", label: "কানবান বোর্ড", icon: Kanban },
       { href: "/admin/orders/overdue", label: "ওভারডিউ তালিকা", icon: AlertTriangle, badge: "overdue", badgeTone: "red" },
     ],
@@ -159,6 +159,10 @@ function RailLink({ item, pathname, collapsed, badges }: { item: NavItem; pathna
 
 function isActive(pathname: string, href: string) {
   if (href === "/admin") return pathname === "/admin";
+  // The guided chain: step 3 lives at /admin/orders/new but belongs
+  // to the "নতুন অর্ডার শুরু" entry.
+  if (href === "/admin/start")
+    return pathname.startsWith("/admin/start") || pathname === "/admin/orders/new";
   if (href === "/admin/orders") return pathname === "/admin/orders";
   if (href === "/admin/customers") return pathname === "/admin/customers";
   if (href === "/admin/workers") return pathname === "/admin/workers";
@@ -183,12 +187,12 @@ export function TapeRail({ defaultCollapsed = false, badges }: { defaultCollapse
     <>
       {/* Desktop Executive Sidebar — collapsible to an icon rail */}
       <aside
-        className={`no-print fixed inset-y-0 left-0 z-40 hidden flex-col justify-between border-r border-gold/25 bg-ink text-paper select-none transition-[width] duration-250 lg:flex ${
+        className={`no-print fixed inset-y-0 left-0 z-40 hidden h-dvh flex-col border-r border-gold/25 bg-ink text-paper select-none transition-[width] duration-250 lg:flex ${
           collapsed ? "w-[4.5rem]" : "w-64"
         }`}
       >
-        {/* Top Brand Header + collapse toggle */}
-        <div>
+        {/* Top Brand Header + collapse toggle (pinned) */}
+        <div className="shrink-0">
           <div className={`flex items-center gap-3 border-b border-white/10 py-3.5 ${collapsed ? "justify-center px-2" : "px-5"}`}>
             <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-gold/15 text-gold ring-1 ring-gold/40">
               <Logo size={24} />
@@ -229,8 +233,13 @@ export function TapeRail({ defaultCollapsed = false, badges }: { defaultCollapse
             </div>
           )}
 
-          {/* Navigation — dashboard standalone, then grouped sections */}
-          <nav className="px-3 py-2" aria-label="অ্যাডমিন নেভিগেশন">
+        </div>
+
+        {/* Navigation — dashboard standalone, then grouped sections.
+            This area scrolls on its own: with ~19 links the lower
+            items must always be reachable, whatever the screen
+            height, while header and footer stay pinned. */}
+        <nav className="thin-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-2" aria-label="অ্যাডমিন নেভিগেশন">
             <div className="mb-2 space-y-0.5">
               {TOP_ITEMS.map((item) => (
                 <RailLink key={item.href} item={item} pathname={pathname} collapsed={collapsed} badges={badges} />
@@ -251,11 +260,10 @@ export function TapeRail({ defaultCollapsed = false, badges }: { defaultCollapse
                 </div>
               </div>
             ))}
-          </nav>
-        </div>
+        </nav>
 
-        {/* Footer — staff entry points only (worker view is not linked from admin) */}
-        <div className="border-t border-white/10 bg-black/20 px-4 py-2.5">
+        {/* Footer — pinned, always reachable (settings + logout) */}
+        <div className="shrink-0 border-t border-white/10 bg-black/20 px-4 py-2.5">
           {collapsed ? (
             <form action={logoutStaff} className="flex justify-center">
               <Button
@@ -309,7 +317,7 @@ export function TapeRail({ defaultCollapsed = false, badges }: { defaultCollapse
 
           <div className="flex items-center gap-2">
             <Button asChild variant="gold" size="sm">
-              <Link href="/admin/orders/new">+ অর্ডার</Link>
+              <Link href="/admin/start">+ অর্ডার</Link>
             </Button>
             <Button
               type="button"
@@ -328,8 +336,8 @@ export function TapeRail({ defaultCollapsed = false, badges }: { defaultCollapse
 
       {/* Mobile Slide-Over Navigation Drawer */}
       <Dialog open={mobileOpen} onOpenChange={setMobileOpen}>
-        <DialogContent className="max-h-[90vh] w-[92vw] max-w-sm overflow-y-auto thin-scroll border-gold/30 bg-ink p-0 text-white">
-          <div className="flex items-center gap-2.5 border-b border-white/10 px-5 py-4 pr-14">
+        <DialogContent className="flex max-h-[92dvh] w-[92vw] max-w-sm flex-col overflow-hidden border-gold/30 bg-ink p-0 text-white">
+          <div className="flex shrink-0 items-center gap-2.5 border-b border-white/10 px-5 py-4 pr-14">
             <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-gold/15 text-gold">
               <Logo size={20} />
             </span>
@@ -339,7 +347,7 @@ export function TapeRail({ defaultCollapsed = false, badges }: { defaultCollapse
             {/* close (single cross) is rendered by DialogContent */}
           </div>
 
-          <div className="space-y-4 p-4">
+          <div className="thin-scroll min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4">
             <div className="grid grid-cols-1 gap-1">
               {TOP_ITEMS.map((item) => {
                 const active = isActive(pathname, item.href);
@@ -406,6 +414,29 @@ export function TapeRail({ defaultCollapsed = false, badges }: { defaultCollapse
                 পাবলিক ওয়েবসাইট ↗
               </Link>
             </div>
+          </div>
+
+          {/* Pinned drawer footer — settings + logout always reachable */}
+          <div className="flex shrink-0 items-center justify-between border-t border-white/10 bg-black/20 px-5 py-3 text-[14px]">
+            <Link
+              href="/admin/settings"
+              onClick={() => setMobileOpen(false)}
+              className="inline-flex items-center gap-1.5 text-white/85 hover:text-gold"
+            >
+              <Settings className="size-4 text-gold" />
+              সেটিংস
+            </Link>
+            <form action={logoutStaff}>
+              <Button
+                type="submit"
+                variant="ghost"
+                size="sm"
+                className="h-auto gap-1.5 px-1.5 py-1 text-[14px] text-white/85 hover:bg-white/10 hover:text-gold"
+              >
+                <LogOut className="size-4" />
+                লগআউট
+              </Button>
+            </form>
           </div>
         </DialogContent>
       </Dialog>

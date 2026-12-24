@@ -14,14 +14,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { dateBn, isoDate, startOfToday } from "@/lib/format";
 import { createAppointment, openCustomerFromAppointment, setAppointmentStatus } from "../actions";
 import { garmentsByAppointment } from "@/server/services/appointment-garments";
@@ -92,9 +84,12 @@ export default async function AppointmentsPage({
     return isoDate(d);
   };
 
+  // Counts must match the row badges exactly — booked and confirmed
+  // are different states and are counted separately.
   const counts = {
     total: rows.length,
-    confirmed: rows.filter((r) => r.status === "confirmed" || r.status === "booked").length,
+    booked: rows.filter((r) => r.status === "booked").length,
+    confirmed: rows.filter((r) => r.status === "confirmed").length,
     done: rows.filter((r) => r.status === "done").length,
   };
 
@@ -134,7 +129,7 @@ export default async function AppointmentsPage({
               {focusRow.customerId && (
                 <>
                   {" · "}
-                  <Link href={`/admin/customers/${focusRow.customerId}?tab=measurements`} className="chalk-link font-medium">
+                  <Link href={`/admin/start/measurement?customer=${focusRow.customerId}`} className="chalk-link font-medium">
                     কাস্টমারের মাপ ও অর্ডার খুলুন →
                   </Link>
                 </>
@@ -176,9 +171,12 @@ export default async function AppointmentsPage({
           <Button asChild size="sm" variant={dayMode ? "default" : "outline"}>
             <Link href={`/admin/appointments?date=${isoDate(startOfToday())}`}>আজ</Link>
           </Button>
-          <div className="ml-auto flex gap-5 text-[14.5px]">
+          <div className="ml-auto flex flex-wrap gap-x-5 gap-y-1 text-[14.5px]">
             <span>
               মোট <b className="num">{counts.total}</b>
+            </span>
+            <span>
+              বুকড <b className="num">{counts.booked}</b>
             </span>
             <span>
               নিশ্চিত <b className="num">{counts.confirmed}</b>
@@ -197,111 +195,98 @@ export default async function AppointmentsPage({
             <CardDescription>{dayMode ? "সময় অনুযায়ী সাজানো" : "আজ থেকে সামনের সব বুকিং, সময় অনুযায়ী সাজানো"}</CardDescription>
           </CardHeader>
           <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>সময়</TableHead>
-                  <TableHead>কাস্টমার</TableHead>
-                  <TableHead>উদ্দেশ্য</TableHead>
-                  <TableHead>অবস্থা</TableHead>
-                  <TableHead className="text-right">অ্যাকশন</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={5}>
-                      <Empty>{dayMode ? "এই দিনে কোনো অ্যাপয়েন্টমেন্ট নেই।" : "কোনো আসন্ন অ্যাপয়েন্টমেন্ট নেই।"}</Empty>
-                    </TableCell>
-                  </TableRow>
-                )}
+            {rows.length === 0 ? (
+              <Empty>{dayMode ? "এই দিনে কোনো অ্যাপয়েন্টমেন্ট নেই।" : "কোনো আসন্ন অ্যাপয়েন্টমেন্ট নেই।"}</Empty>
+            ) : (
+              <ul className="space-y-3">
                 {rows.map((a) => {
                   const st = STATUS[a.status] ?? STATUS.booked;
                   return (
-                    <TableRow key={a.id}>
-                      <TableCell className="whitespace-nowrap font-medium">
-                        {!dayMode && <div className="num text-[13px] font-normal text-stone">{dateBn(a.startsAt)}</div>}
-                        <span className="num">{timeLabel(new Date(a.startsAt))}</span>
-                      </TableCell>
-                      <TableCell>
-                        <div>{a.name}</div>
-                        <div className="num text-[13px] text-stone">{a.phone.replace("+88", "")}</div>
-                        {a.notes && <div className="text-[13px] text-stone">{a.notes}</div>}
-                      </TableCell>
-                      <TableCell className="text-ink-3">
+                    <li key={a.id} className="rounded-md border border-ink/12 bg-paper/60 p-4">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-[16.5px] font-medium">{a.name}</div>
+                          <div className="num text-[13.5px] text-stone">{a.phone.replace("+88", "")}</div>
+                        </div>
+                        <Badge variant={st.variant} className="text-[13px]">{st.label}</Badge>
+                      </div>
+                      <div className="mt-1.5 text-[14px] text-ink-3">
+                        <span className="num font-medium text-ink">
+                          {!dayMode && `${dateBn(a.startsAt)} · `}
+                          {timeLabel(new Date(a.startsAt))}
+                        </span>
+                        {" · "}
                         {a.purpose}
-                        {(garmentsMap.get(a.id)?.length ?? 0) > 0 && (
-                          <div className="mt-1 text-[13px] text-stone">
-                            বানাতে চান: {(garmentsMap.get(a.id) ?? []).join(", ")}
-                          </div>
-                        )}
+                        {(garmentsMap.get(a.id)?.length ?? 0) > 0 &&
+                          ` · বানাতে চান: ${(garmentsMap.get(a.id) ?? []).join(", ")}`}
                         {a.locationType === "home" && (
-                          <Badge variant="gold" className="ml-2">
-                            হোম ভিজিট
-                          </Badge>
+                          <Badge variant="gold" className="ml-2">হোম ভিজিট</Badge>
                         )}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={st.variant}>{st.label}</Badge>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap justify-end gap-1.5">
-                          {a.customerId ? (
-                            <Button asChild size="sm" variant="gold">
-                              <Link href={`/admin/customers/${a.customerId}?tab=measurements`}>
-                                মাপ ও অর্ডার →
-                              </Link>
+                      </div>
+                      {a.notes && <div className="mt-1 text-[13.5px] text-stone">{a.notes}</div>}
+
+                      <div className="mt-3 space-y-2">
+                        {a.customerId ? (
+                          <Button asChild variant="gold" className="min-h-12 w-full text-[15.5px]">
+                            <Link href={`/admin/start/measurement?customer=${a.customerId}`}>
+                              মাপ ও অর্ডার →
+                            </Link>
+                          </Button>
+                        ) : (
+                          <form action={openCustomerFromAppointment}>
+                            <input type="hidden" name="id" value={a.id} />
+                            <input type="hidden" name="return_path" value={returnPath} />
+                            <Button
+                              type="submit"
+                              variant="gold"
+                              className="min-h-12 w-full text-[15.5px]"
+                              title="বুকিংয়ের নাম-ফোন দিয়েই কাস্টমার খাতা তৈরি হবে — আবার টাইপ করতে হবে না, সোজা মাপের পেজে নিয়ে যাবে"
+                            >
+                              কাস্টমার খাতায় নিন →
                             </Button>
-                          ) : (
-                            <form action={openCustomerFromAppointment}>
-                              <input type="hidden" name="id" value={a.id} />
-                              <input type="hidden" name="return_path" value={returnPath} />
-                              <Button
-                                type="submit"
-                                size="sm"
-                                variant="gold"
-                                title="বুকিংয়ের নাম-ফোন দিয়েই কাস্টমার খাতা তৈরি হবে — আবার টাইপ করতে হবে না, সোজা মাপের পেজে নিয়ে যাবে"
-                              >
-                                কাস্টমার খাতায় নিন →
-                              </Button>
-                            </form>
-                          )}
-                          {["confirmed", "done", "no_show", "cancelled"].map((s) =>
-                            s === a.status ? null : (
+                          </form>
+                        )}
+                        <div className="grid grid-cols-4 gap-1.5">
+                          {["confirmed", "done", "no_show", "cancelled"].map((s) => {
+                            const label =
+                              s === "confirmed" ? "নিশ্চিত" : s === "done" ? "সম্পন্ন" : s === "no_show" ? "এসেন" : "বাতিল";
+                            if (s === a.status) {
+                              // Current state stays visible and clearly
+                              // marked — pressing নিশ্চিত must LOOK done.
+                              return (
+                                <Button
+                                  key={s}
+                                  type="button"
+                                  disabled
+                                  aria-current="true"
+                                  className="min-h-11 bg-ink px-1 text-[13.5px] text-paper disabled:opacity-100"
+                                >
+                                  ✓ {label}
+                                </Button>
+                              );
+                            }
+                            return (
                               <form key={s} action={setAppointmentStatus}>
                                 <input type="hidden" name="id" value={a.id} />
                                 <input type="hidden" name="status" value={s} />
                                 <input type="hidden" name="return_path" value={returnPath} />
                                 <Button
                                   type="submit"
-                                  size="sm"
-                                  variant={
-                                    s === "confirmed"
-                                      ? "default"
-                                      : s === "done"
-                                        ? "outline"
-                                        : "ghost"
-                                  }
-                                  className={s === "cancelled" || s === "no_show" ? "text-chalk" : ""}
+                                  variant={s === "confirmed" ? "default" : "outline"}
+                                  className={`min-h-11 w-full px-1 text-[13.5px] ${s === "cancelled" || s === "no_show" ? "text-chalk" : ""}`}
                                 >
-                                  {s === "confirmed"
-                                    ? "নিশ্চিত"
-                                    : s === "done"
-                                      ? "সম্পন্ন"
-                                      : s === "no_show"
-                                        ? "এসেন"
-                                        : "বাতিল"}
+                                  {label}
                                 </Button>
                               </form>
-                            ),
-                          )}
+                            );
+                          })}
                         </div>
-                      </TableCell>
-                    </TableRow>
+                      </div>
+                    </li>
                   );
                 })}
-              </TableBody>
-            </Table>
+              </ul>
+            )}
           </CardContent>
         </Card>
 

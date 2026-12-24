@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { customerAccounts, garmentSchemaVersions, garmentTypes, measurementProfiles, measurementSets, measurementVersions } from "@/db/schema";
 import { ApiError, isUuid } from "@/lib/api-route";
 import { stringRecord, text } from "@/lib/api-input";
-import { toCm, type Unit } from "@/lib/units";
+import { parseMeasurementInput, toCm, type Unit } from "@/lib/units";
 import { flattenFields, validateMeasurementValues, type MeasurementSchema } from "@/lib/measurements";
 
 import { recordAudit } from "@/server/audit";
@@ -41,7 +41,10 @@ export async function createMeasurement(staff: Actor, input: Input) {
   for (const [key, value] of Object.entries(body.values)) {
     if (!keys.has(key) || (typeof value !== "number" && typeof value !== "string")) throw new ApiError(422, "VALIDATION_ERROR", "মাপের ঘর বা মান সঠিক নয়");
     if (typeof value === "string" && value.trim() === "") continue;
-    const parsed = typeof value === "number" ? value : Number(value.trim());
+    // Fraction glyphs (38½) and Bengali digits are how measurements
+    // are actually typed in the shop — parse them properly instead
+    // of Number(), which rejects them.
+    const parsed = typeof value === "number" ? value : parseMeasurementInput(value);
     if (!Number.isFinite(parsed) || parsed <= 0 || parsed > 1_000_000) throw new ApiError(422, "VALIDATION_ERROR", "মাপ শূন্যের বেশি সঠিক সংখ্যা হতে হবে");
     valuesCm[key] = toCm(parsed, unit);
   }

@@ -4,9 +4,9 @@ import Link from "next/link";
 import { asc, eq } from "drizzle-orm";
 import { Sparkles, CheckCircle2, Clock, ArrowUpDown } from "lucide-react";
 import { db } from "@/db";
-import { garmentTypes, orderItems, orders, tasks, workers } from "@/db/schema";
+import { customers, garmentTypes, orderItems, orders, tasks, workers } from "@/db/schema";
 import { PageHead, Empty } from "@/components/admin/PageHead";
-import { LiveSelectFilter } from "@/components/admin/LiveFilters";
+import { LiveSearchInput, LiveSelectFilter } from "@/components/admin/LiveFilters";
 import { Pagination } from "@/components/admin/Pagination";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -45,7 +45,7 @@ const COLUMNS: { key: string; title: string; statuses: string[] }[] = [
 export default async function TasksPage({
   searchParams,
 }: {
-  searchParams: Promise<{ worker?: string; page?: string; ok?: string; error?: string }>;
+  searchParams: Promise<{ worker?: string; q?: string; page?: string; ok?: string; error?: string }>;
 }) {
   await requireAdminPage();
   const sp = await searchParams;
@@ -61,21 +61,29 @@ export default async function TasksPage({
         orderStatus: orders.status,
         garment: garmentTypes.nameBn,
         qty: orderItems.quantity,
+        customerName: customers.name,
       })
       .from(tasks)
       .innerJoin(orderItems, eq(tasks.orderItemId, orderItems.id))
       .innerJoin(orders, eq(orderItems.orderId, orders.id))
       .innerJoin(garmentTypes, eq(orderItems.garmentTypeId, garmentTypes.id))
+      .innerJoin(customers, eq(orders.customerId, customers.id))
       .orderBy(asc(tasks.assignedAt))
       .limit(600),
     db.select().from(workers).where(eq(workers.isActive, true)).orderBy(asc(workers.name)),
   ]);
 
-  const filtered = sp.worker
+  const byWorker = sp.worker
     ? sp.worker === "unassigned"
       ? allRows.filter((r) => !r.t.workerId)
       : allRows.filter((r) => r.t.workerId === sp.worker)
     : allRows;
+  const q = (sp.q ?? "").trim().toLowerCase().replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d)));
+  const filtered = q
+    ? byWorker.filter((r) =>
+        [r.orderNo, r.customerName, r.garment].some((v) => v.toLowerCase().includes(q)),
+      )
+    : byWorker;
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -122,11 +130,20 @@ export default async function TasksPage({
       <Card>
         <CardContent className="pt-5">
           <div className="flex flex-wrap items-center gap-3">
+            <div className="w-full sm:w-[300px]">
+              <LiveSearchInput
+                param="q"
+                value={sp.q ?? ""}
+                params={sp.worker ? { worker: sp.worker } : {}}
+                placeholder="অর্ডার নং, কাস্টমার বা পোশাক খুঁজুন…"
+                className="h-10"
+              />
+            </div>
             <div className="w-full sm:w-[260px]">
               <LiveSelectFilter
                 param="worker"
                 value={sp.worker ?? "all"}
-                params={{}}
+                params={sp.q ? { q: sp.q } : {}}
                 options={[
                   { value: "all", label: `সবার কাজ (${allRows.length})` },
                   { value: "unassigned", label: `বণ্টন ছাড়া (${allRows.filter((r) => !r.t.workerId).length})` },
@@ -165,7 +182,7 @@ export default async function TasksPage({
               </div>
               <div className="flex-1 space-y-3 p-3">
                 {list.length === 0 && <Empty>এই কলামে পৃষ্ঠায় কিছু নেই।</Empty>}
-                {list.map(({ t, orderId, orderNo, delivery, orderStatus, garment, qty }) => {
+                {list.map(({ t, orderId, orderNo, delivery, orderStatus, garment, qty, customerName }) => {
                   const late = isOverdue(orderStatus, delivery);
                   const worker = workerRows.find((w) => w.id === t.workerId);
                   return (
@@ -187,6 +204,7 @@ export default async function TasksPage({
                       <div className="mt-1.5 truncate text-[15px] font-medium">
                         {garment} <span className="num text-stone">×{qty}</span>
                       </div>
+                      <div className="truncate text-[13px] text-ink-3">{customerName}</div>
                       <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[13px]">
                         <span className={late ? "font-medium text-chalk" : "text-stone"}>
                           {dateShort(delivery)} {late && "· দেরি"}
@@ -212,30 +230,11 @@ export default async function TasksPage({
                       {/* actions stack vertically — no horizontal overflow */}
                       <div className="mt-3 space-y-2 border-t border-ink/10 pt-2.5">
                         {["assigned", "rework"].includes(t.status) && (
-                          <form action={moveTask} className="space-y-1.5">
-                            <input type="hidden" name="id" value={t.id} />
-                            <input type="hidden" name="action" value="assign" />
-                            <input type="hidden" name="return_path" value={`/admin/tasks?worker=${sp.worker ?? "all"}&page=${safePage}`} />
-                            <Select name="worker_id" defaultValue={t.workerId ?? "unassigned"}>
-                              <SelectTrigger
-                                className="h-10 w-full text-[14px]"
-                                aria-label="কারিগর পরিবর্তন"
-                              >
-                                <SelectValue placeholder="কারিগর বাছুন" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="unassigned">— বণ্টন ছাড়া —</SelectItem>
-                                {workerRows.map((w) => (
-                                  <SelectItem key={w.id} value={w.id}>
-                                    {w.name}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            <Button type="submit" className="h-10 w-full" variant="outline">
-                              কারিগর সেভ করুন
-                            </Button>
-                          </form>
+                          <Button asChild variant="outline" className="h-10 w-full">
+                            <Link href={`/admin/orders/${orderId}#work`}>
+                              অর্ডারের পেজে কারিগর বণ্টন করুন →
+                            </Link>
+                          </Button>
                         )}
 
                         <div className="flex flex-col gap-1.5">
@@ -330,7 +329,7 @@ export default async function TasksPage({
           page={safePage}
           totalPages={totalPages}
           basePath="/admin/tasks"
-          params={{ worker: sp.worker }}
+          params={{ worker: sp.worker, q: sp.q }}
           total={filtered.length}
           label="কাজ"
         />

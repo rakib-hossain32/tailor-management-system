@@ -14,7 +14,7 @@ import {
 import { PlusCircleIcon } from "lucide-react";
 
 const ITEMS: { href: string; label: string; hint: string }[] = [
-  { href: "/admin/orders/new", label: "নতুন অর্ডার", hint: "কাস্টমার → পোশাক → মাপ" },
+  { href: "/admin/start", label: "নতুন অর্ডার শুরু", hint: "কাস্টমার → মাপ → অর্ডার" },
   { href: "/admin/customers/new", label: "নতুন কাস্টমার", hint: "নাম ও ফোন" },
   { href: "/admin/customers", label: "মাপ নিন", hint: "কাস্টমার বেছে মাপ নেওয়া" },
   { href: "/admin/payments", label: "পেমেন্ট / বকেয়া", hint: "আয় ও বকেয়া" },

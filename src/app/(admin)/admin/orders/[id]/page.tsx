@@ -19,6 +19,7 @@ import {
   workers,
 } from "@/db/schema";
 import { StatusBadge, DueBadge, UrgentBadge } from "@/components/StatusBadge";
+import { FlowSteps, flowStepForStatus } from "@/components/admin/FlowSteps";
 import { OrderActions } from "@/components/OrderActions";
 import { QuickPayment } from "@/components/QuickPayment";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -45,6 +46,15 @@ const STAGE_BN: Record<string, string> = {
   finishing: "ফিনিশিং",
   buttoning: "বোতাম",
   alteration: "সংশোধন",
+};
+
+const TASK_STATUS: Record<string, { label: string; variant: "secondary" | "info" | "warning" | "success" | "destructive" | "outline" }> = {
+  assigned: { label: "অপেক্ষমাণ", variant: "secondary" },
+  in_progress: { label: "কাজ চলছে", variant: "info" },
+  done: { label: "শেষ — QC বাকি", variant: "warning" },
+  qc_passed: { label: "✓ QC পাস", variant: "success" },
+  rework: { label: "রিওয়ার্ক", variant: "destructive" },
+  cancelled: { label: "বাতিল", variant: "outline" },
 };
 
 export default async function OrderDetailPage({
@@ -106,6 +116,29 @@ export default async function OrderDetailPage({
   const late = isOverdue(o.status, o.deliveryDate);
   const days = daysUntil(o.deliveryDate);
   const meta = statusMeta(o.status);
+  const flowStep = flowStepForStatus(o.status);
+
+  // One plain sentence: what does the owner do next on THIS page?
+  const qcWaiting = itemTasks.filter((t) => t.status === "done");
+  const unassigned = itemTasks.filter((t) => !t.workerId && ["assigned", "rework"].includes(t.status));
+  const nextHint =
+    o.status === "delivered"
+      ? "অর্ডার সম্পন্ন — ডেলিভারি হয়ে গেছে। নতুন অর্ডার শুরু করতে সাইডবারের “নতুন অর্ডার শুরু” চাপুন।"
+      : o.status === "cancelled"
+        ? "অর্ডারটি বাতিল করা হয়েছে।"
+        : qcWaiting.length > 0
+          ? `এখন আপনার কাজ: ${qcWaiting.map((t) => STAGE_BN[t.stage] ?? t.stage).join(", ")} ধাপের QC করুন — নিচে কাজের তালিকায় “QC পাস” বা “রিওয়ার্ক” বাটন আছে।`
+          : unassigned.length > 0 && ["confirmed", "cutting", "stitching", "finishing"].includes(o.status)
+            ? "এখন আপনার কাজ: বণ্টন ছাড়া কাজগুলোতে কারিগর বেছে দিন (নিচের তালিকা), অথবা “স্বয়ংক্রিয় বণ্টন” চাপুন।"
+            : o.status === "trial_ready"
+              ? "ট্রায়ালের জন্য প্রস্তুত — কাস্টমার এলে ট্রায়াল দেখে “রেডি” করুন, বকেয়া থাকলে ডানদিকে পেমেন্ট নিন।"
+              : o.status === "ready"
+                ? Number(o.dueAmount) > 0
+                  ? "পোশাক প্রস্তুত — বকেয়া টাকা নিয়ে ডেলিভারি দিন (ডানদিকে পেমেন্ট ও ডেলিভারি বাটন)।"
+                  : "পোশাক প্রস্তুত ও পরিশোধিত — ডেলিভারি দিয়ে দিন।"
+                : ["confirmed", "cutting", "stitching", "finishing", "alteration"].includes(o.status)
+                  ? "কাজ চলছে — কারিগর ধাপ শেষ করলে এখানেই QC বাটন আসবে, বোর্ডে যেতে হবে না।"
+                  : null;
 
   return (
     <div className="space-y-6">
@@ -187,6 +220,14 @@ export default async function OrderDetailPage({
           <p className="mt-5 border-l-2 border-gold bg-gold-light/40 px-4 py-2.5 text-[14.5px]">{o.notes}</p>
         )}
       </header>
+
+      <FlowSteps current={flowStep} />
+
+      {nextHint && (
+        <p className="rounded-md border border-gold/50 bg-gold-light/35 px-4 py-3 text-[15px]">
+          {nextHint}
+        </p>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(320px,1fr)]">
         <div className="space-y-6">
@@ -292,9 +333,11 @@ export default async function OrderDetailPage({
                     </div>
                     {oi.designNotes && <p className="mt-2 text-[14px] text-ink-3">নোট: {oi.designNotes}</p>}
 
-                    {/* Worker Tasks for this Item */}
-                    <div className="mt-4 rounded-md border border-ink/12 bg-paper/60 p-3.5">
-                      <div className="smallcaps mb-2 text-stone">কারিগর কাজ বণ্টন (কাটিং · সেলাই · ফিনিশিং)</div>
+                    {/* Worker tasks for this item — assignment, progress
+                        and QC all live HERE on the order page (step 4).
+                        The tasks board is only an overview. */}
+                    <div id="work" className="mt-4 scroll-mt-24 rounded-md border border-ink/12 bg-paper/60 p-3.5">
+                      <div className="smallcaps mb-2 text-stone">কাজ ও QC (কাটিং · সেলাই · ফিনিশিং)</div>
                       {ownTasks.length === 0 ? (
                         <div className="flex flex-wrap items-center justify-between gap-2 text-[14px] text-ink-3">
                           <span>এই আইটেমে এখনো টাস্ক তৈরি হয়নি।</span>
@@ -311,13 +354,25 @@ export default async function OrderDetailPage({
                             const w = t.workerId ? workerById.get(t.workerId) : undefined;
                             const roleWorkers = activeWorkers.filter((aw) => aw.role === t.stage);
                             const candidates = roleWorkers.length > 0 ? roleWorkers : activeWorkers;
+                            const ts = TASK_STATUS[t.status] ?? TASK_STATUS.assigned;
+                            const taskForm = (action: string, label: string, variant: "default" | "gold" | "outline" | "destructive", className = "") => (
+                              <form key={action} action={moveTask}>
+                                <input type="hidden" name="id" value={t.id} />
+                                <input type="hidden" name="action" value={action} />
+                                <input type="hidden" name="return_path" value={`/admin/orders/${o.id}`} />
+                                <Button type="submit" size="sm" variant={variant} className={`min-h-11 px-4 text-[14.5px] ${className}`}>
+                                  {label}
+                                </Button>
+                              </form>
+                            );
                             return (
                               <div
                                 key={t.id}
-                                className="flex flex-wrap items-center justify-between gap-2 border-b border-dashed border-ink/10 pb-2 last:border-b-0 last:pb-0"
+                                className="space-y-2 border-b border-dashed border-ink/10 pb-3 last:border-b-0 last:pb-0"
                               >
-                                <div className="flex items-center gap-2 text-[14px]">
+                                <div className="flex flex-wrap items-center gap-2 text-[14px]">
                                   <Badge variant="outline">{STAGE_BN[t.stage] ?? t.stage}</Badge>
+                                  <Badge variant={ts.variant}>{ts.label}</Badge>
                                   {w ? (
                                     <span className="inline-flex items-center gap-1 font-medium text-ink">
                                       <CheckCircle2 className="size-3.5 text-[#1D6B3F]" />
@@ -328,39 +383,53 @@ export default async function OrderDetailPage({
                                       <Clock className="size-3.5" /> বণ্টন ছাড়া
                                     </span>
                                   )}
-                                  <span className="num text-[12.5px] text-gold-dark">
-                                    ৳{Number(t.pieceRate ?? 0)}
+                                  <span className="num ml-auto text-[12.5px] text-gold-dark">
+                                    মজুরি ৳{Number(t.pieceRate ?? 0)}
                                   </span>
                                 </div>
 
-                                <form action={moveTask} className="flex items-center gap-1.5">
-                                  <input type="hidden" name="id" value={t.id} />
-                                  <input type="hidden" name="action" value="assign" />
-                                  <input
-                                    type="hidden"
-                                    name="return_path"
-                                    value={`/admin/orders/${o.id}`}
-                                  />
-                                  <Select
-                                    name="worker_id"
-                                    defaultValue={t.workerId ?? "unassigned"}
-                                  >
-                                    <SelectTrigger className="h-9 w-[175px] text-[13.5px]" aria-label="কারিগর বাছুন">
-                                      <SelectValue placeholder="কারিগর বাছুন" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                      <SelectItem value="unassigned">— বণ্টন ছাড়া রাখুন —</SelectItem>
-                                      {candidates.map((cw) => (
-                                        <SelectItem key={cw.id} value={cw.id}>
-                                          {cw.name}
-                                        </SelectItem>
-                                      ))}
-                                    </SelectContent>
-                                  </Select>
-                                  <Button type="submit" size="sm" variant="default" className="h-9">
-                                    বণ্টন
-                                  </Button>
-                                </form>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  {["assigned", "rework"].includes(t.status) && (
+                                    <form action={moveTask} className="flex min-w-0 flex-1 items-center gap-1.5 sm:max-w-sm">
+                                      <input type="hidden" name="id" value={t.id} />
+                                      <input type="hidden" name="action" value="assign" />
+                                      <input type="hidden" name="return_path" value={`/admin/orders/${o.id}`} />
+                                      <Select name="worker_id" defaultValue={t.workerId ?? "unassigned"}>
+                                        <SelectTrigger className="h-11 min-w-0 flex-1 text-[14px]" aria-label="কারিগর বাছুন">
+                                          <SelectValue placeholder="কারিগর বাছুন" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          <SelectItem value="unassigned">— বণ্টন ছাড়া রাখুন —</SelectItem>
+                                          {candidates.map((cw) => (
+                                            <SelectItem key={cw.id} value={cw.id}>
+                                              {cw.name}
+                                            </SelectItem>
+                                          ))}
+                                        </SelectContent>
+                                      </Select>
+                                      <Button type="submit" size="sm" variant="default" className="min-h-11 shrink-0 px-4">
+                                        বণ্টন
+                                      </Button>
+                                    </form>
+                                  )}
+                                  {["assigned", "rework"].includes(t.status) && t.workerId &&
+                                    taskForm("start", "কাজ শুরু করুন", "outline")}
+                                  {t.status === "in_progress" &&
+                                    taskForm("done", "কাজ শেষ হয়েছে", "default")}
+                                  {t.status === "done" && (
+                                    <>
+                                      {taskForm("qc", "✓ QC পাস", "default", "bg-[#1D6B3F] text-white hover:bg-[#1D6B3F]/90")}
+                                      {taskForm("rework", "রিওয়ার্কে ফেরান", "destructive")}
+                                    </>
+                                  )}
+                                  {t.status === "qc_passed" &&
+                                    taskForm("rework", "রিওয়ার্কে ফেরান", "outline")}
+                                </div>
+                                {t.status === "done" && (
+                                  <p className="text-[13px] text-stone">
+                                    কারিগর কাজ শেষ করেছেন — দেখে QC পাস করুন, সমস্যা থাকলে রিওয়ার্কে ফেরান।
+                                  </p>
+                                )}
                               </div>
                             );
                           })}
@@ -432,7 +501,7 @@ export default async function OrderDetailPage({
             <OrderActions orderId={o.id} current={o.status} due={Number(o.dueAmount)} />
           </section>
 
-          <section className="paper-card p-5">
+          <section id="payment" className="paper-card scroll-mt-24 p-5">
             <div className="mb-3 flex items-baseline justify-between">
               <h2 className="text-xl">পেমেন্ট</h2>
               <DueBadge due={o.dueAmount} size="md" />
