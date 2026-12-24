@@ -161,7 +161,15 @@ async function Milestone({ section, index }: { section: Section; index: number }
   );
 }
 
-export async function ContentSections({ sections }: { sections: Section[] }) {
+export async function ContentSections({
+  sections,
+  compact = false,
+}: {
+  sections: Section[];
+  /** Dense mode (v26, contact): sparse sections sit side by side in
+   *  compact cards instead of each taking a whole row. */
+  compact?: boolean;
+}) {
   const locale = await getLocale();
   if (!sections.length) return null;
   const sorted = [...sections].sort((a, b) => a.position - b.position);
@@ -177,7 +185,7 @@ export async function ContentSections({ sections }: { sections: Section[] }) {
   const rest = sorted.filter((s) => s.kind !== "milestone" && s.kind !== "faq");
 
   return (
-    <div className="space-y-14">
+    <div className={compact ? "space-y-4" : "space-y-14"}>
       {milestones.length > 0 && (
         <ol className="relative space-y-7">
           <span className="absolute bottom-2 left-[35px] top-2 w-px bg-ink/10 sm:left-[43px]" aria-hidden />
@@ -224,6 +232,28 @@ export async function ContentSections({ sections }: { sections: Section[] }) {
               );
             }
             if (section.kind === "paragraph" || section.kind === "policy") {
+              if (compact) {
+                // Compact card (v26): a short note earns half a row,
+                // not a whole one — equal height with its neighbour.
+                return (
+                  <Reveal key={section.id} variant="rise" index={index % 3} className="h-full">
+                    <article className="luxe lift h-full p-4 sm:p-5">
+                      {section.label && (
+                        <div className="smallcaps text-gold-dark">{section.label}</div>
+                      )}
+                      <h2 className="mt-1.5 text-[18px] font-semibold leading-snug tracking-tight">
+                        {section.heading}
+                      </h2>
+                      {section.body && (
+                        <p className="mt-1.5 whitespace-pre-line text-[14.5px] leading-relaxed text-ink-3">
+                          {section.body}
+                        </p>
+                      )}
+                      <Features data={data} />
+                    </article>
+                  </Reveal>
+                );
+              }
               // Editorial row, not a giant card: numbered clause with
               // a hairline rule, text in a readable narrow column.
               return (

@@ -26,9 +26,15 @@ export async function generateMetadata() {
 }
 
 /**
- * যোগাযোগ (v20) — every value is the owner's, from admin settings.
- * Compact channel rows (no giant number cards), address panel and
- * opening hours beside it. Unset channels simply don't render.
+ * যোগাযোগ (v26) — one dense panel, like the v23 services strip:
+ * ink address half + paper channels/hours half, equal height by
+ * construction, padding proportional to the little content there
+ * is. Every value is the owner's, from admin settings; unset
+ * channels simply don't render. The old showroom/benefit content
+ * sections duplicated exactly these settings as sparse giant
+ * cards, so they no longer render here — settings are the single
+ * source. Remaining owner sections (hours note, quick info…)
+ * render compact, side by side.
  */
 export default async function ContactPage() {
   const locale = await getLocale();
@@ -38,6 +44,9 @@ export default async function ContactPage() {
   const page = snapshot.pages.contact;
   const hours = groupedHours(shop.hours, locale);
   const today = todayHoursLabel(shop.hours, locale);
+  const extraSections = (page?.sections ?? []).filter(
+    (section) => section.kind !== "showroom" && section.kind !== "benefit",
+  );
 
   const channels: {
     label: string;
@@ -50,7 +59,7 @@ export default async function ContactPage() {
       ? [{ label: t.contact.callUs, value: digits(locale, shop.phone), href: `tel:${shop.phone}`, icon: PhoneCall, numeric: true }]
       : []),
     ...(shop.whatsapp
-      ? [{ label: "WhatsApp", value: digits(locale, shop.whatsapp), href: `https://wa.me/${shop.whatsapp.replace(/\D/g, "")}`, icon: MessageCircle, numeric: true }]
+      ? [{ label: locale === "bn" ? "হোয়াটসঅ্যাপ" : "WhatsApp", value: digits(locale, shop.whatsapp), href: `https://wa.me/${shop.whatsapp.replace(/\D/g, "")}`, icon: MessageCircle, numeric: true }]
       : []),
     ...(shop.email
       ? [{ label: t.contact.email, value: shop.email, href: `mailto:${shop.email}`, icon: Mail }]
@@ -61,41 +70,42 @@ export default async function ContactPage() {
   ];
 
   return (
-    <section className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6 sm:py-16">
+    <section className="mx-auto max-w-[1100px] px-4 py-10 sm:px-6 sm:py-14">
       <SectionHead
         eyebrow={t.contact.eyebrow}
         title={page?.title || t.contact.title}
         sub={page?.intro || undefined}
       />
 
-      <div className="mb-12 grid gap-4 lg:grid-cols-[1.05fr_.95fr]">
-        <Reveal variant="slide-left" className="h-full">
-          <div className="relative flex h-full flex-col overflow-hidden rounded-3xl bg-ink p-5 text-paper sm:p-7">
+      <Reveal variant="rise">
+        <div className="grid overflow-hidden rounded-3xl shadow-[0_24px_50px_-32px_rgba(15,26,44,0.5)] ring-1 ring-ink/10 lg:grid-cols-2">
+          {/* ink half — address + today + actions */}
+          <div className="relative flex flex-col bg-ink p-5 text-paper sm:p-6">
             <div
-              className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-gold/15 blur-3xl"
+              className="pointer-events-none absolute -right-14 -top-14 size-44 rounded-full bg-gold/15 blur-3xl"
               aria-hidden
             />
-            <div className="relative">
+            <div className="relative flex flex-1 flex-col">
               <div className="smallcaps text-gold">{t.contact.shopAddress}</div>
-              <h2 className="mt-2 text-[25px] font-semibold leading-tight">
+              <h2 className="mt-1.5 text-[23px] font-semibold leading-tight">
                 {shop.nameBn || shop.nameEn}
               </h2>
               {shop.address && (
-                <address className="mt-4 flex gap-2.5 whitespace-pre-line text-[16.5px] not-italic leading-relaxed text-paper/85">
-                  <MapPin className="mt-1 size-5 shrink-0 text-gold" />
+                <address className="mt-2.5 flex gap-2 whitespace-pre-line text-[15.5px] not-italic leading-relaxed text-paper/85">
+                  <MapPin className="mt-0.5 size-4.5 shrink-0 text-gold" />
                   {shop.address}
                 </address>
               )}
               {today && (
-                <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-sm text-paper/90">
-                  <Clock3 className="size-4 text-gold" />
+                <p className="mt-3 inline-flex w-fit items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[13.5px] text-paper/90">
+                  <Clock3 className="size-3.5 text-gold" />
                   {today}
                 </p>
               )}
-              <div className="mt-7 flex flex-wrap gap-3">
+              <div className="mt-auto flex flex-wrap gap-2.5 pt-5">
                 <Link
                   href="/book"
-                  className="sheen press inline-flex min-h-12 items-center gap-2 rounded-full bg-gold px-6 py-2.5 font-medium text-ink transition hover:bg-gold-light"
+                  className="sheen press inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full bg-gold px-5 py-2 font-medium text-ink transition hover:bg-gold-light"
                 >
                   <CalendarCheck className="size-4.5" />
                   {t.contact.bookAppointment}
@@ -105,7 +115,7 @@ export default async function ContactPage() {
                     href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(shop.address)}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="press sheen inline-flex min-h-12 items-center gap-2 rounded-full border border-white/25 px-6 py-2.5 font-medium text-paper transition hover:border-gold/70"
+                    className="press sheen inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border border-white/25 px-5 py-2 font-medium text-paper transition hover:border-gold/70"
                   >
                     <Navigation className="size-4.5 text-gold" />
                     {t.contact.viewOnMap}
@@ -114,26 +124,25 @@ export default async function ContactPage() {
               </div>
             </div>
           </div>
-        </Reveal>
 
-        <div className="grid content-start gap-4">
-          {channels.length > 0 && (
-            <Reveal variant="rise">
-              <div className="luxe divide-y divide-ink/8 overflow-hidden">
+          {/* paper half — channels + hours, compact rows */}
+          <div className="flex flex-col bg-paper">
+            {channels.length > 0 && (
+              <div className="divide-y divide-ink/8">
                 {channels.map((channel) => (
                   <a
                     key={channel.label}
                     href={channel.href}
                     target={channel.href.startsWith("http") ? "_blank" : undefined}
                     rel={channel.href.startsWith("http") ? "noreferrer" : undefined}
-                    className="press group flex min-h-[4.25rem] items-center gap-3.5 px-4 py-3 transition-colors hover:bg-gold-light/25 sm:px-5"
+                    className="press group flex min-h-[3.5rem] items-center gap-3 px-4 py-2.5 transition-colors hover:bg-gold-light/25 sm:px-5"
                   >
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-ink text-gold transition-transform duration-300 group-hover:scale-105">
-                      <channel.icon className="size-4.5" />
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-ink text-gold transition-transform duration-300 group-hover:scale-105">
+                      <channel.icon className="size-4" />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="smallcaps block text-gold-dark">{channel.label}</span>
-                      <span className={`block break-words text-[16.5px] font-medium leading-snug ${channel.numeric ? "num" : ""}`}>
+                      <span className={`block break-words text-[15.5px] font-medium leading-snug ${channel.numeric ? "num" : ""}`}>
                         {channel.value}
                       </span>
                     </span>
@@ -141,18 +150,16 @@ export default async function ContactPage() {
                   </a>
                 ))}
               </div>
-            </Reveal>
-          )}
-          {hours.length > 0 && (
-            <Reveal variant="rise" index={2}>
-              <div className="luxe p-4 sm:p-5">
-                <h2 className="flex items-center gap-2.5 text-[19px] font-semibold">
-                  <Clock3 className="size-5 text-gold-dark" />
+            )}
+            {hours.length > 0 && (
+              <div className="mt-auto border-t border-dashed border-ink/15 px-4 py-3.5 sm:px-5">
+                <h2 className="flex items-center gap-2 text-[16px] font-semibold">
+                  <Clock3 className="size-4.5 text-gold-dark" />
                   {t.contact.openingHours}
                 </h2>
-                <dl className="mt-4 divide-y divide-ink/8">
+                <dl className="mt-2 grid gap-x-6 sm:grid-cols-2">
                   {hours.map((group) => (
-                    <div key={group.days} className="flex justify-between gap-4 py-2.5 text-[15px]">
+                    <div key={group.days} className="flex items-baseline justify-between gap-3 py-1 text-[14px]">
                       <dt className="text-ink-3">{group.days}</dt>
                       <dd className={group.closed ? "font-medium text-chalk" : "num font-medium"}>
                         {group.time}
@@ -161,12 +168,16 @@ export default async function ContactPage() {
                   ))}
                 </dl>
               </div>
-            </Reveal>
-          )}
+            )}
+          </div>
         </div>
-      </div>
+      </Reveal>
 
-      {page?.sections.length ? <ContentSections sections={page.sections} /> : null}
+      {extraSections.length > 0 && (
+        <div className="mt-4">
+          <ContentSections sections={extraSections} compact />
+        </div>
+      )}
     </section>
   );
 }

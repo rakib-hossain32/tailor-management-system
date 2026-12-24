@@ -722,3 +722,58 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .auth-seam, .auth-ring, .auth-ring-rev { animation: none; }
 }
+
+/* v26 language pill — a stitched label sewn onto the masthead:
+   woven-ink track, dashed gold stitch ring inside the edge, gold
+   indicator with its own stitched edge and a thread-knot dot that
+   rides the seam; shine sweep on hover like every other button. */
+.lang-pill {
+  background:
+    repeating-linear-gradient(0deg, rgba(248,245,239,0.05) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, rgba(248,245,239,0.04) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, #1d2c47 0%, #101d33 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.14),
+    inset 0 -1px 0 rgba(0,0,0,0.45),
+    0 12px 26px -14px rgba(15,26,44,0.75);
+}
+.lang-pill::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px dashed rgba(232,200,119,0.45);
+  border-radius: 999px;
+  pointer-events: none;
+}
+.lang-indicator {
+  background: linear-gradient(180deg, #f3dfae 0%, #e8c877 45%, #c9961a 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.75),
+    inset 0 -1px 0 rgba(122,84,8,0.55),
+    0 8px 18px -7px rgba(200,164,90,0.9);
+  overflow: hidden;
+}
+.lang-indicator::before {
+  content: "";
+  position: absolute;
+  inset: 2.5px;
+  border: 1px dashed rgba(90,62,6,0.45);
+  border-radius: 999px;
+  pointer-events: none;
+}
+.lang-indicator::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 32%, rgba(255,255,255,0.5) 50%, transparent 68%);
+  transform: translateX(-130%) skewX(-12deg);
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .lang-pill:hover .lang-indicator::after { transform: translateX(130%) skewX(-12deg); }
+}
+.lang-pill:active .lang-indicator::after { transform: translateX(130%) skewX(-12deg); }
+@media (prefers-reduced-motion: reduce) {
+  .lang-indicator::after { display: none; }
+}

@@ -6,11 +6,14 @@ import { LOCALE_COOKIE, type Locale } from "@/lib/i18n/locale";
 import { useDictionary, useLocale } from "./LocaleContext";
 
 /**
- * Language switch (v20) — lives in the masthead's right-hand cluster,
- * exactly as tall as the ট্র্যাক / menu buttons beside it (h-10 phone,
- * h-11 larger). Ink track, hairline gold ring, gold indicator sliding
- * under the chosen language. Choice remembered for a year; switching
- * re-renders on the server in the chosen language only.
+ * Language switch (v26 redesign) — a stitched label sewn onto the
+ * masthead: woven-ink track with a dashed gold stitch ring, gold
+ * indicator with stitched edge + thread-knot dot sliding under the
+ * chosen language, shine sweep on hover like every other button.
+ * Lives in the masthead's right-hand cluster, exactly as tall as
+ * the ট্র্যাক / menu buttons beside it (h-10 phone, h-11 larger).
+ * Choice remembered for a year; switching re-renders on the server
+ * in the chosen language only.
  */
 export function LanguageSwitch({ compact = false }: { compact?: boolean }) {
   const locale = useLocale();
@@ -38,13 +41,16 @@ export function LanguageSwitch({ compact = false }: { compact?: boolean }) {
     <div
       role="group"
       aria-label={t.nav.language}
-      className={`relative flex shrink-0 items-center rounded-full bg-ink p-1 ring-1 ring-gold/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_10px_24px_-14px_rgba(15,26,44,0.7)] ${compact ? "h-10" : "h-11"}`}
+      className={`lang-pill relative flex shrink-0 items-center rounded-full p-1 ring-1 ring-gold/50 ${compact ? "h-10" : "h-11"}`}
     >
       <span
         aria-hidden
-        className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full bg-gradient-to-b from-gold-light to-gold shadow-[0_6px_16px_-6px_rgba(200,164,90,0.8)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+        className="lang-indicator absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-full transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
         style={{ transform: locale === "en" ? "translateX(100%)" : "translateX(0)" }}
-      />
+      >
+        {/* thread knot riding the indicator's leading edge */}
+        <span className="absolute right-1.5 top-1/2 size-1.5 -translate-y-1/2 rounded-full bg-[#7a5408] shadow-[0_0_0_2px_rgba(255,255,255,0.35)]" />
+      </span>
       {options.map((option) => {
         const active = locale === option.value;
         return (

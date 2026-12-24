@@ -60,8 +60,12 @@ export function TrackForm({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className={compact ? "" : "luxe p-5 sm:p-6"}>
+      {/* v26: both inputs and the button are exactly the same
+          height/radius and the two fields equal width — one was
+          h-12, the other the default h-11, which read as a small
+          box beside a big one on /track and the home section. */}
       <form onSubmit={submit} className="grid gap-3.5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-        <div className="space-y-1.5">
+        <div className="min-w-0 space-y-1.5">
           <Label htmlFor="tr-phone">{t.track.mobile}</Label>
           <Input
             id="tr-phone"
@@ -69,20 +73,25 @@ export function TrackForm({ compact = false }: { compact?: boolean }) {
             onChange={(e) => setPhone(e.target.value)}
             inputMode="tel"
             placeholder="01XXXXXXXXX"
-            className="num min-h-12 rounded-xl text-base"
+            className="num h-12 rounded-xl text-base"
           />
         </div>
-        <div className="space-y-1.5">
+        <div className="min-w-0 space-y-1.5">
           <Label htmlFor="tr-order">{t.track.orderNo}</Label>
           <Input
             id="tr-order"
             value={orderNo}
             onChange={(e) => setOrderNo(e.target.value.toUpperCase())}
             placeholder={t.track.orderNoHint}
-            className="num uppercase"
+            className="num h-12 rounded-xl text-base uppercase"
           />
         </div>
-        <Button type="submit" variant="gold" disabled={busy}>
+        <Button
+          type="submit"
+          variant="gold"
+          disabled={busy}
+          className="h-12 w-full whitespace-nowrap rounded-xl px-7 text-base sm:w-auto"
+        >
           <SearchCheck className="size-4" />
           {busy ? t.track.searching : t.track.track}
         </Button>
@@ -129,7 +138,7 @@ export function TrackForm({ compact = false }: { compact?: boolean }) {
             })}
           </ol>
 
-          <dl className="mt-5 grid gap-4 border-t border-dashed border-ink/15 pt-4 sm:grid-cols-3">
+          <dl className={`mt-5 grid gap-4 border-t border-dashed border-ink/15 pt-4 ${result.trial_date ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
             <div>
               <dt className="smallcaps text-stone">{t.track.deliveryDate}</dt>
               <dd className="num mt-0.5 text-[17px] font-medium">{dateLong(locale, result.delivery_date)}</dd>
