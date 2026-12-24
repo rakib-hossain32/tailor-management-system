@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { bnNumber, bnTaka, dateBn } from "@/lib/format";
 
 interface TrackResult {
   order_no: string;
@@ -95,7 +96,7 @@ export function TrackForm({ compact = false }: { compact?: boolean }) {
       {result && (
         <div className="mt-6 rounded-lg border border-gold/40 bg-paper/70 p-5 rise">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="num text-[21px] font-semibold text-ink">{result.order_no}</span>
+            <span className="code text-[21px] font-semibold text-ink">{result.order_no}</span>
             <Badge variant="gold" className="text-[14px]">
               {result.status_label_bn}
             </Badge>
@@ -128,12 +129,12 @@ export function TrackForm({ compact = false }: { compact?: boolean }) {
           <dl className="mt-5 grid gap-4 border-t border-dashed border-ink/15 pt-4 sm:grid-cols-3">
             <div>
               <dt className="smallcaps text-stone">ডেলিভারি তারিখ</dt>
-              <dd className="num mt-0.5 text-[17px] font-medium">{result.delivery_date}</dd>
+              <dd className="num mt-0.5 text-[17px] font-medium">{bnNumber(dateBn(result.delivery_date))}</dd>
             </div>
             {result.trial_date && (
               <div>
                 <dt className="smallcaps text-stone">ট্রায়াল তারিখ</dt>
-                <dd className="num mt-0.5 text-[17px] font-medium">{result.trial_date}</dd>
+                <dd className="num mt-0.5 text-[17px] font-medium">{bnNumber(dateBn(result.trial_date))}</dd>
               </div>
             )}
             <div>
@@ -143,7 +144,7 @@ export function TrackForm({ compact = false }: { compact?: boolean }) {
                   result.due_amount > 0 ? "text-chalk" : "text-[#1D6B3F]"
                 }`}
               >
-                ৳{Math.round(result.due_amount).toLocaleString("en-US")}
+                {bnTaka(result.due_amount)}
               </dd>
             </div>
           </dl>

@@ -1,338 +1,200 @@
-import { viewFields } from "@/server/repositories/views";
 import Link from "next/link";
-import { asc, eq } from "drizzle-orm";
-import {
-  PlayCircle,
-  CheckCircle2,
-  ClipboardList,
-  Banknote,
-  Clock,
-  AlertTriangle,
-} from "lucide-react";
-import { db } from "@/db";
-import { garmentTypes, orderItems, orders, tasks, workers } from "@/db/schema";
-import { Pagination } from "@/components/admin/Pagination";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { dateShort, daysUntil, relativeDay } from "@/lib/format";
-import { isOverdue } from "@/lib/order-status";
-import { moveTask } from "@/app/(admin)/admin/actions";
-import { BarcodeScanner } from "@/components/BarcodeScanner";
 import { redirect } from "next/navigation";
+import { eq } from "drizzle-orm";
+import { Bell, CheckCircle2, ClipboardList, RotateCcw, Sparkles } from "lucide-react";
+import { db } from "@/db";
+import { workers } from "@/db/schema";
 import { getStaffSession } from "@/lib/access";
+import { BarcodeScanner } from "@/components/BarcodeScanner";
+import { TaskCard } from "@/components/worker/TaskCard";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Card, CardContent } from "@/components/ui/card";
+import { bnNumber } from "@/lib/format";
+import { TASK_GROUPS, groupOf } from "@/lib/worker-flow";
+import {
+  listWorkerNotices,
+  listWorkerTasks,
+  type WorkerTaskRow,
+} from "@/server/services/worker-dashboard";
 
 export const dynamic = "force-dynamic";
 
-const PAGE_SIZE = 10;
-
-const STAGE_BN: Record<string, string> = {
-  cutting: "কাটিং",
-  stitching: "সেলাই",
-  finishing: "ফিনিশিং",
-  buttoning: "বোতাম",
-  alteration: "সংশোধন",
+const NOTICE_ICON: Record<string, typeof Bell> = {
+  worker_new_task: Sparkles,
+  worker_qc_passed: CheckCircle2,
+  worker_rework: RotateCcw,
 };
 
-const ROLE_BN: Record<string, string> = {
-  cutting: "কাটার",
-  stitching: "সেলাই কারিগর",
-  finishing: "ফিনিশার",
-};
-
+/**
+ * Worker home — one managed flow, readable at a glance on a phone:
+ *   ১. এখন আপনার কাজ (সবচেয়ে জরুরিটা বড় করে)
+ *   ২. চার দল — করার বাকি / চলছে / QC বাকি / সম্পন্ন — সংখ্যা মিলে যায়
+ *   ৩. প্রতিটি কার্ডে কার পালা, আর মাত্র একটা বড় বোতাম
+ */
 export default async function WorkerHome({
   searchParams,
 }: {
-  searchParams: Promise<{ w?: string; tab?: string; page?: string }>;
+  searchParams: Promise<{ ok?: string; error?: string }>;
 }) {
   const sp = await searchParams;
-
   const session = await getStaffSession();
-  if (!session || session.role !== "worker" || !session.workerId) redirect("/staff-login?next=/worker");
-  const [active] = await db.select().from(workers).where(eq(workers.id, session.workerId)).limit(1);
-  const tab = sp.tab ?? "today";
-  const page = Math.max(1, Number(sp.page ?? 1) || 1);
+  if (!session || session.role !== "worker" || !session.workerId)
+    redirect("/staff-login?next=/worker");
 
-  const allTasks = active
-    ? await db
-        .select({
-          t: viewFields(tasks),
-          orderId: orders.id,
-          orderNo: orders.orderNo,
-          delivery: orders.deliveryDate,
-          orderStatus: orders.status,
-          garment: garmentTypes.nameBn,
-          qty: orderItems.quantity,
-          designNotes: orderItems.designNotes,
-        })
-        .from(tasks)
-        .innerJoin(orderItems, eq(tasks.orderItemId, orderItems.id))
-        .innerJoin(orders, eq(orderItems.orderId, orders.id))
-        .innerJoin(garmentTypes, eq(orderItems.garmentTypeId, garmentTypes.id))
-        .where(eq(tasks.workerId, active.id))
-        .orderBy(asc(orders.deliveryDate), asc(tasks.assignedAt))
-        .limit(500)
-    : [];
+  const [[me], { rows, cancelledCount }, notices] = await Promise.all([
+    db.select().from(workers).where(eq(workers.id, session.workerId)).limit(1),
+    listWorkerTasks(session.workerId),
+    listWorkerNotices(session.workerId),
+  ]);
 
-  const todayISO = new Date().toISOString().slice(0, 10);
-  const open = allTasks.filter((t) => ["assigned", "in_progress", "rework"].includes(t.t.status));
-  const todo = open.filter((t) => t.orderStatus !== "delivered");
-  const doneToday = allTasks.filter(
-    (t) =>
-      t.t.completedAt &&
-      new Date(t.t.completedAt).toISOString().slice(0, 10) === todayISO,
-  );
-  const earned = allTasks
-    .filter((t) => t.t.status === "qc_passed")
-    .reduce((s, t) => s + Number(t.t.pieceRate ?? 0), 0);
-
-  const scoped =
-    tab === "all"
-      ? allTasks
-      : tab === "done"
-        ? allTasks.filter((t) => ["done", "qc_passed"].includes(t.t.status))
-        : todo;
-
-  const totalPages = Math.max(1, Math.ceil(scoped.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const visible = scoped.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
-
-  const params = { w: active?.id, tab };
-
-  if (!active) {
+  if (!me) {
     return (
       <Card>
         <CardContent className="py-12 text-center text-ink-3">
-          কোনো সক্রিয় কারিগর পাওয়া যায়নি।
+          কোনো সক্রিয় কারিগর পাওয়া যায়নি — ম্যানেজারকে জানান।
         </CardContent>
       </Card>
     );
   }
 
+  const grouped = new Map<string, WorkerTaskRow[]>();
+  for (const g of TASK_GROUPS) grouped.set(g.key, []);
+  for (const row of rows) {
+    const key = groupOf(row.status);
+    if (key) grouped.get(key)!.push(row);
+  }
+  const counts = TASK_GROUPS.map((g) => grouped.get(g.key)!.length);
+  const total = counts.reduce((a, b) => a + b, 0);
+
+  // Most urgent = already in progress first, then rework, then the
+  // soonest delivery among the waiting ones (rows are delivery-sorted).
+  const nowTask =
+    grouped.get("progress")![0] ??
+    rows.find((r) => r.status === "rework") ??
+    grouped.get("todo")![0] ??
+    null;
+
   return (
-    <div className="space-y-5">
-      {/* identity + stats */}
-      <Card className="overflow-hidden border-gold/40">
-        <div className="ticks-h h-1.5" />
-        <CardContent className="pt-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
-              <div className="smallcaps text-stone">আজকের কাজ</div>
-              <h1 className="mt-1 text-[30px] leading-tight sm:text-[36px]">{active.name}</h1>
-              <p className="text-[15px] text-ink-3">
-                {ROLE_BN[active.role] ?? active.role}
-                {active.skillTags.length > 0 && ` · ${active.skillTags.join(", ")}`}
-              </p>
-            </div>
-            <BarcodeScanner />
+    <div className="space-y-6">
+      {(sp.ok || sp.error) && (
+        <Alert variant={sp.error ? "destructive" : "success"}>
+          <AlertDescription>{sp.error ?? sp.ok}</AlertDescription>
+        </Alert>
+      )}
 
-                        {session?.workerId ? (
-              <div className="w-full sm:w-auto">
-                <div className="smallcaps mb-1.5 text-stone">আপনার প্রোফাইল</div>
-                <div className="rounded-full border border-gold/50 bg-gold-light/45 px-4 py-1.5 text-[14px] text-gold-dark">
-                  {active.name} · শুধু আপনার কাজ
-                </div>
-              </div>
-            ) : null}
-
-          </div>
-
-          <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {[
-              { l: "করার বাকি", v: String(todo.length), alert: todo.length > 0, icon: ClipboardList },
-              { l: "আজ শেষ", v: String(doneToday.length), icon: CheckCircle2 },
-              { l: "মোট সম্পন্ন", v: String(allTasks.filter((t) => ["done", "qc_passed"].includes(t.t.status)).length), icon: PlayCircle },
-              { l: "জমা মজুরি", v: `৳${earned.toLocaleString("en-US")}`, icon: Banknote },
-            ].map((k) => {
-              const Icon = k.icon;
-              return (
-                <div key={k.l} className="rounded-md border border-ink/12 bg-paper/60 p-3.5">
-                  <div className="flex items-center gap-1.5 text-stone">
-                    <Icon className="size-3.5" />
-                    <span className="smallcaps">{k.l}</span>
-                  </div>
-                  <div
-                    className={`num mt-1.5 text-[24px] leading-none font-semibold ${
-                      k.alert ? "text-chalk" : "text-ink"
-                    }`}
-                  >
-                    {k.v}
-                  </div>
-                </div>
-              );
-            })}
-          </dl>
-        </CardContent>
-      </Card>
-
-      {/* tabs */}
-      <Tabs value={tab}>
-        <TabsList className="h-auto flex-wrap">
-          <TabsTrigger value="today" asChild>
-            <Link href={`/worker?w=${active.id}&tab=today`}>করার বাকি ({todo.length})</Link>
-          </TabsTrigger>
-          <TabsTrigger value="all" asChild>
-            <Link href={`/worker?w=${active.id}&tab=all`}>সব কাজ ({allTasks.length})</Link>
-          </TabsTrigger>
-          <TabsTrigger value="done" asChild>
-            <Link href={`/worker?w=${active.id}&tab=done`}>
-              সম্পন্ন ({allTasks.filter((t) => ["done", "qc_passed"].includes(t.t.status)).length})
-            </Link>
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent value={tab} className="mt-4 space-y-3">
-          {visible.length === 0 && (
-            <Card>
-              <CardContent className="py-10 text-center text-ink-3">
-                {tab === "today" ? "✓ করার মতো কোনো কাজ বাকি নেই।" : "কোনো কাজ পাওয়া যায়নি।"}
-              </CardContent>
-            </Card>
-          )}
-
-          {visible.map(({ t, orderId, orderNo, delivery, orderStatus, garment, qty, designNotes }) => {
-            const late = isOverdue(orderStatus, delivery);
-            const days = daysUntil(delivery);
-            const statusLabel =
-              t.status === "rework"
-                ? { label: "রিওয়ার্ক — আবার করুন", cls: "bg-chalk-light text-chalk" }
-                : t.status === "in_progress"
-                  ? { label: "চলছে", cls: "bg-[#FCE4CC] text-[#8A4B08]" }
-                  : t.status === "done"
-                    ? { label: "শেষ — যাচাই বাকি", cls: "bg-[#DCE9F8] text-[#1B4F8F]" }
-                    : t.status === "qc_passed"
-                      ? { label: "✓ যাচাই পাস", cls: "bg-[#D9F0E1] text-[#1D6B3F]" }
-                      : { label: "শুরু করার অপেক্ষায়", cls: "bg-paper-3 text-ink-3" };
-
-            return (
-              <Card key={t.id} className={late ? "border-chalk/50" : ""}>
-                <CardContent className="pt-5">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Badge variant="outline">{STAGE_BN[t.stage] ?? t.stage}</Badge>
-                        <span className={`rounded-full px-2.5 py-0.5 text-[13px] ${statusLabel.cls}`}>
-                          {statusLabel.label}
-                        </span>
-                      </div>
-                      <h2 className="mt-2 text-[24px] leading-tight">
-                        {garment} <span className="num text-[18px] text-stone">×{qty}</span>
-                      </h2>
-                      <p className="code mt-1 text-[14.5px] text-ink-3">
-                        অর্ডার {orderNo}
-                      </p>
-                    </div>
-
-                    <div className="text-right">
-                      <div className={`num text-[17px] ${late ? "font-semibold text-chalk" : "text-ink"}`}>
-                        {dateShort(delivery)}
-                      </div>
-                      <div className={`text-[13.5px] ${late ? "text-chalk" : "text-stone"}`}>
-                        {late
-                          ? `${Math.abs(days ?? 0)} দিন দেরি`
-                          : relativeDay(delivery)}
-                      </div>
-                      <div className="num mt-1 text-[15px] font-semibold text-gold-dark">
-                        ৳{Number(t.pieceRate ?? 0)}
-                      </div>
-                    </div>
-                  </div>
-
-                  {designNotes && (
-                    <p className="mt-3 rounded-md border border-gold/50 bg-gold-light/40 px-3 py-2 text-[15px]">
-                      বিশেষ নোট: {designNotes}
-                    </p>
-                  )}
-
-                  <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-                    <Button asChild variant="outline" className="h-12 flex-1 text-[16px]">
-                      <Link href={`/worker/tasks/${t.id}`}>বিস্তারিত ও মাপ দেখুন</Link>
-                    </Button>
-
-                    {(t.status === "assigned" || t.status === "rework") && (
-                      <form action={moveTask} className="flex-1">
-                        <input type="hidden" name="id" value={t.id} />
-                        <input type="hidden" name="action" value="start" />
-                        <input type="hidden" name="return_path" value={`/worker?w=${active.id}&tab=${tab}&page=${safePage}`} />
-                        <Button type="submit" className="h-12 w-full text-[16px]">
-                          <PlayCircle className="size-5" />
-                          শুরু করলাম
-                        </Button>
-                      </form>
-                    )}
-
-                    {t.status === "in_progress" && (
-                      <form action={moveTask} className="flex-1">
-                        <input type="hidden" name="id" value={t.id} />
-                        <input type="hidden" name="action" value="done" />
-                        <input type="hidden" name="return_path" value={`/worker?w=${active.id}&tab=${tab}&page=${safePage}`} />
-                        <Button
-                          type="submit"
-                          className="h-12 w-full bg-[#1D6B3F] text-[16px] text-white hover:bg-[#1D6B3F]/90"
-                        >
-                          <CheckCircle2 className="size-5" />
-                          শেষ করলাম
-                        </Button>
-                      </form>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-
-          {scoped.length > PAGE_SIZE && (
-            <Card className="overflow-hidden">
-              <Pagination
-                page={safePage}
-                totalPages={totalPages}
-                basePath="/worker"
-                params={params}
-                total={scoped.length}
-                label="কাজ"
-              />
-            </Card>
-          )}
-        </TabsContent>
-      </Tabs>
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-[18px]">
-              <Banknote className="size-4 text-gold-dark" />
-              আমার আয়
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="pt-0">
-            <p className="text-[15px] text-ink-3">
-              ম্যানেজারের QC পাস হলে কাজের মজুরি জমা হয়।
-            </p>
-            <Button asChild variant="outline" className="mt-3">
-              <Link href={`/worker/earnings?w=${active.id}`}>বিস্তারিত হিসাব →</Link>
-            </Button>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-[18px]">
-              <AlertTriangle className="size-4 text-chalk" />
-              সমস্যা জানান
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="pt-0">
-            <p className="text-[15px] text-ink-3">
-              কাপড় বা মাপে সমস্যা পেলে ম্যানেজারকে জানাতে হলে কাজের বিস্তারিত পাতায় নোট লিখুন।
-            </p>
-            <p className="num mt-2 text-[15px] text-gold-dark">হটলাইন: ০১৭১১-০০০০০১</p>
-          </CardContent>
-        </Card>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-[28px] leading-tight font-semibold sm:text-[32px]">আমার কাজ</h1>
+          <p className="mt-0.5 text-[15px] text-ink-3">
+            মোট <span className="num font-semibold text-ink">{bnNumber(total)}</span>টি কাজ
+            {cancelledCount > 0 && (
+              <>
+                {" "}· বাতিল <span className="num">{bnNumber(cancelledCount)}</span>টি বাদে
+              </>
+            )}
+            {" "}— ডেলিভারির তারিখ অনুযায়ী সাজানো, জরুরিটা আগে।
+          </p>
+        </div>
+        <BarcodeScanner />
       </div>
 
-      <p className="text-[13.5px] text-stone">
-        <Clock className="mr-1 inline size-3.5" />
-        কাজ শেষ করলে ম্যানেজার QC করবেন; পাস হলে মজুরি যোগ হবে এবং অর্ডার পরবর্তী ধাপে যাবে।
+      {/* counts that add up */}
+      <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        {TASK_GROUPS.map((g, i) => (
+          <a
+            key={g.key}
+            href={`#group-${g.key}`}
+            className="rounded-lg border border-ink/12 bg-white p-3.5 shadow-2xs transition-colors hover:border-gold/60"
+          >
+            <dt className="text-[13.5px] font-medium text-stone">{g.title}</dt>
+            <dd className="num mt-0.5 text-[28px] leading-none font-semibold text-ink">
+              {bnNumber(counts[i])}
+            </dd>
+          </a>
+        ))}
+      </dl>
+      <p className="-mt-3 text-[13.5px] text-stone">
+        করার বাকি + চলছে + QC বাকি + সম্পন্ন = মোট{" "}
+        <span className="num">{bnNumber(total)}</span>টি — প্রতিটি কাজ ঠিক এক দলেই আছে।
+      </p>
+
+      {notices.length > 0 && (
+        <section aria-label="নতুন খবর" className="rounded-lg border border-gold/40 bg-gold-light/30 p-4">
+          <h2 className="flex items-center gap-2 text-[16px] font-semibold">
+            <Bell className="size-4.5 text-gold-dark" />
+            নতুন খবর
+          </h2>
+          <ul className="mt-2 space-y-1.5">
+            {notices.map((n) => {
+              const Icon = NOTICE_ICON[n.templateCode] ?? Bell;
+              return (
+                <li key={n.id} className="flex items-start gap-2 text-[15px] text-ink-2">
+                  <Icon className="mt-0.5 size-4 shrink-0 text-gold-dark" aria-hidden />
+                  <span>{n.body}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      {nowTask ? (
+        <section aria-label="এখন আপনার কাজ">
+          <h2 className="mb-2.5 flex items-center gap-2 text-[20px] font-semibold">
+            <ClipboardList className="size-5 text-gold-dark" />
+            এখন আপনার কাজ
+          </h2>
+          <TaskCard task={nowTask} returnPath="/worker" hero />
+        </section>
+      ) : (
+        <Card>
+          <CardContent className="py-10 text-center">
+            <CheckCircle2 className="mx-auto size-10 text-[#1D6B3F]" aria-hidden />
+            <p className="mt-2 text-[18px] font-medium">করার মতো কোনো কাজ বাকি নেই।</p>
+            <p className="mt-1 text-[15px] text-ink-3">
+              নতুন কাজ বণ্টন হলে এখানেই দেখা যাবে। আয় দেখতে উপরে “আয়” চাপুন।
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
+      {TASK_GROUPS.map((g) => {
+        const list = grouped.get(g.key)!;
+        const rest = nowTask ? list.filter((r) => r.id !== nowTask.id) : list;
+        return (
+          <section key={g.key} id={`group-${g.key}`} className="scroll-mt-36">
+            <div className="mb-2.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+              <h2 className="text-[20px] font-semibold">
+                {g.title}{" "}
+                <span className="num text-[16px] font-medium text-stone">
+                  ({bnNumber(list.length)})
+                </span>
+              </h2>
+              <p className="text-[13.5px] text-stone">{g.explain}</p>
+            </div>
+            {rest.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-ink/15 bg-white/60 px-4 py-5 text-center text-[15px] text-stone">
+                {list.length === 0
+                  ? "এই দলে কোনো কাজ নেই।"
+                  : "উপরে “এখন আপনার কাজ”-এ দেখানো হয়েছে।"}
+              </p>
+            ) : (
+              <div className="grid gap-3 lg:grid-cols-2">
+                {rest.map((task) => (
+                  <TaskCard key={task.id} task={task} returnPath="/worker" />
+                ))}
+              </div>
+            )}
+          </section>
+        );
+      })}
+
+      <p className="text-center text-[14px] text-stone">
+        মজুরির হিসাব দেখুন{" "}
+        <Link href="/worker/earnings" className="font-medium text-gold-dark underline-offset-4 hover:underline">
+          আমার আয়
+        </Link>{" "}
+        পাতায়।
       </p>
     </div>
   );

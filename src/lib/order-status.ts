@@ -32,13 +32,13 @@ export interface StatusMeta {
 export const ORDER_STATUSES: StatusMeta[] = [
   { code: "draft", labelBn: "খসড়া", customerLabel: "", hintBn: "অর্ডার তৈরি হচ্ছে", fg: "#5B6472", bg: "#ECE7DE", icon: "✎" },
   { code: "requested", labelBn: "অনুরোধ", customerLabel: "অনুরোধ গৃহীত", hintBn: "অনলাইন অনুরোধ, যাচাই বাকি", fg: "#7A5C12", bg: "#F6E3B8", icon: "◷" },
-  { code: "confirmed", labelBn: "অর্ডার প্রাপ্ত", customerLabel: "অর্ডার নিশ্চিত", hintBn: "নিশ্চিত, কাজ শুরুর অপেক্ষায়", fg: "#1B4F8F", bg: "#DCE9F8", icon: "✓" },
-  { code: "cutting", labelBn: "কাটিং", customerLabel: "কাজ চলছে", hintBn: "কাপড় কাটা হচ্ছে", fg: "#7A5C12", bg: "#FBEFC8", icon: "✂" },
-  { code: "stitching", labelBn: "সেলাই", customerLabel: "কাজ চলছে", hintBn: "সেলাই চলছে", fg: "#8A4B08", bg: "#FCE4CC", icon: "◍" },
-  { code: "finishing", labelBn: "ফিনিশিং", customerLabel: "কাজ চলছে", hintBn: "বোতাম/ইস্ত্রি/শেষ কাজ", fg: "#5B3A94", bg: "#EAE2F8", icon: "✧" },
-  { code: "trial_ready", labelBn: "ট্রায়াল প্রস্তুত", customerLabel: "ট্রায়ালের জন্য আসুন", hintBn: "কাস্টমারকে ট্রায়ালে ডাকা হয়েছে", fg: "#8A4B08", bg: "#FCE4CC", icon: "◈" },
+  { code: "confirmed", labelBn: "অর্ডার প্রাপ্ত", customerLabel: "অর্ডার নিশ্চিত — কাজ শুরুর অপেক্ষায়", hintBn: "নিশ্চিত, কাজ শুরুর অপেক্ষায়", fg: "#1B4F8F", bg: "#DCE9F8", icon: "✓" },
+  { code: "cutting", labelBn: "কাটিং", customerLabel: "কাটিং চলছে", hintBn: "কাপড় কাটা হচ্ছে", fg: "#7A5C12", bg: "#FBEFC8", icon: "✂" },
+  { code: "stitching", labelBn: "সেলাই", customerLabel: "সেলাই চলছে", hintBn: "সেলাই চলছে", fg: "#8A4B08", bg: "#FCE4CC", icon: "◍" },
+  { code: "finishing", labelBn: "ফিনিশিং", customerLabel: "শেষ কাজ চলছে", hintBn: "বোতাম/ইস্ত্রি/শেষ কাজ", fg: "#5B3A94", bg: "#EAE2F8", icon: "✧" },
+  { code: "trial_ready", labelBn: "ট্রায়াল প্রস্তুত", customerLabel: "ট্রায়ালের জন্য তৈরি", hintBn: "কাস্টমারকে ট্রায়ালে ডাকা হয়েছে", fg: "#8A4B08", bg: "#FCE4CC", icon: "◈" },
   { code: "alteration", labelBn: "সংশোধন", customerLabel: "সংশোধন চলছে", hintBn: "ট্রায়ালের পর পরিবর্তন", fg: "#5B3A94", bg: "#EAE2F8", icon: "↻" },
-  { code: "ready", labelBn: "রেডি", customerLabel: "তৈরি, নিতে আসুন", hintBn: "ডেলিভারির জন্য প্রস্তুত", fg: "#1D6B3F", bg: "#D9F0E1", icon: "★" },
+  { code: "ready", labelBn: "রেডি", customerLabel: "ডেলিভারির জন্য তৈরি", hintBn: "ডেলিভারির জন্য প্রস্তুত", fg: "#1D6B3F", bg: "#D9F0E1", icon: "★" },
   { code: "delivered", labelBn: "ডেলিভারড", customerLabel: "ডেলিভারি সম্পন্ন", hintBn: "কাস্টমার নিয়েছে", fg: "#3F4A3F", bg: "#E3E7E0", icon: "▣" },
   { code: "on_hold", labelBn: "স্থগিত", customerLabel: "স্থগিত", hintBn: "কাপড়/কাস্টমার অনুপস্থিত", fg: "#7A5C12", bg: "#F6E3B8", icon: "⏸" },
   { code: "cancelled", labelBn: "বাতিল", customerLabel: "বাতিল", hintBn: "কারণসহ বাতিল", fg: "#8E2C22", bg: "#F8DEDA", icon: "✕" },
@@ -90,7 +90,7 @@ export function nextStatuses(from: string): OrderStatusCode[] {
 }
 
 /** Public tracking: coarse 4-step progress, never leaking internal stages. */
-export const PUBLIC_STEPS = ["অর্ডার নিশ্চিত", "কাজ চলছে", "ট্রায়াল/রেডি", "ডেলিভারি"];
+export const PUBLIC_STEPS = ["অর্ডার নিশ্চিত", "কাটিং · সেলাই · ফিনিশিং", "ট্রায়াল / ডেলিভারির জন্য তৈরি", "ডেলিভারি সম্পন্ন"];
 
 const PUBLIC_STEP_OF: Record<string, number> = {
   draft: -1,

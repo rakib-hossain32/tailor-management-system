@@ -3,12 +3,11 @@ import { viewFields } from "@/server/repositories/views";
 import { requireAdminPage } from "@/lib/page-auth";
 import Link from "next/link";
 import { asc, eq } from "drizzle-orm";
-import { Sparkles, CheckCircle2, Clock, ArrowUpDown } from "lucide-react";
+import { Sparkles, CheckCircle2, Clock, ArrowUpDown, AlertTriangle, Radio } from "lucide-react";
 import { db } from "@/db";
 import { customers, garmentTypes, orderItems, orders, tasks, workers } from "@/db/schema";
 import { PageHead, Empty } from "@/components/admin/PageHead";
 import { LiveSearchInput, LiveSelectFilter } from "@/components/admin/LiveFilters";
-import { Pagination } from "@/components/admin/Pagination";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,21 +19,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { dateShort } from "@/lib/format";
+import { bnNumber, bnTaka, dateShort, daysUntil } from "@/lib/format";
+import { STAGE_BN, deliveryLineBn, elapsedBn } from "@/lib/worker-flow";
+import { listLiveWork, listProblemNotes } from "@/server/services/worker-dashboard";
 import { isOverdue } from "@/lib/order-status";
 import { autoDistributeTasks, moveTask } from "../actions";
 
 export const dynamic = "force-dynamic";
-
-const PAGE_SIZE = 10;
-
-const STAGE_BN: Record<string, string> = {
-  cutting: "কাটিং",
-  stitching: "সেলাই",
-  finishing: "ফিনিশিং",
-  buttoning: "বোতাম",
-  alteration: "সংশোধন",
-};
 
 const COLUMNS: { key: string; title: string; statuses: string[] }[] = [
   { key: "assigned", title: "অ্যাসাইন / অপেক্ষমাণ", statuses: ["assigned", "rework"] },
@@ -52,7 +43,7 @@ export default async function TasksPage({
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page ?? 1) || 1);
 
-  const [allRows, workerRows] = await Promise.all([
+  const [allRows, workerRows, liveWork, problemNotes] = await Promise.all([
     db
       .select({
         t: viewFields(tasks),
@@ -69,9 +60,11 @@ export default async function TasksPage({
       .innerJoin(orders, eq(orderItems.orderId, orders.id))
       .innerJoin(garmentTypes, eq(orderItems.garmentTypeId, garmentTypes.id))
       .innerJoin(customers, eq(orders.customerId, customers.id))
-      .orderBy(asc(tasks.assignedAt))
+      .orderBy(asc(orders.deliveryDate), asc(tasks.assignedAt))
       .limit(600),
     db.select().from(workers).where(eq(workers.isActive, true)).orderBy(asc(workers.name)),
+    listLiveWork(),
+    listProblemNotes(),
   ]);
 
   const byWorker = sp.worker
@@ -86,11 +79,9 @@ export default async function TasksPage({
       )
     : byWorker;
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const rows = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
-
-  const byStatus = (statuses: string[]) => rows.filter((r) => statuses.includes(r.t.status));
+  const safePage = 1;
+  void page;
+  const byStatus = (statuses: string[]) => filtered.filter((r) => statuses.includes(r.t.status));
   const openCount = filtered.filter((r) =>
     ["assigned", "in_progress", "done", "rework"].includes(r.t.status),
   ).length;
@@ -101,7 +92,7 @@ export default async function TasksPage({
       <PageHead
         eyebrow="কাজ বণ্টন ও QC"
         title="কাজ বণ্টন ও QC"
-        sub={`প্রতি পৃষ্ঠায় সর্বোচ্চ ${PAGE_SIZE}টি কাজ দেখানো হয় — এতে ফ্রন্টএন্ড ও সার্ভার দুটোই হালকা থাকে। মোট ${filtered.length}টি কাজ, ${openCount}টি চলমান এবং ${unassignedCount}টি অবণ্টিত।`}
+        sub={`কে কোন পোশাক বানাচ্ছেন, কার QC বাকি — সব এক পাতায়। মোট ${bnNumber(filtered.length)}টি কাজ, ${bnNumber(openCount)}টি চলমান এবং ${bnNumber(unassignedCount)}টি অবণ্টিত।`}
         actions={
           <>
             <form action={autoDistributeTasks}>
@@ -127,6 +118,60 @@ export default async function TasksPage({
         </Alert>
       )}
 
+      {/* live: who is working on what, right now */}
+      <section className="paper-card border-[#8A4B08]/30 p-4" aria-label="এখন কাজ চলছে">
+        <h2 className="flex items-center gap-2 text-[17px] font-semibold">
+          <Radio className="size-4.5 text-[#8A4B08]" aria-hidden />
+          এখন কাজ চলছে{" "}
+          <span className="num text-[14px] font-medium text-stone">({bnNumber(liveWork.length)})</span>
+        </h2>
+        {liveWork.length === 0 ? (
+          <p className="mt-1.5 text-[14.5px] text-stone">
+            এই মুহূর্তে কেউ কাজ শুরু করে রাখেননি — কারিগর “শুরু করলাম” চাপলেই এখানে দেখা যাবে।
+          </p>
+        ) : (
+          <ul className="mt-2.5 grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+            {liveWork.map((w) => (
+              <li key={w.taskId} className="rounded-md border border-ink/12 bg-paper/60 px-3.5 py-2.5">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[15px]">
+                  <span className="font-semibold">{w.garment}</span>
+                  <span className="num text-[13px] text-stone">×{bnNumber(w.qty)}</span>
+                  <span className="rounded-sm bg-[#FCE4CC] px-2 py-0.5 text-[12.5px] font-medium text-[#8A4B08]">
+                    {STAGE_BN[w.stage] ?? w.stage} চলছে
+                  </span>
+                </div>
+                <p className="mt-0.5 text-[13.5px] text-ink-3">
+                  বানাচ্ছেন <span className="font-semibold text-ink">{w.workerName}</span> ·{" "}
+                  <Link href={`/admin/orders/${w.orderId}`} className="code chalk-link">{w.orderNo}</Link>
+                  {w.startedAt && <span className="num"> · {elapsedBn(w.startedAt)}</span>}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {problemNotes.length > 0 && (
+        <section className="rounded-lg border border-chalk/40 bg-chalk-light/40 p-4" aria-label="কারিগরের জানানো সমস্যা">
+          <h2 className="flex items-center gap-2 text-[17px] font-semibold text-chalk">
+            <AlertTriangle className="size-4.5" aria-hidden />
+            কারিগরের জানানো সমস্যা
+          </h2>
+          <ul className="mt-2 space-y-1.5">
+            {problemNotes.map((n) => (
+              <li key={n.id} className="flex flex-wrap items-baseline gap-x-2 text-[14.5px]">
+                <span>{n.body}</span>
+                {n.relatedOrderId && (
+                  <Link href={`/admin/orders/${n.relatedOrderId}`} className="chalk-link font-medium">
+                    অর্ডার খুলুন →
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {/* filter bar — every control is h-10 so nothing sits crooked */}
       <Card>
         <CardContent className="pt-5">
@@ -146,8 +191,8 @@ export default async function TasksPage({
                 value={sp.worker ?? "all"}
                 params={sp.q ? { q: sp.q } : {}}
                 options={[
-                  { value: "all", label: `সবার কাজ (${allRows.length})` },
-                  { value: "unassigned", label: `বণ্টন ছাড়া (${allRows.filter((r) => !r.t.workerId).length})` },
+                  { value: "all", label: `সবার কাজ (${bnNumber(allRows.length)})` },
+                  { value: "unassigned", label: `বণ্টন ছাড়া (${bnNumber(allRows.filter((r) => !r.t.workerId).length)})` },
                   ...workerRows.map((w) => ({ value: w.id, label: w.name })),
                 ]}
                 ariaLabel="কারিগর ফিল্টার"
@@ -182,7 +227,7 @@ export default async function TasksPage({
                 </Badge>
               </div>
               <div className="flex-1 space-y-3 p-3">
-                {list.length === 0 && <Empty>এই কলামে পৃষ্ঠায় কিছু নেই।</Empty>}
+                {list.length === 0 && <Empty>এই কলামে কিছু নেই।</Empty>}
                 {list.map(({ t, orderId, orderNo, delivery, orderStatus, garment, qty, customerName }) => {
                   const late = isOverdue(orderStatus, delivery);
                   const worker = workerRows.find((w) => w.id === t.workerId);
@@ -203,15 +248,15 @@ export default async function TasksPage({
                         </Badge>
                       </div>
                       <div className="mt-1.5 truncate text-[15px] font-medium">
-                        {garment} <span className="num text-stone">×{qty}</span>
+                        {garment} <span className="num text-stone">×{bnNumber(qty)}</span>
                       </div>
                       <div className="truncate text-[13px] text-ink-3">{customerName}</div>
                       <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[13px]">
                         <span className={late ? "font-medium text-chalk" : "text-stone"}>
-                          {dateShort(delivery)} {late && "· দেরি"}
+                          <span className="num">{bnNumber(dateShort(delivery))}</span> · {deliveryLineBn(daysUntil(delivery)).text}
                         </span>
                         <span className="num font-medium text-gold-dark">
-                          ৳{Number(t.pieceRate ?? 0)}
+                          {bnTaka(Number(t.pieceRate ?? 0))}
                         </span>
                       </div>
 
@@ -220,6 +265,9 @@ export default async function TasksPage({
                           <span className="inline-flex items-center gap-1 text-ink">
                             <CheckCircle2 className="size-3.5 text-[#1D6B3F]" />
                             {worker.name}
+                            {t.status === "in_progress" && t.startedAt && (
+                              <span className="num text-[12.5px] text-[#8A4B08]">· {elapsedBn(t.startedAt)}</span>
+                            )}
                           </span>
                         ) : (
                           <Badge variant="warning">
@@ -227,6 +275,12 @@ export default async function TasksPage({
                           </Badge>
                         )}
                       </div>
+
+                      {t.qcNote && (
+                        <p className="mt-2 rounded-md bg-chalk-light/60 px-2.5 py-1.5 text-[13px] text-chalk">
+                          কারণ: {t.qcNote}
+                        </p>
+                      )}
 
                       {/* actions stack vertically — no horizontal overflow */}
                       <div className="mt-3 space-y-2 border-t border-ink/10 pt-2.5">
@@ -300,9 +354,15 @@ export default async function TasksPage({
                                   ✓ QC পাস
                                 </SubmitButton>
                               </form>
-                              <form action={moveTask}>
+                              <form action={moveTask} className="space-y-1.5">
                                 <input type="hidden" name="id" value={t.id} />
                                 <input type="hidden" name="action" value="rework" />
+                                <input
+                                  name="note"
+                                  placeholder="রিওয়ার্কের কারণ (কারিগর দেখবেন)"
+                                  aria-label="রিওয়ার্কের কারণ"
+                                  className="h-10 w-full rounded-md border border-ink/20 bg-white px-2.5 text-[13.5px] outline-none focus:border-chalk"
+                                />
                                 <input
                                   type="hidden"
                                   name="return_path"
@@ -325,16 +385,6 @@ export default async function TasksPage({
         })}
       </div>
 
-      <div className="paper-card overflow-hidden">
-        <Pagination
-          page={safePage}
-          totalPages={totalPages}
-          basePath="/admin/tasks"
-          params={{ worker: sp.worker, q: sp.q }}
-          total={filtered.length}
-          label="কাজ"
-        />
-      </div>
     </div>
   );
 }

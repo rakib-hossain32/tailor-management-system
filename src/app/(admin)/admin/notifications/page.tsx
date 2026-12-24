@@ -20,6 +20,10 @@ const EVENT_BN: Record<string, string> = {
   order_ready: "অর্ডার তৈরি",
   order_delivered: "ডেলিভারি সম্পন্ন",
   appointment_confirmed: "বুকিং নিশ্চিত",
+  worker_new_task: "কারিগর: নতুন কাজ",
+  worker_qc_passed: "কারিগর: QC পাস",
+  worker_rework: "কারিগর: রিওয়ার্ক",
+  worker_problem: "কারিগর: সমস্যা জানিয়েছেন",
 };
 
 const STATUS_BN: Record<string, { label: string; fg: string; bg: string }> = {

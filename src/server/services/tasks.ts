@@ -2,11 +2,56 @@ import "server-only";
 import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
 import { viewFields } from "@/server/repositories/views";
 import { db } from "@/db";
-import { garmentStageRates, orderEvents, orderItems, orderRecords, settings, taskRecords, tasks, workerProfiles, workers } from "@/db/schema";
+import { garmentStageRates, garmentTypes, notifications, orderEvents, orderItems, orderRecords, settings, taskRecords, tasks, workerProfiles, workers } from "@/db/schema";
 import { ApiError } from "@/lib/api-route";
 import { text } from "@/lib/api-input";
 import { recordAudit } from "@/server/audit";
 import { getCurrentStageRates } from "./garments";
+import { STAGE_BN } from "@/lib/worker-flow";
+import { bnTaka } from "@/lib/format";
+
+/**
+ * Worker notice (channel "worker") — shown on the worker home as
+ * নতুন খবর. Same notifications table as customer SMS, no migration.
+ * Never let a notice failure break the task flow.
+ */
+async function notifyWorker(
+  tx: Transaction,
+  workerId: string | null,
+  templateCode: "worker_new_task" | "worker_qc_passed" | "worker_rework",
+  taskId: string,
+  extra?: string,
+) {
+  if (!workerId) return;
+  try {
+    const [row] = await tx
+      .select({ garment: garmentTypes.nameBn, orderNo: orderRecords.orderNo, orderId: orderRecords.id, stage: tasks.stage, pieceRate: tasks.pieceRate })
+      .from(tasks)
+      .innerJoin(orderItems, eq(tasks.orderItemId, orderItems.id))
+      .innerJoin(orderRecords, eq(orderItems.orderId, orderRecords.id))
+      .innerJoin(garmentTypes, eq(orderItems.garmentTypeId, garmentTypes.id))
+      .where(eq(tasks.id, taskId))
+      .limit(1);
+    if (!row) return;
+    const stage = STAGE_BN[row.stage] ?? row.stage;
+    const body =
+      templateCode === "worker_new_task"
+        ? `নতুন কাজ: ${row.garment} (${stage}) · অর্ডার ${row.orderNo} — “শুরু করলাম” চাপলেই কাজ শুরু।`
+        : templateCode === "worker_qc_passed"
+          ? `✓ QC পাস: ${row.garment} (${stage}) · অর্ডার ${row.orderNo} — মজুরি ${bnTaka(Number(row.pieceRate ?? 0))} জমা হয়েছে।`
+          : `রিওয়ার্ক: ${row.garment} (${stage}) · অর্ডার ${row.orderNo}${extra ? ` — কারণ: ${extra}` : ""}`;
+    await tx.insert(notifications).values({
+      channel: "worker",
+      recipient: workerId,
+      templateCode,
+      body,
+      status: "queued",
+      relatedOrderId: row.orderId,
+    });
+  } catch (error) {
+    console.error("notifyWorker failed", error);
+  }
+}
 import { amount, authorize, changedFields, choice, page, present, uuid, type Actor, type Input, type ListOptions, STAGES } from "./ops-common";
 import type { Transaction } from "@/server/repositories/people";
 
@@ -76,7 +121,9 @@ export async function moveTask(actor: Actor, id: string, input: Input) {
     const stage = rate.stage, now = new Date();
     if (action === "assign" || action === "unassign") {
       if (!["assigned", "rework"].includes(task.status)) throw new ApiError(409, "STATE_ERROR", "শুরু বা সম্পন্ন কাজ আগে রিওয়ার্কে ফেরান");
-      await tx.update(taskRecords).set({ workerId: action === "unassign" ? null : await workerFor(tx, input.workerId, stage), assignedAt: now, updatedAt: now }).where(eq(taskRecords.id, taskId));
+      const assignedTo = action === "unassign" ? null : await workerFor(tx, input.workerId, stage);
+      await tx.update(taskRecords).set({ workerId: assignedTo, assignedAt: now, updatedAt: now }).where(eq(taskRecords.id, taskId));
+      if (assignedTo && assignedTo !== task.workerId) await notifyWorker(tx, assignedTo, "worker_new_task", taskId);
     } else if (action === "start") {
       if (!["assigned", "rework"].includes(task.status)) throw new ApiError(409, "STATE_ERROR", "এই কাজ ইতিমধ্যে শুরু বা সম্পন্ন হয়েছে");
       if (!task.workerId) throw new ApiError(409, "UNASSIGNED", "আগে কারিগরকে কাজ বণ্টন করুন");
@@ -97,10 +144,13 @@ export async function moveTask(actor: Actor, id: string, input: Input) {
     } else if (action === "qc") {
       if (task.status !== "done") throw new ApiError(409, "STATE_ERROR", "কাজ শেষ হলে QC পাস করা যায়");
       await tx.update(taskRecords).set({ status: "qc_passed", qcNote: text(input.note, "QC নোট", 2000) || null, updatedAt: now }).where(eq(taskRecords.id, taskId));
+      await notifyWorker(tx, task.workerId, "worker_qc_passed", taskId);
       await advanceStage(tx, actor, order.id, order.status);
     } else if (action === "rework") {
       if (!["done", "qc_passed"].includes(task.status)) throw new ApiError(409, "STATE_ERROR", "সম্পন্ন কাজই রিওয়ার্কে ফেরানো যায়");
-      await tx.update(taskRecords).set({ status: "rework", completedAt: null, qcNote: text(input.note, "রিওয়ার্ক নোট", 2000) || null, updatedAt: now }).where(eq(taskRecords.id, taskId));
+      const reworkNote = text(input.note, "রিওয়ার্ক নোট", 2000) || null;
+      await tx.update(taskRecords).set({ status: "rework", completedAt: null, qcNote: reworkNote, updatedAt: now }).where(eq(taskRecords.id, taskId));
+      await notifyWorker(tx, task.workerId, "worker_rework", taskId, reworkNote ?? undefined);
       if (order.status !== stage) {
         await tx.update(orderRecords).set({ status: stage, updatedAt: now }).where(eq(orderRecords.id, order.id));
         await tx.update(orderItems).set({ status: stage, updatedAt: now }).where(eq(orderItems.orderId, order.id));
@@ -162,6 +212,7 @@ export async function autoDistributeTasks(actor: Actor, taskId?: string) {
       const chosen = candidates[0];
       if (!chosen) continue;
       await tx.update(taskRecords).set({ workerId: chosen.id, assignedAt: new Date(), updatedAt: new Date() }).where(eq(taskRecords.id, row.task.id));
+      await notifyWorker(tx, chosen.id, "worker_new_task", row.task.id);
       load.set(chosen.id, load.get(chosen.id)! + 1); count += 1;
       await recordAudit(tx, { actorId: actor.userId, action: "auto_assign", entity: "task", entityId: row.task.id, details: { workerId: chosen.id } });
     }

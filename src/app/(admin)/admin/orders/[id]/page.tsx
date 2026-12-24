@@ -33,21 +33,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { dateShort, dateBn, daysUntil, relativeDay, taka } from "@/lib/format";
+import { bnTaka, dateShort, dateBn, daysUntil, relativeDay, taka } from "@/lib/format";
+import { STAGE_BN, elapsedBn } from "@/lib/worker-flow";
 import { formatMeasurement } from "@/lib/units";
 import { isOverdue, statusMeta } from "@/lib/order-status";
 import type { MeasurementSchema, StyleSchema } from "@/lib/measurements";
 import { autoDistributeTasks, moveTask } from "../../actions";
 
 export const dynamic = "force-dynamic";
-
-const STAGE_BN: Record<string, string> = {
-  cutting: "কাটিং",
-  stitching: "সেলাই",
-  finishing: "ফিনিশিং",
-  buttoning: "বোতাম",
-  alteration: "সংশোধন",
-};
 
 const TASK_STATUS: Record<string, { label: string; variant: "secondary" | "info" | "warning" | "success" | "destructive" | "outline" }> = {
   assigned: { label: "অপেক্ষমাণ", variant: "secondary" },
@@ -357,10 +350,18 @@ export default async function OrderDetailPage({
                             const candidates = roleWorkers.length > 0 ? roleWorkers : activeWorkers;
                             const ts = TASK_STATUS[t.status] ?? TASK_STATUS.assigned;
                             const taskForm = (action: string, label: string, variant: "default" | "gold" | "outline" | "destructive", className = "") => (
-                              <form key={action} action={moveTask}>
+                              <form key={action} action={moveTask} className="flex flex-wrap items-center gap-1.5">
                                 <input type="hidden" name="id" value={t.id} />
                                 <input type="hidden" name="action" value={action} />
                                 <input type="hidden" name="return_path" value={`/admin/orders/${o.id}`} />
+                                {action === "rework" && (
+                                  <input
+                                    name="note"
+                                    placeholder="রিওয়ার্কের কারণ (কারিগর দেখবেন)"
+                                    aria-label="রিওয়ার্কের কারণ"
+                                    className="h-11 min-w-44 flex-1 rounded-md border border-ink/20 bg-white px-2.5 text-[13.5px] outline-none focus:border-chalk sm:flex-none"
+                                  />
+                                )}
                                 <SubmitButton size="sm" variant={variant} className={`min-h-11 px-4 text-[14.5px] ${className}`}>
                                   {label}
                                 </SubmitButton>
@@ -375,9 +376,14 @@ export default async function OrderDetailPage({
                                   <Badge variant="outline">{STAGE_BN[t.stage] ?? t.stage}</Badge>
                                   <Badge variant={ts.variant}>{ts.label}</Badge>
                                   {w ? (
-                                    <span className="inline-flex items-center gap-1 font-medium text-ink">
+                                    <span className="inline-flex flex-wrap items-center gap-1 font-medium text-ink">
                                       <CheckCircle2 className="size-3.5 text-[#1D6B3F]" />
-                                      {w.name}
+                                      {t.status === "in_progress" ? `বানাচ্ছেন ${w.name}` : w.name}
+                                      {t.status === "in_progress" && t.startedAt && (
+                                        <span className="num text-[12.5px] font-normal text-[#8A4B08]">
+                                          · {elapsedBn(t.startedAt)}
+                                        </span>
+                                      )}
                                     </span>
                                   ) : (
                                     <span className="inline-flex items-center gap-1 text-stone">
@@ -385,7 +391,7 @@ export default async function OrderDetailPage({
                                     </span>
                                   )}
                                   <span className="num ml-auto text-[12.5px] text-gold-dark">
-                                    মজুরি ৳{Number(t.pieceRate ?? 0)}
+                                    মজুরি {bnTaka(Number(t.pieceRate ?? 0))}
                                   </span>
                                 </div>
 
@@ -426,9 +432,14 @@ export default async function OrderDetailPage({
                                   {t.status === "qc_passed" &&
                                     taskForm("rework", "রিওয়ার্কে ফেরান", "outline")}
                                 </div>
+                                {t.qcNote && (
+                                  <p className="rounded-md bg-chalk-light/60 px-2.5 py-1.5 text-[13px] text-chalk">
+                                    রিওয়ার্কের কারণ: {t.qcNote}
+                                  </p>
+                                )}
                                 {t.status === "done" && (
                                   <p className="text-[13px] text-stone">
-                                    কারিগর কাজ শেষ করেছেন — দেখে QC পাস করুন, সমস্যা থাকলে রিওয়ার্কে ফেরান।
+                                    কারিগর কাজ শেষ করেছেন — দেখে QC পাস করুন, সমস্যা থাকলে কারণ লিখে রিওয়ার্কে ফেরান, কারিগর কারণটা দেখতে পাবেন।
                                   </p>
                                 )}
                               </div>
