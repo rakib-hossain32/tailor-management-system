@@ -16,9 +16,12 @@ import { QuickPayment } from "@/components/QuickPayment";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { dateBn, dateShort, startOfToday, taka, bnNumber as bn, bnTaka as money, PAYMENT_METHOD_BN } from "@/lib/format";
+import { dateShort, startOfToday, PAYMENT_METHOD_BN } from "@/lib/format";
+import { getLocale } from "@/lib/i18n/server";
+import { makeDt } from "@/lib/i18n/dashboard";
+import { dateLong, digits, money } from "@/lib/i18n/format";
 import { isOverdue } from "@/lib/order-status";
-import { normalizeDigits, toBnDigits } from "@/lib/units";
+import { normalizeDigits } from "@/lib/units";
 import { localIso } from "@/server/services/financial-report";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +33,8 @@ export default async function PaymentsPage({
   searchParams: Promise<{ q?: string }>;
 }) {
   await requireAdminPage();
+  const locale = await getLocale();
+  const t = makeDt(locale);
   const sp = await searchParams;
   const q = (sp.q ?? "").trim();
   const today = startOfToday();
@@ -65,17 +70,17 @@ export default async function PaymentsPage({
   const monthExpenses = Number(monthExp[0]?.total ?? 0);
 
   const kpis = [
-    { l: "আজকের আয়", v: money(income), sub: `আজকের খরচ ${money(todayExpenses)}` },
-    { l: "এ মাসের আয়", v: money(monthIncomeTotal), sub: `এ মাসের খরচ ${money(monthExpenses)}` },
+    { l: "আজকের আয়", v: money(locale, income), sub: t("আজকের খরচ {amount}", { amount: money(locale, todayExpenses) }) },
+    { l: "এ মাসের আয়", v: money(locale, monthIncomeTotal), sub: t("এ মাসের খরচ {amount}", { amount: money(locale, monthExpenses) }) },
     {
       l: "মোট বকেয়া",
-      v: money(totalDue),
-      sub: `${bn(dueRows.length)}টি অর্ডারে বাকি`,
+      v: money(locale, totalDue),
+      sub: t("{n}টি অর্ডারে বাকি", { n: digits(locale, dueRows.length) }),
       alert: totalDue > 0,
     },
     {
       l: "এ মাসের নিট",
-      v: money(monthIncomeTotal - monthExpenses),
+      v: money(locale, monthIncomeTotal - monthExpenses),
       sub: "আয় − খরচ",
       alert: monthIncomeTotal - monthExpenses < 0,
     },
@@ -84,20 +89,20 @@ export default async function PaymentsPage({
   return (
     <div className="space-y-5">
       <PageHead
-        eyebrow="হিসাব-নিকাশ"
-        title="টাকা ও বকেয়া"
-        sub="কার কাছে কত বকেয়া আছে দেখুন, এখান থেকেই টাকা নিন — অর্ডারের পেজে যাওয়ার দরকার নেই। আজ ও এ মাসের আয়-খরচও এখানে।"
+        eyebrow={t("হিসাব-নিকাশ")}
+        title={t("টাকা ও বকেয়া")}
+        sub={t("কার কাছে কত বকেয়া আছে দেখুন, এখান থেকেই টাকা নিন — অর্ডারের পেজে যাওয়ার দরকার নেই। আজ ও এ মাসের আয়-খরচও এখানে।")}
         actions={
           <Badge variant="secondary" className="num h-10 px-4 text-[15px]">
-            আজকের আয় {money(income)}
+            {t("আজকের আয় {amount}", { amount: money(locale, income) })}
           </Badge>
         }
       />
 
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="সারসংক্ষেপ">
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label={t("সারসংক্ষেপ")}>
         {kpis.map((k) => (
           <div key={k.l} className="stat-tile">
-            <div className="smallcaps text-stone">{k.l}</div>
+            <div className="smallcaps text-stone">{t(k.l)}</div>
             <div
               className={`num mt-1.5 text-[24px] leading-none font-semibold sm:text-[27px] ${
                 k.alert ? "text-chalk" : ""
@@ -105,7 +110,7 @@ export default async function PaymentsPage({
             >
               {k.v}
             </div>
-            <div className="num mt-2 text-[13px] text-ink-3">{k.sub}</div>
+            <div className="num mt-2 text-[13px] text-ink-3">{t(k.sub)}</div>
           </div>
         ))}
       </section>
@@ -113,15 +118,14 @@ export default async function PaymentsPage({
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(300px,1fr)]">
         <Card>
           <CardHeader>
-            <CardTitle>বকেয়া তালিকা</CardTitle>
+            <CardTitle>{t("বকেয়া তালিকা")}</CardTitle>
             <CardDescription>
-              ডেলিভারির তারিখ অনুযায়ী সাজানো। “টাকা নিন” চাপলেই এখান থেকে
-              পেমেন্ট নেওয়া যাবে।
+              {t("ডেলিভারির তারিখ অনুযায়ী সাজানো। “টাকা নিন” চাপলেই এখান থেকে পেমেন্ট নেওয়া যাবে।")}
             </CardDescription>
             <LiveSearchInput
               value={q}
               params={{}}
-              placeholder="কাস্টমারের নাম, ফোন বা অর্ডার নম্বর দিয়ে খুঁজুন…"
+              placeholder={t("কাস্টমারের নাম, ফোন বা অর্ডার নম্বর দিয়ে খুঁজুন…")}
               className="mt-3"
             />
           </CardHeader>
@@ -129,8 +133,8 @@ export default async function PaymentsPage({
             {dues.length === 0 ? (
               <Empty>
                 {q
-                  ? `“${q}” দিয়ে কোনো বকেয়া পাওয়া যায়নি।`
-                  : "কোনো বকেয়া নেই — সব টাকা উঠে এসেছে।"}
+                  ? t("“{q}” দিয়ে কোনো বকেয়া পাওয়া যায়নি।", { q })
+                  : t("কোনো বকেয়া নেই — সব টাকা উঠে এসেছে।")}
               </Empty>
             ) : (
               <ul className="divide-y divide-ink/6">
@@ -153,7 +157,7 @@ export default async function PaymentsPage({
                             </Link>
                             <StatusBadge status={o.status} />
                             {delivered && (
-                              <Badge variant="destructive">ডেলিভারি হয়ে গেছে, বকেয়া বাকি</Badge>
+                              <Badge variant="destructive">{t("ডেলিভারি হয়ে গেছে, বকেয়া বাকি")}</Badge>
                             )}
                           </div>
                           <p className="num mt-0.5 text-[13.5px] text-ink-3">
@@ -163,26 +167,26 @@ export default async function PaymentsPage({
                             >
                               {o.orderNo}
                             </Link>{" "}
-                            · {bn(c.phone.replace("+88", ""))} · ডেলিভারি{" "}
+                            · {digits(locale, c.phone.replace("+88", ""))} · {t("ডেলিভারি")}{" "}
                             <span className={late ? "font-medium text-chalk" : ""}>
-                              {bn(dateBn(o.deliveryDate))}
-                              {late ? " (দেরি)" : ""}
+                              {dateLong(locale, o.deliveryDate)}
+                              {late ? t(" (দেরি)") : ""}
                             </span>
                           </p>
                           <p className="num mt-0.5 text-[13.5px] text-ink-3">
-                            মোট {money(o.total)} · পরিশোধিত {money(o.paidAmount)}
+                            {t("মোট {total} · পরিশোধিত {paid}", { total: money(locale, o.total), paid: money(locale, o.paidAmount) })}
                           </p>
                         </div>
                         <div className="shrink-0 text-right">
-                          <div className="smallcaps text-stone">বকেয়া</div>
+                          <div className="smallcaps text-stone">{t("বকেয়া")}</div>
                           <div className="num text-[19px] font-semibold text-chalk">
-                            {money(o.dueAmount)}
+                            {money(locale, o.dueAmount)}
                           </div>
                         </div>
                       </div>
                       <details className="group mt-2 ml-14">
                         <summary className="inline-flex min-h-11 cursor-pointer list-none items-center rounded-lg bg-ink px-4 text-[14.5px] font-medium text-paper transition-colors hover:bg-ink/85 [&::-webkit-details-marker]:hidden">
-                          টাকা নিন
+                          {t("টাকা নিন")}
                         </summary>
                         <div className="mt-3 max-w-md rounded-xl border border-ink/8 bg-paper/70 p-3.5">
                           <QuickPayment orderId={o.id} due={Number(o.dueAmount)} />
@@ -195,8 +199,8 @@ export default async function PaymentsPage({
             )}
             {dues.length > 0 && (
               <div className="mt-2 flex items-baseline justify-between border-t-2 border-ink pt-3">
-                <span className="font-medium">মোট বকেয়া</span>
-                <span className="num text-[19px] font-semibold">{money(totalDue)}</span>
+                <span className="font-medium">{t("মোট বকেয়া")}</span>
+                <span className="num text-[19px] font-semibold">{money(locale, totalDue)}</span>
               </div>
             )}
           </CardContent>
@@ -205,24 +209,24 @@ export default async function PaymentsPage({
         <div className="space-y-5">
           <Card>
             <CardHeader>
-              <CardTitle>সাম্প্রতিক পেমেন্ট</CardTitle>
-              <CardDescription>সর্বশেষ ৩০টি পরিশোধ</CardDescription>
+              <CardTitle>{t("সাম্প্রতিক পেমেন্ট")}</CardTitle>
+              <CardDescription>{t("সর্বশেষ ৩০টি পরিশোধ")}</CardDescription>
             </CardHeader>
             <CardContent>
               <ul className="divide-y divide-ink/6">
-                {payRows.length === 0 && <Empty>কোনো পেমেন্ট নেই।</Empty>}
+                {payRows.length === 0 && <Empty>{t("কোনো পেমেন্ট নেই।")}</Empty>}
                 {payRows.map(({ p, customer, orderNo }) => (
                   <li key={p.id} className="px-1 py-3 text-[14.5px]">
                     <div className="flex items-baseline justify-between gap-3">
-                      <span className="num font-medium">{money(p.amount)}</span>
+                      <span className="num font-medium">{money(locale, p.amount)}</span>
                       <span className="num text-[12.5px] text-stone">
-                        {bn(dateBn(p.receivedAt))}
+                        {dateLong(locale, p.receivedAt)}
                       </span>
                     </div>
                     <div className="mt-0.5 flex flex-wrap gap-x-2 text-[13px] text-ink-3">
                       <span>{customer}</span>
                       {orderNo && <span className="code">{orderNo}</span>}
-                      <span>{PAYMENT_METHOD_BN[p.method] ?? p.method}</span>
+                      <span>{t(PAYMENT_METHOD_BN[p.method] ?? p.method)}</span>
                       {p.receiptNo && <span className="code">{p.receiptNo}</span>}
                     </div>
                   </li>
@@ -233,25 +237,25 @@ export default async function PaymentsPage({
 
           <Card>
             <CardHeader>
-              <CardTitle>সাম্প্রতিক খরচ</CardTitle>
+              <CardTitle>{t("সাম্প্রতিক খরচ")}</CardTitle>
             </CardHeader>
             <CardContent>
               {expRows.length === 0 ? (
-                <Empty>কোনো খরচ লেখা হয়নি।</Empty>
+                <Empty>{t("কোনো খরচ লেখা হয়নি।")}</Empty>
               ) : (
                 <ul className="divide-y divide-ink/6">
                   {expRows.map((e) => (
                     <li key={e.id} className="flex items-baseline gap-3 py-2.5 text-[14.5px]">
                       <span className="num w-24 shrink-0 text-[13px] text-stone">
-                        {bn(dateShort(e.date))}
+                        {digits(locale, dateShort(e.date))}
                       </span>
                       <span className="min-w-0 flex-1">
-                        {e.category}
+                        {t(e.category)}
                         {e.note && (
                           <span className="block truncate text-[12.5px] text-stone">{e.note}</span>
                         )}
                       </span>
-                      <span className="num shrink-0 text-chalk">− {money(e.amount)}</span>
+                      <span className="num shrink-0 text-chalk">− {money(locale, e.amount)}</span>
                     </li>
                   ))}
                 </ul>
@@ -260,7 +264,7 @@ export default async function PaymentsPage({
                 href="/admin/expenses"
                 className="mt-3 inline-block text-[14.5px] font-medium text-gold-dark underline-offset-4 hover:underline"
               >
-                দোকানের সব খরচ দেখুন →
+                {t("দোকানের সব খরচ দেখুন →")}
               </Link>
             </CardContent>
           </Card>

@@ -7,6 +7,10 @@
  * so e.g. the "৩২+ বছর" statistic is found under
  * হোম পাতা · সংখ্যা/পরিসংখ্যান and a testimonial under
  * হোম পাতা · কাস্টমারের মতামত.
+ *
+ * Bilingual (v30): these Bengali labels are dictionary keys — render
+ * sites wrap them in t() (useDt/makeDt) and admin-shop.ts carries the
+ * English for every value below.
  */
 export const PAGE_BN: Record<string, string> = {
   home: "হোম পাতা",

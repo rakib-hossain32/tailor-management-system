@@ -15,7 +15,9 @@ import {
 } from "@/server/queries/settings";
 import { getAdminSiteContent } from "@/server/cms/admin";
 import { getCustomization, renderSmsTemplate } from "@/server/services/customization";
-import { toBnDigits } from "@/lib/units";
+import { getLocale } from "@/lib/i18n/server";
+import { makeDt } from "@/lib/i18n/dashboard";
+import { digits } from "@/lib/i18n/format";
 import { PageHead } from "@/components/admin/PageHead";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { GarmentsSection } from "@/components/admin/settings/GarmentsSection";
@@ -49,6 +51,8 @@ export default async function SettingsPage({
   searchParams: Promise<{ ok?: string; error?: string }>;
 }) {
   const actor = await requireAdminPage(true);
+  const locale = await getLocale();
+  const t = makeDt(locale);
   const sp = await searchParams;
 
   const [site, customization, garmentRows, userRows, wageRows] = await Promise.all([
@@ -60,19 +64,22 @@ export default async function SettingsPage({
   ]);
 
   const smsPreview = renderSmsTemplate(customization.smsTemplates.orderConfirmed, {
-    name: "রাহিম উদ্দিন",
+    name: locale === "en" ? "Rahim Uddin" : "রাহিম উদ্দিন",
     order: "TP-2612-0001",
-    due: toBnDigits("500"),
-    date: "৩১ ডিসেম্বর ২০২৬",
-    shop: site.shop?.nameBn || "রহমান টেইলার্স",
+    due: digits(locale, "500"),
+    date: locale === "en" ? "31 December 2026" : "৩১ ডিসেম্বর ২০২৬",
+    shop:
+      locale === "en"
+        ? site.shop?.nameEn || site.shop?.nameBn || "Rahman Tailors"
+        : site.shop?.nameBn || "রহমান টেইলার্স",
   });
 
   return (
     <div className="space-y-5">
       <PageHead
-        eyebrow="দোকান ব্যবস্থাপনা"
-        title="দোকানের সেটিংস"
-        sub="এখান থেকে পুরো ওয়েবসাইট বদলান — দোকানের নাম, খোলার সময়, রং, লোগো, SMS বার্তা আর অর্ডারের নিয়ম। যা সেভ করবেন, তাই ওয়েবসাইট, অ্যাডমিন প্যানেল আর রসিদে দেখাবে।"
+        eyebrow={t("দোকান ব্যবস্থাপনা")}
+        title={t("দোকানের সেটিংস")}
+        sub={t("এখান থেকে পুরো ওয়েবসাইট বদলান — দোকানের নাম, খোলার সময়, রং, লোগো, SMS বার্তা আর অর্ডারের নিয়ম। যা সেভ করবেন, তাই ওয়েবসাইট, অ্যাডমিন প্যানেল আর রসিদে দেখাবে।")}
       />
 
       {(sp.ok || sp.error) && (
@@ -82,7 +89,7 @@ export default async function SettingsPage({
       )}
 
       <nav
-        aria-label="সেটিংসের অংশ"
+        aria-label={t("সেটিংসের অংশ")}
         className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
       >
         {SECTIONS.map((section) => (
@@ -92,7 +99,7 @@ export default async function SettingsPage({
             className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-ink/12 bg-white px-3.5 py-2 text-[13.5px] font-medium text-ink shadow-2xs transition-colors hover:border-gold/60 hover:bg-gold/8"
           >
             <section.icon className="size-4 text-gold-dark" aria-hidden />
-            {section.label}
+            {t(section.label)}
           </a>
         ))}
       </nav>

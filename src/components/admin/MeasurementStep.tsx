@@ -18,9 +18,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { dateBn } from "@/lib/format";
 import { formatMeasurement } from "@/lib/units";
-import { toBnDigits } from "@/lib/units";
+import { useDt, useDashboardLocale } from "@/components/i18n/DashboardLocale";
+import { dateLong, digits } from "@/lib/i18n/format";
 
 export function MeasurementStep({
   customerId,
@@ -38,6 +38,8 @@ export function MeasurementStep({
   initialGarmentId?: string;
 }) {
   const router = useRouter();
+  const t = useDt();
+  const locale = useDashboardLocale();
   const [profileId, setProfileId] = useState(
     profiles.find((p) => p.id === initialProfileId)?.id ?? profiles[0]?.id ?? "",
   );
@@ -78,7 +80,7 @@ export function MeasurementStep({
         <CardContent className="space-y-4 pt-5">
           {profiles.length > 1 && (
             <div className="space-y-2">
-              <Label className="text-[15px]">মাপ কার?</Label>
+              <Label className="text-[15px]">{t("মাপ কার?")}</Label>
               <div className="flex flex-wrap gap-2">
                 {profiles.map((p) => (
                   <Button
@@ -98,7 +100,7 @@ export function MeasurementStep({
           )}
 
           <div className="space-y-2">
-            <Label className="text-[15px]">কোন পোশাক বানাবেন?</Label>
+            <Label className="text-[15px]">{t("কোন পোশাক বানাবেন?")}</Label>
             <div className="flex flex-wrap gap-2">
               {garments.map((g) => (
                 <Button
@@ -111,7 +113,7 @@ export function MeasurementStep({
                 >
                   {g.nameBn}
                   {latest[`${profileId}|${g.id}`] && (
-                    <span className="ml-1.5 text-[12px] opacity-75">মাপ আছে</span>
+                    <span className="ml-1.5 text-[12px] opacity-75">{t("মাপ আছে")}</span>
                   )}
                 </Button>
               ))}
@@ -125,15 +127,16 @@ export function MeasurementStep({
           <CardHeader>
             <CardTitle className="flex flex-wrap items-center gap-2">
               <History className="size-5 text-gold-dark" />
-              আগের মাপ আছে — {garment?.nameBn}
+              {t("আগের মাপ আছে — {garment}", { garment: garment?.nameBn ?? "" })}
               <Badge>
-                সংস্করণ <span className="num">{toBnDigits(prev.version)}</span>
+                {t("সংস্করণ {n}", { n: digits(locale, prev.version) })}
               </Badge>
             </CardTitle>
             <CardDescription>
-              নেওয়া হয়েছে <span className="num">{dateBn(prev.measuredAt)}</span>
-              {prev.verified ? " · ✓ যাচাইকৃত" : " · অযাচাইকৃত"}। এই মাপেই অর্ডার করা যাবে,
-              অথবা এখন নতুন করে মাপ নিতে পারেন — আগেরটি অক্ষত থাকবে।
+              {t("নেওয়া হয়েছে {date}{verified}। এই মাপেই অর্ডার করা যাবে, অথবা এখন নতুন করে মাপ নিতে পারেন — আগেরটি অক্ষত থাকবে।", {
+                date: dateLong(locale, prev.measuredAt),
+                verified: t(prev.verified ? " · ✓ যাচাইকৃত" : " · অযাচাইকৃত"),
+              })}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -144,9 +147,9 @@ export function MeasurementStep({
                     key={f.key}
                     className="flex items-baseline justify-between gap-2 border-b border-dashed border-stone/40 py-1"
                   >
-                    <dt className="text-[13.5px] text-ink-3">{f.label_bn}</dt>
+                    <dt className="text-[13.5px] text-ink-3">{locale === "en" ? f.label_en || t(f.label_bn) : f.label_bn}</dt>
                     <dd className="num text-[15px] font-medium">
-                      {formatMeasurement(prev.values[f.key], "inch")}
+                      {digits(locale, formatMeasurement(prev.values[f.key], "inch"))}
                       <span className="ml-0.5 text-[11px] text-stone">″</span>
                     </dd>
                   </div>
@@ -161,7 +164,7 @@ export function MeasurementStep({
                 className="min-h-14 text-[16.5px]"
                 onClick={() => router.push(orderHref)}
               >
-                আগের মাপ ব্যবহার করুন →
+                {t("আগের মাপ ব্যবহার করুন →")}
               </Button>
               <Button
                 type="button"
@@ -170,11 +173,11 @@ export function MeasurementStep({
                 className="min-h-14 text-[16.5px]"
                 onClick={() => setTakingNew(true)}
               >
-                <Ruler className="size-4" /> নতুন মাপ নিন
+                <Ruler className="size-4" /> {t("নতুন মাপ নিন")}
               </Button>
             </div>
             <p className="text-[13.5px] text-stone">
-              “আগের মাপ ব্যবহার করুন” চাপলেই অর্ডারের পেজ খুলবে — কাস্টমার আর মাপ বসানো থাকবে।
+              {t("“আগের মাপ ব্যবহার করুন” চাপলেই অর্ডারের পেজ খুলবে — কাস্টমার আর মাপ বসানো থাকবে।")}
             </p>
           </CardContent>
         </Card>
@@ -182,19 +185,16 @@ export function MeasurementStep({
         <>
           {!prev && (
             <p className="rounded-md border border-gold/50 bg-gold-light/35 px-4 py-3 text-[15px]">
-              এই পোশাকের ({garment?.nameBn}) আগের কোনো মাপ নেই — নিচে মাপ বসান। সেভ হলেই নিজে
-              নিজে অর্ডারের পেজে চলে যাবেন।
+              {t("এই পোশাকের ({garment}) আগের কোনো মাপ নেই — নিচে মাপ বসান। সেভ হলেই নিজে নিজে অর্ডারের পেজে চলে যাবেন।", { garment: garment?.nameBn ?? "" })}
             </p>
           )}
           {prev && takingNew && (
             <div className="flex flex-wrap items-center gap-3">
               <p className="text-[15px] text-ink-3">
-                নতুন মাপ নিচ্ছেন — আগের মাপ (সংস্করণ{" "}
-                <span className="num">{toBnDigits(prev.version)}</span>) ঘরগুলোতে বসানো আছে, বদলে
-                সেভ করলেই নতুন সংস্করণ হবে।
+                {t("নতুন মাপ নিচ্ছেন — আগের মাপ (সংস্করণ {n}) ঘরগুলোতে বসানো আছে, বদলে সেভ করলেই নতুন সংস্করণ হবে।", { n: digits(locale, prev.version) })}
               </p>
               <Button type="button" variant="outline" onClick={() => setTakingNew(false)}>
-                ← আগের মাপেই ফিরে যান
+                {t("← আগের মাপেই ফিরে যান")}
               </Button>
             </div>
           )}

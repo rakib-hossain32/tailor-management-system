@@ -5,7 +5,10 @@ import { getStaffSession } from "@/lib/access";
 import { logoutStaff } from "@/app/(public)/staff-login/actions";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
-import { bnNumber, bnTaka } from "@/lib/format";
+import { digits, money } from "@/lib/i18n/format";
+import { getLocale } from "@/lib/i18n/server";
+import { makeDt } from "@/lib/i18n/dashboard";
+import { DashboardLanguageSwitch, DashboardLocaleProvider } from "@/components/i18n/DashboardLocale";
 import { WORKER_ROLE_BN } from "@/lib/worker-flow";
 import { getShopProfile } from "@/server/services/shop-profile";
 import { getWorkerIncome } from "@/server/services/worker-dashboard";
@@ -22,6 +25,8 @@ export default async function WorkerLayout({ children }: { children: React.React
   if (!session || session.role !== "worker" || !session.workerId)
     redirect("/staff-login?next=/worker");
 
+  const locale = await getLocale();
+  const t = makeDt(locale);
   const [shop, me, income] = await Promise.all([
     getShopProfile(),
     getWorkerById(session.workerId),
@@ -30,8 +35,9 @@ export default async function WorkerLayout({ children }: { children: React.React
   const tel = shop.phone.replace(/[^\d+]/g, "");
 
   return (
-    <div className="admin-shell min-h-screen bg-[#EFF1F5]">
-      <header className="no-print sticky top-0 z-40 border-b border-gold/40 bg-ink text-paper">
+    <DashboardLocaleProvider locale={locale}>
+    <div className="admin-shell min-h-screen bg-[#F4F0E8]">
+      <header className="no-print sticky top-0 z-40 border-b border-gold/40 hero-fabric text-paper">
         <div className="mx-auto max-w-[1100px] px-4 pt-3 pb-2.5">
           <div className="flex items-center gap-3">
             <Link href="/worker" className="flex min-w-0 items-center gap-2.5">
@@ -43,7 +49,7 @@ export default async function WorkerLayout({ children }: { children: React.React
                   {me?.name ?? session.name}
                 </span>
                 <span className="block truncate text-[12.5px] text-gold">
-                  {me ? (WORKER_ROLE_BN[me.role] ?? me.role) : "কারিগর"} · {shop.nameBn}
+                  {me ? t(WORKER_ROLE_BN[me.role] ?? me.role) : t("কারিগর")} · {shop.nameBn}
                 </span>
               </span>
             </Link>
@@ -54,24 +60,25 @@ export default async function WorkerLayout({ children }: { children: React.React
                 className="rounded-md bg-white/10 px-3 py-2.5 text-[15px] font-medium text-white hover:bg-white/20"
               >
                 <ClipboardList className="mr-1.5 inline size-4.5 text-gold" />
-                কাজ
+                {t("কাজ")}
               </Link>
               <Link
                 href="/worker/earnings"
                 className="rounded-md px-3 py-2.5 text-[15px] font-medium text-white/85 hover:bg-white/10"
               >
                 <Banknote className="mr-1.5 inline size-4.5 text-gold" />
-                আয়
+                {t("আয়")}
               </Link>
               {tel && (
                 <a
                   href={`tel:${tel}`}
-                  aria-label="দোকানে কল করুন"
+                  aria-label={t("দোকানে কল করুন")}
                   className="rounded-md px-2.5 py-2.5 text-white/85 hover:bg-white/10"
                 >
                   <Phone className="size-4.5 text-gold" />
                 </a>
               )}
+              <DashboardLanguageSwitch />
               <form action={logoutStaff}>
                 <Button
                   type="submit"
@@ -79,7 +86,7 @@ export default async function WorkerLayout({ children }: { children: React.React
                   className="px-2.5 py-2.5 text-[15px] text-white/70 hover:bg-white/10 hover:text-white"
                 >
                   <LogOut className="size-4.5 text-gold" />
-                  <span className="hidden sm:inline">লগআউট</span>
+                  <span className="hidden sm:inline">{t("লগআউট")}</span>
                 </Button>
               </form>
             </nav>
@@ -93,9 +100,9 @@ export default async function WorkerLayout({ children }: { children: React.React
               { l: "মোট জমা মজুরি", v: income.total },
             ].map((k) => (
               <div key={k.l} className="rounded-md bg-white/8 px-3 py-2 ring-1 ring-white/10">
-                <dt className="text-[11.5px] tracking-wide text-white/60">{k.l}</dt>
+                <dt className="text-[11.5px] tracking-wide text-white/60">{t(k.l)}</dt>
                 <dd className="num text-[19px] leading-tight font-semibold text-white">
-                  {bnTaka(k.v)}
+                  {money(locale, k.v)}
                 </dd>
               </div>
             ))}
@@ -107,16 +114,17 @@ export default async function WorkerLayout({ children }: { children: React.React
       <main className="mx-auto max-w-[1100px] px-4 py-5">{children}</main>
 
       <footer className="no-print mt-6 border-t border-ink/10 bg-white/60 px-4 py-5 text-center text-[13.5px] text-stone">
-        <p>এখানে শুধু আপনার কাজ ও আপনার আয় দেখা যায় — কাস্টমারের ফোন, ঠিকানা বা টাকার তথ্য নয়।</p>
+        <p>{t("এখানে শুধু আপনার কাজ ও আপনার আয় দেখা যায় — কাস্টমারের ফোন, ঠিকানা বা টাকার তথ্য নয়।")}</p>
         {tel && (
           <p className="mt-1">
-            সমস্যা হলে দোকানে কল করুন ·{" "}
+            {t("সমস্যা হলে দোকানে কল করুন")} ·{" "}
             <a href={`tel:${tel}`} className="num font-medium text-gold-dark">
-              {bnNumber(shop.phone)}
+              {digits(locale, shop.phone)}
             </a>
           </p>
         )}
       </footer>
     </div>
+    </DashboardLocaleProvider>
   );
 }

@@ -26,8 +26,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { dateBn, daysUntil } from "@/lib/format";
-import { normalizeDigits, toBnDigits } from "@/lib/units";
+import { daysUntil } from "@/lib/format";
+import { normalizeDigits } from "@/lib/units";
+import { getLocale } from "@/lib/i18n/server";
+import { makeDt } from "@/lib/i18n/dashboard";
+import { dateLong, digits } from "@/lib/i18n/format";
 import { formatMeasurement } from "@/lib/units";
 import { flattenFields, type MeasurementSchema } from "@/lib/measurements";
 
@@ -78,6 +81,8 @@ export default async function MeasurementsIndexPage({
   searchParams: Promise<{ garment?: string; stale?: string; q?: string }>;
 }) {
   await requireAdminPage();
+  const locale = await getLocale();
+  const t = makeDt(locale);
   const sp = await searchParams;
 
   const { garmentRows, profileRows, garmentById, sets, schemaById, now } = await loadMeasurementIndex();
@@ -102,12 +107,12 @@ export default async function MeasurementsIndexPage({
   return (
     <div className="space-y-5">
       <PageHead
-        eyebrow="কাস্টমার সেবা"
-        title="সবার মাপের খাতা"
-        sub="সবার মাপ এক জায়গায়। মাপ কখনো বদলানো হয় না — নতুন মাপ মানে নতুন সংস্করণ, পুরনোটা ইতিহাসে থাকে। নাম দিয়ে খুঁজে কার্ড ছাপুন।"
+        eyebrow={t("কাস্টমার সেবা")}
+        title={t("সবার মাপের খাতা")}
+        sub={t("সবার মাপ এক জায়গায়। মাপ কখনো বদলানো হয় না — নতুন মাপ মানে নতুন সংস্করণ, পুরনোটা ইতিহাসে থাকে। নাম দিয়ে খুঁজে কার্ড ছাপুন।")}
         actions={
           <Button asChild variant="outline">
-            <Link href="/admin/start">নতুন মাপ নিন</Link>
+            <Link href="/admin/start">{t("নতুন মাপ নিন")}</Link>
           </Button>
         }
       />
@@ -122,7 +127,7 @@ export default async function MeasurementsIndexPage({
                   ...(sp.garment ? { garment: sp.garment } : {}),
                   ...(sp.stale ? { stale: sp.stale } : {}),
                 }}
-                placeholder="কাস্টমারের নাম বা ফোন দিয়ে খুঁজুন…"
+                placeholder={t("কাস্টমারের নাম বা ফোন দিয়ে খুঁজুন…")}
               />
             </div>
             <div className="w-[220px]">
@@ -131,11 +136,11 @@ export default async function MeasurementsIndexPage({
                 value={sp.garment ?? "all"}
                 params={{ ...(sp.stale ? { stale: sp.stale } : {}), ...(q ? { q } : {}) }}
                 options={[
-                  { value: "all", label: "সব পোশাক" },
-                  ...garmentRows.map((g) => ({ value: g.id, label: g.nameBn })),
+                  { value: "all", label: t("সব পোশাক") },
+                  ...garmentRows.map((g) => ({ value: g.id, label: t(g.nameBn) })),
                 ]}
-                ariaLabel="পোশাক ফিল্টার"
-                placeholder="সব পোশাক"
+                ariaLabel={t("পোশাক ফিল্টার")}
+                placeholder={t("সব পোশাক")}
               />
             </div>
             <div className="w-[220px]">
@@ -144,15 +149,15 @@ export default async function MeasurementsIndexPage({
                 value={sp.stale ?? "all"}
                 params={{ ...(sp.garment ? { garment: sp.garment } : {}), ...(q ? { q } : {}) }}
                 options={[
-                  { value: "all", label: "সব সময়ের মাপ" },
-                  { value: "1", label: "১ বছরের বেশি পুরনো" },
+                  { value: "all", label: t("সব সময়ের মাপ") },
+                  { value: "1", label: t("১ বছরের বেশি পুরনো") },
                 ]}
-                ariaLabel="বয়স ফিল্টার"
-                placeholder="সব বয়সের মাপ"
+                ariaLabel={t("বয়স ফিল্টার")}
+                placeholder={t("সব বয়সের মাপ")}
               />
             </div>
             <Button asChild type="button" variant="outline">
-              <Link href="/admin/measurements">রিসেট</Link>
+              <Link href="/admin/measurements">{t("রিসেট")}</Link>
             </Button>
           </div>
         </CardContent>
@@ -160,14 +165,14 @@ export default async function MeasurementsIndexPage({
 
       <Card>
         <CardHeader>
-          <CardTitle>সাম্প্রতিক মাপ <span className="num text-stone">({toBnDigits(filtered.length)}টি)</span></CardTitle>
+          <CardTitle>{t("সাম্প্রতিক মাপ")} <span className="num text-stone">({t("{n}টি", { n: digits(locale, filtered.length) })})</span></CardTitle>
         </CardHeader>
         <CardContent>
           {filtered.length === 0 ? (
             <Empty>
               {q
-                ? `“${q}” দিয়ে কোনো মাপ পাওয়া যায়নি।`
-                : "এখনো কোনো মাপ নেওয়া হয়নি। নতুন অর্ডার শুরু করলেই মাপের ধাপ আসবে।"}
+                ? t("“{q}” দিয়ে কোনো মাপ পাওয়া যায়নি।", { q })
+                : t("এখনো কোনো মাপ নেওয়া হয়নি। নতুন অর্ডার শুরু করলেই মাপের ধাপ আসবে।")}
             </Empty>
           ) : (
             <ul className="divide-y divide-ink/6">
@@ -190,35 +195,35 @@ export default async function MeasurementsIndexPage({
                         >
                           {c.name}
                         </Link>
-                        <Badge variant="outline">{g?.nameBn ?? "পোশাক"}</Badge>
+                        <Badge variant="outline">{g ? t(g.nameBn) : t("পোশাক")}</Badge>
                         <Badge variant={s.isCurrent ? "default" : "outline"} className="num">
-                          সংস্করণ {toBnDigits(s.version)}
-                          {s.isCurrent ? " · চলতি" : ""}
+                          {t("সংস্করণ {n}", { n: digits(locale, s.version) })}
+                          {s.isCurrent ? t(" · চলতি") : ""}
                         </Badge>
                         {s.verified ? (
-                          <Badge variant="success">যাচাই করা</Badge>
+                          <Badge variant="success">{t("যাচাই করা")}</Badge>
                         ) : stale ? (
-                          <Badge variant="destructive">পুরনো — আবার মাপুন</Badge>
+                          <Badge variant="destructive">{t("পুরনো — আবার মাপুন")}</Badge>
                         ) : (
-                          <Badge variant="gold">যাচাই বাকি</Badge>
+                          <Badge variant="gold">{t("যাচাই বাকি")}</Badge>
                         )}
                       </div>
                       <p className="num mt-0.5 text-[13.5px] text-ink-3">
-                        প্রোফাইল: {p.displayName} · {toBnDigits(dateBn(s.measuredAt))} ·{" "}
-                        {SOURCE_BN[s.source] ?? s.source}
+                        {t("প্রোফাইল: {name}", { name: p.displayName })} · {dateLong(locale, s.measuredAt)} ·{" "}
+                        {t(SOURCE_BN[s.source] ?? s.source)}
                       </p>
                       <p className="num mt-0.5 text-[13.5px] text-ink-3">
                         {brief
                           .map(
                             (f) =>
-                              `${f.label_bn} ${toBnDigits(formatMeasurement((s.values as Record<string, number>)?.[f.key], "inch"))}`,
+                              `${t(f.label_bn)} ${digits(locale, formatMeasurement((s.values as Record<string, number>)?.[f.key], "inch"))}`,
                           )
                           .join(" · ")}
                       </p>
                     </div>
                     <Button asChild size="sm" variant="outline" className="min-h-10 shrink-0">
                       <a href={`/api/v1/admin/measurements/${s.id}/card`} download>
-                        কার্ড PDF
+                        {t("কার্ড PDF")}
                       </a>
                     </Button>
                   </li>
@@ -231,9 +236,9 @@ export default async function MeasurementsIndexPage({
 
       <Card>
         <CardHeader>
-          <CardTitle>স্ট্যান্ডার্ড সাইজ চার্ট</CardTitle>
+          <CardTitle>{t("স্ট্যান্ডার্ড সাইজ চার্ট")}</CardTitle>
           <CardDescription>
-            সাধারণ মাপের ধারণা পেতে — মোট প্রোফাইল <span className="num">{toBnDigits(profileRows.length)}টি</span>। আসল অর্ডারে সবসময় কাস্টমারের নিজের মাপই ব্যবহার করুন।
+            {t("সাধারণ মাপের ধারণা পেতে — মোট প্রোফাইল")} <span className="num">{t("{n}টি", { n: digits(locale, profileRows.length) })}</span>{t("। আসল অর্ডারে সবসময় কাস্টমারের নিজের মাপই ব্যবহার করুন।")}
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-6 md:grid-cols-2">
@@ -243,13 +248,13 @@ export default async function MeasurementsIndexPage({
             const fields = flattenFields(schema);
             return (
               <div key={code}>
-                <h3 className="mb-2 text-[18px] font-medium">{g?.nameBn ?? code}</h3>
+                <h3 className="mb-2 text-[18px] font-medium">{g ? t(g.nameBn) : code}</h3>
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>সাইজ</TableHead>
+                      <TableHead>{t("সাইজ")}</TableHead>
                       {fields.slice(0, 5).map((f) => (
-                        <TableHead key={f.key}>{f.label_bn}</TableHead>
+                        <TableHead key={f.key}>{t(f.label_bn)}</TableHead>
                       ))}
                     </TableRow>
                   </TableHeader>
@@ -259,7 +264,7 @@ export default async function MeasurementsIndexPage({
                         <TableCell className="code font-medium">{s.label}</TableCell>
                         {fields.slice(0, 5).map((f) => (
                           <TableCell key={f.key} className="num text-ink-3">
-                            {s.values[f.key] ? toBnDigits(formatMeasurement(s.values[f.key], "inch")) : "—"}
+                            {s.values[f.key] ? digits(locale, formatMeasurement(s.values[f.key], "inch")) : "—"}
                           </TableCell>
                         ))}
                       </TableRow>

@@ -39,8 +39,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { dateBn, dateShort, daysUntil, isoDate, relativeDay, startOfToday, taka } from "@/lib/format";
-import { toBnDigits } from "@/lib/units";
+import { dateShort, daysUntil, isoDate, startOfToday } from "@/lib/format";
+import { getLocale } from "@/lib/i18n/server";
+import { makeDt } from "@/lib/i18n/dashboard";
+import { dateLong, digits, money, relativeDay } from "@/lib/i18n/format";
 import { listUpcomingAppointments } from "@/server/services/appointment-lists";
 import { isOverdue } from "@/lib/order-status";
 import { autoDistributeTasks, moveTask, updateAssignmentPolicy } from "./actions";
@@ -67,6 +69,8 @@ export default async function DashboardPage({
   searchParams: Promise<{ ok?: string; error?: string }>;
 }) {
   await requireAdminPage();
+  const locale = await getLocale();
+  const tr = makeDt(locale);
   const sp = await searchParams;
   const today = startOfToday();
   const todayISO = isoDate(today);
@@ -161,30 +165,30 @@ export default async function DashboardPage({
     todayAppts.length + trialToday.length + dueToday.length + qcWaiting.length + dueOrders.length;
 
   const kpis = [
-    { label: "আজকের নতুন অর্ডার", value: String(newToday.length), sub: "নতুন এন্ট্রি" },
-    { label: "আজ ডেলিভারি", value: String(dueToday.length), sub: "হাতে দিতে হবে" },
-    { label: "দেরি হওয়া অর্ডার", value: String(overdue.length), sub: "দেরি হয়েছে", alert: overdue.length > 0 },
-    { label: "আজকের আয়", value: taka(incomeToday), sub: "ক্যাশ + ডিজিটাল" },
-    { label: "মোট বকেয়া", value: taka(totalDue), sub: `${active.length}টি খোলা অর্ডার` },
+    { label: tr("আজকের নতুন অর্ডার"), value: digits(locale, newToday.length), sub: tr("নতুন এন্ট্রি") },
+    { label: tr("আজ ডেলিভারি"), value: digits(locale, dueToday.length), sub: tr("হাতে দিতে হবে") },
+    { label: tr("দেরি হওয়া অর্ডার"), value: digits(locale, overdue.length), sub: tr("দেরি হয়েছে"), alert: overdue.length > 0 },
+    { label: tr("আজকের আয়"), value: money(locale, incomeToday), sub: tr("ক্যাশ + ডিজিটাল") },
+    { label: tr("মোট বকেয়া"), value: money(locale, totalDue), sub: tr("{n}টি খোলা অর্ডার", { n: digits(locale, active.length) }) },
   ];
 
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="smallcaps text-stone">ড্যাশবোর্ড</div>
-          <h1 className="mt-1 text-3xl sm:text-4xl">আজকের কাজ</h1>
+          <div className="smallcaps text-stone">{tr("ড্যাশবোর্ড")}</div>
+          <h1 className="mt-1 text-3xl sm:text-4xl">{tr("আজকের কাজ")}</h1>
           <p className="mt-1 text-[15px] text-ink-3">
-            {dateShort(today)} · শুক্রবার ছুটি বাদে প্রতিদিন সকাল ১০টা – রাত ৯টা
+            {digits(locale, dateShort(today))} · {tr("শুক্রবার ছুটি বাদে প্রতিদিন সকাল ১০টা – রাত ৯টা")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <BarcodeScanner />
           <Button asChild size="default">
-            <Link href="/admin/start">+ নতুন অর্ডার নিন</Link>
+            <Link href="/admin/start">{tr("+ নতুন অর্ডার নিন")}</Link>
           </Button>
           <Button asChild variant="outline" size="default">
-            <Link href="/admin/tasks">কাজ বণ্টন ও QC</Link>
+            <Link href="/admin/tasks">{tr("কাজ বণ্টন ও QC")}</Link>
           </Button>
           <QuickActions />
         </div>
@@ -220,21 +224,21 @@ export default async function DashboardPage({
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b border-ink/10 pb-3.5">
           <div>
-            <CardTitle className="text-xl">আজকের কাজ</CardTitle>
+            <CardTitle className="text-xl">{tr("আজকের কাজ")}</CardTitle>
             <CardDescription>
               {todayWorkCount > 0
-                ? "প্রতিটা সারিতে চাপ দিলেই ঠিক পেজে যাবেন — খুঁজতে হবে না।"
-                : "আজকের জন্য জরুরি কিছু নেই।"}
+                ? tr("প্রতিটা সারিতে চাপ দিলেই ঠিক পেজে যাবেন — খুঁজতে হবে না।")
+                : tr("আজকের জন্য জরুরি কিছু নেই।")}
             </CardDescription>
           </div>
           <Button asChild variant="gold">
-            <Link href="/admin/start">+ নতুন অর্ডার নিন করুন</Link>
+            <Link href="/admin/start">{tr("+ নতুন অর্ডার নিন করুন")}</Link>
           </Button>
         </CardHeader>
         <CardContent className="pt-3">
           {todayWorkCount === 0 ? (
             <p className="py-4 text-[14.5px] text-ink-3">
-              আজ কোনো বুকিং, ট্রায়াল, ডেলিভারি বা QC বাকি নেই।
+              {tr("আজ কোনো বুকিং, ট্রায়াল, ডেলিভারি বা QC বাকি নেই।")}
             </p>
           ) : (
             <ul className="divide-y divide-ink/10">
@@ -244,16 +248,16 @@ export default async function DashboardPage({
                     href={a.customerId ? `/admin/start/measurement?customer=${a.customerId}` : "/admin/start"}
                     className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 py-2.5 hover:bg-gold-light/30"
                   >
-                    <Badge variant="gold">আজকের বুকিং</Badge>
+                    <Badge variant="gold">{tr("আজকের বুকিং")}</Badge>
                     <span className="font-medium">{a.name}</span>
                     <span className="text-[13.5px] text-ink-3">
                       <span className="num">
-                        {toBnDigits(new Date(a.startsAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Dhaka" }))}
+                        {digits(locale, new Date(a.startsAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Dhaka" }))}
                       </span>
                       {" · "}
-                      {a.purpose}
+                      {tr(a.purpose)}
                     </span>
-                    <span className="ml-auto text-[14px] font-medium text-gold-dark">মাপ ও অর্ডার →</span>
+                    <span className="ml-auto text-[14px] font-medium text-gold-dark">{tr("মাপ ও অর্ডার →")}</span>
                   </Link>
                 </li>
               ))}
@@ -263,12 +267,12 @@ export default async function DashboardPage({
                     href={`/admin/orders/${orderId}#work`}
                     className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 py-2.5 hover:bg-gold-light/30"
                   >
-                    <Badge variant="warning">QC বাকি</Badge>
+                    <Badge variant="warning">{tr("QC বাকি")}</Badge>
                     <span className="code font-medium">{orderNo}</span>
                     <span className="text-[13.5px] text-ink-3">
-                      {garment} — {STAGE_BN[t.stage] ?? t.stage} শেষ, যাচাই বাকি
+                      {tr("{garment} — {stage} শেষ, যাচাই বাকি", { garment, stage: tr(STAGE_BN[t.stage] ?? t.stage) })}
                     </span>
-                    <span className="ml-auto text-[14px] font-medium text-gold-dark">QC করুন →</span>
+                    <span className="ml-auto text-[14px] font-medium text-gold-dark">{tr("QC করুন →")}</span>
                   </Link>
                 </li>
               ))}
@@ -278,10 +282,10 @@ export default async function DashboardPage({
                     href={`/admin/orders/${o.id}`}
                     className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 py-2.5 hover:bg-gold-light/30"
                   >
-                    <Badge variant="info">ট্রায়াল</Badge>
+                    <Badge variant="info">{tr("ট্রায়াল")}</Badge>
                     <span className="code font-medium">{o.orderNo}</span>
                     <span className="text-[13.5px] text-ink-3">{c.name}</span>
-                    <span className="ml-auto text-[14px] font-medium text-gold-dark">অর্ডার খুলুন →</span>
+                    <span className="ml-auto text-[14px] font-medium text-gold-dark">{tr("অর্ডার খুলুন →")}</span>
                   </Link>
                 </li>
               ))}
@@ -291,18 +295,18 @@ export default async function DashboardPage({
                     href={`/admin/orders/${o.id}#payment`}
                     className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 py-2.5 hover:bg-gold-light/30"
                   >
-                    <Badge variant="success">আজ ডেলিভারি</Badge>
+                    <Badge variant="success">{tr("আজ ডেলিভারি")}</Badge>
                     <span className="code font-medium">{o.orderNo}</span>
                     <span className="text-[13.5px] text-ink-3">
                       {c.name}
                       {Number(o.dueAmount) > 0 && (
                         <>
-                          {" · বকেয়া "}
-                          <span className="num font-medium text-chalk">{taka(o.dueAmount)}</span>
+                          {tr(" · বকেয়া ")}
+                          <span className="num font-medium text-chalk">{money(locale, o.dueAmount)}</span>
                         </>
                       )}
                     </span>
-                    <span className="ml-auto text-[14px] font-medium text-gold-dark">পেমেন্ট ও ডেলিভারি →</span>
+                    <span className="ml-auto text-[14px] font-medium text-gold-dark">{tr("পেমেন্ট ও ডেলিভারি →")}</span>
                   </Link>
                 </li>
               ))}
@@ -314,12 +318,12 @@ export default async function DashboardPage({
                       href={`/admin/orders/${o.id}#payment`}
                       className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 py-2.5 hover:bg-gold-light/30"
                     >
-                      <Badge variant="destructive">বকেয়া</Badge>
+                      <Badge variant="destructive">{tr("বকেয়া")}</Badge>
                       <span className="code font-medium">{o.orderNo}</span>
                       <span className="text-[13.5px] text-ink-3">
-                        {c.name} · ডেলিভারি <span className="num">{dateShort(o.deliveryDate)}</span>
+                        {tr("{name} · ডেলিভারি", { name: c.name })} <span className="num">{digits(locale, dateShort(o.deliveryDate))}</span>
                       </span>
-                      <span className="num ml-auto font-medium text-chalk">{taka(o.dueAmount)}</span>
+                      <span className="num ml-auto font-medium text-chalk">{money(locale, o.dueAmount)}</span>
                     </Link>
                   </li>
                 ))}
@@ -335,13 +339,13 @@ export default async function DashboardPage({
             <div>
               <div className="flex items-center gap-2">
                 <Scissors className="size-4 text-gold-dark" />
-                <span className="smallcaps text-gold-dark">কারিগর কাজ বণ্টন ও অটো-অ্যাসাইনমেন্ট</span>
+                <span className="smallcaps text-gold-dark">{tr("কারিগর কাজ বণ্টন ও অটো-অ্যাসাইনমেন্ট")}</span>
               </div>
               <CardTitle className="mt-1 text-2xl">
-                কারিগরকে দায়িত্ব বণ্টন (স্বয়ংক্রিয় একটার পর একটা / ম্যানুয়াল / ঐচ্ছিক)
+                {tr("কারিগরকে দায়িত্ব বণ্টন (স্বয়ংক্রিয় একটার পর একটা / ম্যানুয়াল / ঐচ্ছিক)")}
               </CardTitle>
               <CardDescription className="mt-1">
-                চাইলে এক ক্লিকে কাজের চাপ অনুযায়ী একটার পর একটা কারিগরকে স্বয়ংক্রিয়ভাবে কাজ বণ্টন করতে পারেন, নিজে পছন্দমতো কারিগর বেছে দিতে পারেন, অথবা বণ্টন ছাড়া রাখতে পারেন।
+                {tr("চাইলে এক ক্লিকে কাজের চাপ অনুযায়ী একটার পর একটা কারিগরকে স্বয়ংক্রিয়ভাবে কাজ বণ্টন করতে পারেন, নিজে পছন্দমতো কারিগর বেছে দিতে পারেন, অথবা বণ্টন ছাড়া রাখতে পারেন।")}
               </CardDescription>
             </div>
 
@@ -351,7 +355,7 @@ export default async function DashboardPage({
                 <input type="hidden" name="return_path" value="/admin" />
                 <SubmitButton variant="gold">
                   <Sparkles className="size-4" />
-                  স্বয়ংক্রিয়ভাবে সব কাজ বণ্টন করুন
+                  {tr("স্বয়ংক্রিয়ভাবে সব কাজ বণ্টন করুন")}
                 </SubmitButton>
               </form>
 
@@ -359,17 +363,17 @@ export default async function DashboardPage({
               <form action={updateAssignmentPolicy} className="flex items-center gap-2">
                 <input type="hidden" name="return_path" value="/admin" />
                 <Select name="mode" defaultValue={savedPolicy}>
-                  <SelectTrigger className="w-[230px]" aria-label="ডিফল্ট কাজ বণ্টন নীতি">
+                  <SelectTrigger className="w-[230px]" aria-label={tr("ডিফল্ট কাজ বণ্টন নীতি")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="auto">নীতি: স্বয়ংক্রিয় (একটার পর একটা)</SelectItem>
-                    <SelectItem value="manual">নীতি: ম্যানুয়াল (নিজে বেছে দেওয়া)</SelectItem>
-                    <SelectItem value="unassigned">নীতি: বণ্টন ছাড়া রাখা</SelectItem>
+                    <SelectItem value="auto">{tr("নীতি: স্বয়ংক্রিয় (একটার পর একটা)")}</SelectItem>
+                    <SelectItem value="manual">{tr("নীতি: ম্যানুয়াল (নিজে বেছে দেওয়া)")}</SelectItem>
+                    <SelectItem value="unassigned">{tr("নীতি: বণ্টন ছাড়া রাখা")}</SelectItem>
                   </SelectContent>
                 </Select>
                 <SubmitButton variant="outline">
-                  নীতি সেভ
+                  {tr("নীতি সেভ")}
                 </SubmitButton>
               </form>
             </div>
@@ -389,10 +393,10 @@ export default async function DashboardPage({
                 >
                   <div className="min-w-0">
                     <div className="truncate text-[14.5px] font-medium text-ink">{w.name}</div>
-                    <div className="text-[12px] text-stone">{ROLE_BN[w.role] ?? w.role}</div>
+                    <div className="text-[12px] text-stone">{tr(ROLE_BN[w.role] ?? w.role)}</div>
                   </div>
                   <Badge variant={count > 3 ? "destructive" : count > 0 ? "gold" : "secondary"} className="num">
-                    {count}টি কাজ
+                    {tr("{n}টি কাজ", { n: digits(locale, count) })}
                   </Badge>
                 </Link>
               );
@@ -403,18 +407,18 @@ export default async function DashboardPage({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>অর্ডার ও পোশাক</TableHead>
-                <TableHead>কাজের ধাপ</TableHead>
-                <TableHead>ডেলিভারি</TableHead>
-                <TableHead>বর্তমান কারিগর</TableHead>
-                <TableHead className="text-right">কারিগর নির্বাচন / বণ্টন পরিবর্তন</TableHead>
+                <TableHead>{tr("অর্ডার ও পোশাক")}</TableHead>
+                <TableHead>{tr("কাজের ধাপ")}</TableHead>
+                <TableHead>{tr("ডেলিভারি")}</TableHead>
+                <TableHead>{tr("বর্তমান কারিগর")}</TableHead>
+                <TableHead className="text-right">{tr("কারিগর নির্বাচন / বণ্টন পরিবর্তন")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {displayTasks.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={5} className="py-8 text-center text-ink-3">
-                    বর্তমানে কোনো চলমান টাস্ক নেই। উপরের “স্বয়ংক্রিয়ভাবে সব কাজ বণ্টন করুন” বাটনে ক্লিক করলে খোলা অর্ডারের টাস্ক তৈরি ও বণ্টন হবে।
+                    {tr("বর্তমানে কোনো চলমান টাস্ক নেই। উপরের “স্বয়ংক্রিয়ভাবে সব কাজ বণ্টন করুন” বাটনে ক্লিক করলে খোলা অর্ডারের টাস্ক তৈরি ও বণ্টন হবে।")}
                   </TableCell>
                 </TableRow>
               )}
@@ -431,14 +435,14 @@ export default async function DashboardPage({
                         {orderNo}
                       </Link>
                       <span className="ml-2 text-ink-3">
-                        {garment} <span className="num text-stone">×{qty}</span>
+                        {garment} <span className="num text-stone">×{digits(locale, qty)}</span>
                       </span>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline">{STAGE_BN[t.stage] ?? t.stage}</Badge>
+                      <Badge variant="outline">{tr(STAGE_BN[t.stage] ?? t.stage)}</Badge>
                     </TableCell>
                     <TableCell className={`num ${late ? "font-semibold text-chalk" : "text-ink-3"}`}>
-                      {dateShort(delivery)}
+                      {digits(locale, dateShort(delivery))}
                     </TableCell>
                     <TableCell>
                       {currentWorker ? (
@@ -448,7 +452,7 @@ export default async function DashboardPage({
                         </span>
                       ) : (
                         <Badge variant="warning">
-                          <Clock className="size-3" /> বণ্টন করা হয়নি
+                          <Clock className="size-3" /> {tr("বণ্টন করা হয়নি")}
                         </Badge>
                       )}
                     </TableCell>
@@ -460,20 +464,20 @@ export default async function DashboardPage({
                           <input type="hidden" name="action" value="assign" />
                           <input type="hidden" name="return_path" value="/admin" />
                           <Select name="worker_id" defaultValue={t.workerId ?? "unassigned"}>
-                            <SelectTrigger className="w-[190px]" aria-label="কারিগর বাছুন">
-                              <SelectValue placeholder="কারিগর বাছুন" />
+                            <SelectTrigger className="w-[190px]" aria-label={tr("কারিগর বাছুন")}>
+                              <SelectValue placeholder={tr("কারিগর বাছুন")} />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="unassigned">— বণ্টন ছাড়া রাখুন —</SelectItem>
+                              <SelectItem value="unassigned">{tr("— বণ্টন ছাড়া রাখুন —")}</SelectItem>
                               {candidateWorkers.map((w) => (
                                 <SelectItem key={w.id} value={w.id}>
-                                  {w.name} ({loadByWorkerId.get(w.id) ?? 0})
+                                  {w.name} ({digits(locale, loadByWorkerId.get(w.id) ?? 0)})
                                 </SelectItem>
                               ))}
                             </SelectContent>
                           </Select>
                           <SubmitButton size="default" variant="default">
-                            বণ্টন করুন
+                            {tr("বণ্টন করুন")}
                           </SubmitButton>
                         </form>
 
@@ -482,9 +486,9 @@ export default async function DashboardPage({
                           <form action={autoDistributeTasks}>
                             <input type="hidden" name="task_id" value={t.id} />
                             <input type="hidden" name="return_path" value="/admin" />
-                            <SubmitButton variant="gold" size="default" title="স্বয়ংক্রিয়ভাবে কম চাপের কারিগরকে দিন">
+                            <SubmitButton variant="gold" size="default" title={tr("স্বয়ংক্রিয়ভাবে কম চাপের কারিগরকে দিন")}>
                               <Sparkles className="size-3.5" />
-                              অটো
+                              {tr("অটো")}
                             </SubmitButton>
                           </form>
                         )}
@@ -504,30 +508,30 @@ export default async function DashboardPage({
         <Card>
           <CardHeader className="flex flex-row items-center justify-between border-b border-ink/10 pb-3.5">
             <div>
-              <CardTitle className="text-xl">খোলা অর্ডার — ডেডলাইন অনুযায়ী</CardTitle>
-              <CardDescription>দেরি হওয়া ও আসন্ন ডেলিভারি সবার উপরে</CardDescription>
+              <CardTitle className="text-xl">{tr("খোলা অর্ডার — ডেডলাইন অনুযায়ী")}</CardTitle>
+              <CardDescription>{tr("দেরি হওয়া ও আসন্ন ডেলিভারি সবার উপরে")}</CardDescription>
             </div>
             <Button asChild variant="outline" size="sm">
-              <Link href="/admin/orders">সব অর্ডার →</Link>
+              <Link href="/admin/orders">{tr("সব অর্ডার →")}</Link>
             </Button>
           </CardHeader>
           <CardContent className="pt-4">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>অর্ডার নং</TableHead>
-                  <TableHead>কাস্টমার</TableHead>
-                  <TableHead>পোশাক</TableHead>
-                  <TableHead>স্ট্যাটাস</TableHead>
-                  <TableHead>ডেলিভারি</TableHead>
-                  <TableHead className="text-right">বকেয়া</TableHead>
+                  <TableHead>{tr("অর্ডার নং")}</TableHead>
+                  <TableHead>{tr("কাস্টমার")}</TableHead>
+                  <TableHead>{tr("পোশাক")}</TableHead>
+                  <TableHead>{tr("স্ট্যাটাস")}</TableHead>
+                  <TableHead>{tr("ডেলিভারি")}</TableHead>
+                  <TableHead className="text-right">{tr("বকেয়া")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {ledger.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={6} className="py-10 text-center text-ink-3">
-                      এখন কোনো খোলা অর্ডার নেই।
+                      {tr("এখন কোনো খোলা অর্ডার নেই।")}
                     </TableCell>
                   </TableRow>
                 )}
@@ -543,17 +547,17 @@ export default async function DashboardPage({
                         </Link>
                         <div className="mt-1 flex gap-1.5">
                           {o.priority === "urgent" && <UrgentBadge />}
-                          {o.source === "online" && <Badge variant="gold">অনলাইন</Badge>}
+                          {o.source === "online" && <Badge variant="gold">{tr("অনলাইন")}</Badge>}
                         </div>
                       </TableCell>
                       <TableCell>
                         <div>{c.name}</div>
-                        <div className="num text-[12.5px] text-stone">{c.phone.replace("+88", "")}</div>
+                        <div className="num text-[12.5px] text-stone">{digits(locale, c.phone.replace("+88", ""))}</div>
                       </TableCell>
                       <TableCell className="text-ink-3">
                         {its.length === 0 ? "—" : its.map((i) => i.g.nameBn).join(", ")}
                         {its.length > 0 && (
-                          <span className="num ml-1.5 text-[12px] text-stone">×{its[0].oi.quantity}</span>
+                          <span className="num ml-1.5 text-[12px] text-stone">×{digits(locale, its[0].oi.quantity)}</span>
                         )}
                       </TableCell>
                       <TableCell>
@@ -561,17 +565,17 @@ export default async function DashboardPage({
                       </TableCell>
                       <TableCell>
                         <div className={`num ${late ? "font-semibold text-chalk" : ""}`}>
-                          {dateShort(o.deliveryDate)}
+                          {digits(locale, dateShort(o.deliveryDate))}
                         </div>
                         <div className={`text-[12.5px] ${late ? "text-chalk" : "text-stone"}`}>
-                          {late ? `${Math.abs(days ?? 0)} দিন দেরি` : relativeDay(o.deliveryDate)}
+                          {late ? tr("{n} দিন দেরি", { n: digits(locale, Math.abs(days ?? 0)) }) : relativeDay(locale, o.deliveryDate)}
                         </div>
                       </TableCell>
                       <TableCell className="text-right">
                         {Number(o.dueAmount) > 0 ? (
                           <DueBadge due={o.dueAmount} />
                         ) : (
-                          <Badge variant="success">✓ পরিশোধিত</Badge>
+                          <Badge variant="success">{tr("✓ পরিশোধিত")}</Badge>
                         )}
                       </TableCell>
                     </TableRow>
@@ -586,20 +590,21 @@ export default async function DashboardPage({
         <div className="space-y-6">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between border-b border-ink/10 pb-3.5">
-              <CardTitle className="text-xl">আসন্ন অ্যাপয়েন্টমেন্ট</CardTitle>
+              <CardTitle className="text-xl">{tr("আসন্ন অ্যাপয়েন্টমেন্ট")}</CardTitle>
               <Link href="/admin/appointments" className="chalk-link text-[13.5px] text-gold-dark">
-                ক্যালেন্ডার →
+                {tr("ক্যালেন্ডার →")}
               </Link>
             </CardHeader>
             <CardContent className="pt-3">
               <ul className="divide-y divide-ink/10">
                 {apptRows.length === 0 && (
-                  <li className="py-5 text-[14.5px] text-ink-3">কোনো আসন্ন অ্যাপয়েন্টমেন্ট নেই।</li>
+                  <li className="py-5 text-[14.5px] text-ink-3">{tr("কোনো আসন্ন অ্যাপয়েন্টমেন্ট নেই।")}</li>
                 )}
                 {apptRows.map((a) => (
                   <li key={a.id} className="flex items-center gap-3 py-3">
                     <span className="num rounded-md bg-ink px-2.5 py-1 text-[13px] text-paper">
-                      {toBnDigits(
+                      {digits(
+                        locale,
                         new Date(a.startsAt).toLocaleTimeString("en-GB", {
                           hour: "2-digit",
                           minute: "2-digit",
@@ -610,7 +615,7 @@ export default async function DashboardPage({
                     <span className="flex-1 text-[14.5px]">
                       {a.name}
                       <span className="block text-[12.5px] text-stone">
-                        <span className="num">{dateBn(a.startsAt)}</span> · {a.purpose}
+                        <span className="num">{dateLong(locale, a.startsAt)}</span> · {tr(a.purpose)}
                       </span>
                     </span>
                     <StatusBadge status={a.status === "confirmed" ? "confirmed" : "draft"} />
@@ -622,15 +627,15 @@ export default async function DashboardPage({
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between border-b border-ink/10 pb-3.5">
-              <CardTitle className="text-xl">লো-স্টক কাপড়ের সতর্কতা</CardTitle>
+              <CardTitle className="text-xl">{tr("লো-স্টক কাপড়ের সতর্কতা")}</CardTitle>
               <Link href="/admin/inventory" className="chalk-link text-[13.5px] text-gold-dark">
-                স্টক দেখুন →
+                {tr("স্টক দেখুন →")}
               </Link>
             </CardHeader>
             <CardContent className="pt-3">
               <ul className="divide-y divide-ink/10">
                 {lowStock.length === 0 && (
-                  <li className="py-5 text-[14.5px] text-ink-3">সব কাপড়ের স্টক যথেষ্ট আছে।</li>
+                  <li className="py-5 text-[14.5px] text-ink-3">{tr("সব কাপড়ের স্টক যথেষ্ট আছে।")}</li>
                 )}
                 {lowStock.map((f) => (
                   <li key={f.id} className="flex items-center gap-3 py-2.5 text-[14.5px]">
@@ -639,7 +644,7 @@ export default async function DashboardPage({
                       <span className="code ml-2 text-[12.5px] text-stone">{f.code}</span>
                     </span>
                     <Badge variant="destructive" className="num">
-                      {Number(f.stockQty)} {f.unit === "yard" ? "গজ" : "মিটার"}
+                      {digits(locale, Number(f.stockQty))} {tr(f.unit === "yard" ? "গজ" : "মিটার")}
                     </Badge>
                   </li>
                 ))}

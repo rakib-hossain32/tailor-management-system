@@ -5,9 +5,12 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/access";
 import { ApiError } from "@/lib/api-route";
 import { createCustomer as createCustomerRecord } from "@/server/services/customers";
+import { getLocale } from "@/lib/i18n/server";
+import { makeDt } from "@/lib/i18n/dashboard";
 
 export async function createCustomer(formData: FormData): Promise<void> {
   const actor = await requireAdmin();
+  const t = makeDt(await getLocale());
   let result: Awaited<ReturnType<typeof createCustomerRecord>>;
   try {
     result = await createCustomerRecord(actor, {
@@ -19,9 +22,9 @@ export async function createCustomer(formData: FormData): Promise<void> {
       tags: String(formData.get("tags") ?? "").split(",").map((tag) => tag.trim()).filter(Boolean).slice(0, 20),
     });
   } catch (error) {
-    redirect("/admin/customers/new?error=" + encodeURIComponent(error instanceof ApiError ? error.message : "কাস্টমার তৈরি করা যায়নি — আবার চেষ্টা করুন"));
+    redirect("/admin/customers/new?error=" + encodeURIComponent(error instanceof ApiError ? t(error.message) : t("কাস্টমার তৈরি করা যায়নি — আবার চেষ্টা করুন")));
   }
   revalidatePath("/admin", "layout");
-  if (!result.created) redirect("/admin/customers/" + result.id + "?error=" + encodeURIComponent("এই ব্যক্তির কাস্টমার অ্যাকাউন্ট ইতিমধ্যে আছে"));
-  redirect("/admin/customers/" + result.id + "?ok=" + encodeURIComponent("নতুন কাস্টমার তৈরি হয়েছে — এখন মাপ নিন"));
+  if (!result.created) redirect("/admin/customers/" + result.id + "?error=" + encodeURIComponent(t("এই ব্যক্তির কাস্টমার অ্যাকাউন্ট ইতিমধ্যে আছে")));
+  redirect("/admin/customers/" + result.id + "?ok=" + encodeURIComponent(t("নতুন কাস্টমার তৈরি হয়েছে — এখন মাপ নিন")));
 }

@@ -1,6 +1,8 @@
 import { Check } from "lucide-react";
 import { FLOW_STAGES, STAGE_BN } from "@/lib/worker-flow";
 import { cn } from "@/lib/utils";
+import { getLocale } from "@/lib/i18n/server";
+import { makeDt } from "@/lib/i18n/dashboard";
 
 /**
  * কাটিং → সেলাই → ফিনিশিং strip for one garment. The worker's own
@@ -8,15 +10,16 @@ import { cn } from "@/lib/utils";
  * being worked on is amber, QC-waiting blue, rework red, and a
  * stage nobody has touched yet stays quiet grey.
  */
-export function StageStrip({
+export async function StageStrip({
   stageStatus,
   currentStage,
 }: {
   stageStatus: Record<string, string>;
   currentStage: string;
 }) {
+  const t = makeDt(await getLocale());
   return (
-    <ol className="flex items-stretch gap-1.5" aria-label="কাজের ধাপ">
+    <ol className="flex items-stretch gap-1.5" aria-label={t("কাজের ধাপ")}>
       {FLOW_STAGES.map((stage, i) => {
         const status = stageStatus[stage];
         const mine = stage === currentStage;
@@ -53,10 +56,10 @@ export function StageStrip({
             >
               <div className="flex items-center justify-center gap-1 text-[14.5px] leading-tight font-semibold">
                 {status === "qc_passed" && <Check className="size-3.5 shrink-0" aria-hidden />}
-                <span className="truncate">{STAGE_BN[stage]}</span>
+                <span className="truncate">{t(STAGE_BN[stage])}</span>
               </div>
               <div className="text-[11.5px] leading-tight opacity-80">
-                {mine ? `আপনার ধাপ · ${sub}` : sub}
+                {mine ? `${t("আপনার ধাপ")} · ${t(sub)}` : t(sub)}
               </div>
             </div>
             {i < FLOW_STAGES.length - 1 && (

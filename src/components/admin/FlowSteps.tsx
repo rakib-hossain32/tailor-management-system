@@ -1,5 +1,7 @@
 import { Check } from "lucide-react";
-import { toBnDigits } from "@/lib/units";
+import { getLocale } from "@/lib/i18n/server";
+import { makeDt } from "@/lib/i18n/dashboard";
+import { digits } from "@/lib/i18n/format";
 
 /**
  * The guided order chain — five SEPARATE pages, automatic
@@ -16,9 +18,11 @@ export const FLOW_STEPS = [
   { n: 5, label: "ট্রায়াল ও ডেলিভারি", short: "ডেলিভারি" },
 ] as const;
 
-export function FlowSteps({ current }: { current: 1 | 2 | 3 | 4 | 5 }) {
+export async function FlowSteps({ current }: { current: 1 | 2 | 3 | 4 | 5 }) {
+  const locale = await getLocale();
+  const t = makeDt(locale);
   return (
-    <nav aria-label="অর্ডারের ধাপ" className="paper-card px-3 py-3 sm:px-5">
+    <nav aria-label={t("অর্ডারের ধাপ")} className="paper-card px-3 py-3 sm:px-5">
       <ol className="flex items-start">
         {FLOW_STEPS.map((step, i) => {
           const state = step.n < current ? "done" : step.n === current ? "current" : "todo";
@@ -42,28 +46,30 @@ export function FlowSteps({ current }: { current: 1 | 2 | 3 | 4 | 5 }) {
                       : "bg-ink/8 text-stone"
                 }`}
               >
-                {state === "done" ? <Check className="size-4" aria-hidden /> : toBnDigits(step.n)}
+                {state === "done" ? <Check className="size-4" aria-hidden /> : digits(locale, step.n)}
               </span>
               <span
                 className={`mt-1.5 w-full truncate px-0.5 text-[11.5px] leading-tight sm:text-[13px] ${
                   state === "current" ? "font-semibold text-ink" : state === "done" ? "text-ink-3" : "text-stone"
                 }`}
               >
-                <span className="sm:hidden">{step.short}</span>
-                <span className="hidden sm:inline">{step.label}</span>
+                <span className="sm:hidden">{t(step.short)}</span>
+                <span className="hidden sm:inline">{t(step.label)}</span>
               </span>
             </li>
           );
         })}
       </ol>
       <p className="mt-2 text-center text-[13px] text-stone">
-        ধাপ <span className="num">{toBnDigits(current)}</span> / <span className="num">{toBnDigits(5)}</span>
-        {" — "}
-        {FLOW_STEPS[current - 1]?.label}
+        {t("ধাপ {current} / {total} — {label}", {
+          current: digits(locale, current),
+          total: digits(locale, 5),
+          label: t(FLOW_STEPS[current - 1]?.label ?? ""),
+        })}
         {current < 5 && (
           <>
-            {" · এরপর: "}
-            {FLOW_STEPS[current as number]?.label}
+            {t(" · এরপর: ")}
+            {t(FLOW_STEPS[current as number]?.label ?? "")}
           </>
         )}
       </p>

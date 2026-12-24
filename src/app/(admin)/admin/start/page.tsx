@@ -10,12 +10,19 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { dateBn, isoDate, startOfToday } from "@/lib/format";
+import { isoDate, startOfToday } from "@/lib/format";
+import { getLocale } from "@/lib/i18n/server";
+import { makeDt } from "@/lib/i18n/dashboard";
+import { dateLong, digits } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/locale";
 import { openCustomerFromAppointment } from "../actions";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "নতুন অর্ডার — ধাপ ১: কাস্টমার" };
+export async function generateMetadata() {
+  const t = makeDt(await getLocale());
+  return { title: t("নতুন অর্ডার — ধাপ ১: কাস্টমার") };
+}
 
 const STATUS_BN: Record<string, string> = {
   booked: "বুকড",
@@ -25,12 +32,12 @@ const STATUS_BN: Record<string, string> = {
   cancelled: "বাতিল",
 };
 
-function timeLabel(d: Date): string {
+function timeLabel(d: Date, locale: Locale, t: ReturnType<typeof makeDt>): string {
   const h = d.getHours();
   const m = d.getMinutes();
   const period = h < 12 ? "সকাল" : h < 16 ? "দুপুর" : h < 19 ? "বিকাল" : "রাত";
   const h12 = h % 12 === 0 ? 12 : h % 12;
-  return `${period} ${h12}:${String(m).padStart(2, "0")}`;
+  return `${t(period)} ${digits(locale, `${h12}:${String(m).padStart(2, "0")}`)}`;
 }
 
 /**
@@ -46,6 +53,8 @@ export default async function StartOrderPage({
   searchParams: Promise<{ ok?: string; error?: string }>;
 }) {
   await requireAdminPage();
+  const locale = await getLocale();
+  const t = makeDt(locale);
   const sp = await searchParams;
   const todayISO = isoDate(startOfToday());
   const upcoming = (await listUpcomingAppointments(30)).filter(
@@ -64,23 +73,23 @@ export default async function StartOrderPage({
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[16px] font-medium">{a.name}</span>
           <Badge variant={a.status === "confirmed" ? "info" : "secondary"}>
-            {STATUS_BN[a.status] ?? a.status}
+            {t(STATUS_BN[a.status] ?? a.status)}
           </Badge>
         </div>
         <div className="mt-0.5 text-[13.5px] text-ink-3">
           <span className="num">
-            {dateBn(a.startsAt)} · {timeLabel(new Date(a.startsAt))}
+            {dateLong(locale, a.startsAt)} · {timeLabel(new Date(a.startsAt), locale, t)}
           </span>
           {" · "}
-          {a.purpose}
+          {t(a.purpose)}
           {(garmentsMap.get(a.id)?.length ?? 0) > 0 &&
-            ` · বানাতে চান: ${(garmentsMap.get(a.id) ?? []).join(", ")}`}
+            t(" · বানাতে চান: {garments}", { garments: (garmentsMap.get(a.id) ?? []).join(", ") })}
         </div>
-        <div className="num text-[13px] text-stone">{a.phone.replace("+88", "")}</div>
+        <div className="num text-[13px] text-stone">{digits(locale, a.phone.replace("+88", ""))}</div>
       </div>
       {a.customerId ? (
         <Button asChild size="lg" variant="gold" className="min-h-12">
-          <Link href={`/admin/start/measurement?customer=${a.customerId}`}>মাপ ও অর্ডার →</Link>
+          <Link href={`/admin/start/measurement?customer=${a.customerId}`}>{t("মাপ ও অর্ডার →")}</Link>
         </Button>
       ) : (
         <form action={openCustomerFromAppointment}>
@@ -91,9 +100,9 @@ export default async function StartOrderPage({
             size="lg"
             variant="gold"
             className="min-h-12"
-            title="বুকিংয়ের নাম-ফোন দিয়েই কাস্টমার খাতা তৈরি হবে — আবার টাইপ করতে হবে না, সোজা মাপের পেজে নিয়ে যাবে"
+            title={t("বুকিংয়ের নাম-ফোন দিয়েই কাস্টমার খাতা তৈরি হবে — আবার টাইপ করতে হবে না, সোজা মাপের পেজে নিয়ে যাবে")}
           >
-            কাস্টমার খাতায় নিন →
+            {t("কাস্টমার খাতায় নিন →")}
           </SubmitButton>
         </form>
       )}
@@ -103,11 +112,10 @@ export default async function StartOrderPage({
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <header>
-        <div className="smallcaps text-stone">নতুন অর্ডার</div>
-        <h1 className="mt-1 text-3xl sm:text-4xl">কার অর্ডার নিচ্ছেন?</h1>
+        <div className="smallcaps text-stone">{t("নতুন অর্ডার")}</div>
+        <h1 className="mt-1 text-3xl sm:text-4xl">{t("কার অর্ডার নিচ্ছেন?")}</h1>
         <p className="mt-1 text-[15px] text-ink-3">
-          বুকিং থেকে বাছুন, খাতায় খুঁজুন, বারকোড স্ক্যান করুন, অথবা সরাসরি আসা কাস্টমারকে যোগ করুন —
-          বাছাই হলেই নিজে নিজে মাপের পেজে চলে যাবেন।
+          {t("বুকিং থেকে বাছুন, খাতায় খুঁজুন, বারকোড স্ক্যান করুন, অথবা সরাসরি আসা কাস্টমারকে যোগ করুন — বাছাই হলেই নিজে নিজে মাপের পেজে চলে যাবেন।")}
         </p>
       </header>
 
@@ -115,7 +123,7 @@ export default async function StartOrderPage({
 
       {(sp.ok || sp.error) && (
         <Alert variant={sp.error ? "destructive" : "success"}>
-          <AlertDescription>{sp.error ?? sp.ok}</AlertDescription>
+          <AlertDescription>{t(sp.error ?? sp.ok ?? "")}</AlertDescription>
         </Alert>
       )}
 
@@ -124,10 +132,10 @@ export default async function StartOrderPage({
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <CalendarClock className="size-5 text-gold-dark" />
-              {todays.length > 0 ? "আজকের বুকিং" : "আসন্ন বুকিং"}
+              {t(todays.length > 0 ? "আজকের বুকিং" : "আসন্ন বুকিং")}
             </CardTitle>
             <CardDescription>
-              কাস্টমার এলে বাটনে চাপ দিন — খাতা তৈরি হয়ে সোজা মাপের পেজে যাবেন, আবার টাইপ করতে হবে না।
+              {t("কাস্টমার এলে বাটনে চাপ দিন — খাতা তৈরি হয়ে সোজা মাপের পেজে যাবেন, আবার টাইপ করতে হবে না।")}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -135,13 +143,13 @@ export default async function StartOrderPage({
             {later.length > 0 && (
               <div>
                 {todays.length > 0 && (
-                  <div className="smallcaps mb-2 text-stone">এরপরের বুকিং</div>
+                  <div className="smallcaps mb-2 text-stone">{t("এরপরের বুকিং")}</div>
                 )}
                 <ul className="space-y-2.5">{later.map(bookingCard)}</ul>
               </div>
             )}
             <Link href="/admin/appointments" className="chalk-link inline-block text-[14px] text-gold-dark">
-              সব অ্যাপয়েন্টমেন্ট দেখুন →
+              {t("সব অ্যাপয়েন্টমেন্ট দেখুন →")}
             </Link>
           </CardContent>
         </Card>
@@ -149,9 +157,9 @@ export default async function StartOrderPage({
 
       <Card>
         <CardHeader>
-          <CardTitle>কাস্টমার খুঁজুন বা যোগ করুন</CardTitle>
+          <CardTitle>{t("কাস্টমার খুঁজুন বা যোগ করুন")}</CardTitle>
           <CardDescription>
-            পুরনো কাস্টমার হলে নাম/ফোনে খুঁজুন বা মাপ কার্ডের বারকোড স্ক্যান করুন। নতুন হলে শুধু নাম-ফোন।
+            {t("পুরনো কাস্টমার হলে নাম/ফোনে খুঁজুন বা মাপ কার্ডের বারকোড স্ক্যান করুন। নতুন হলে শুধু নাম-ফোন।")}
           </CardDescription>
         </CardHeader>
         <CardContent>

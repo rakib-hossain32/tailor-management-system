@@ -6,15 +6,19 @@ import { PageHead, Empty } from "@/components/admin/PageHead";
 import { StatusBadge, DueBadge, UrgentBadge } from "@/components/StatusBadge";
 import { QuickStatus } from "@/components/QuickStatus";
 import { Button } from "@/components/ui/button";
-import { dateBn, daysUntil, relativeDay, taka, bnNumber as bn } from "@/lib/format";
+import { daysUntil } from "@/lib/format";
 import { isOverdue } from "@/lib/order-status";
-import { toBnDigits } from "@/lib/units";
+import { getLocale } from "@/lib/i18n/server";
+import { makeDt } from "@/lib/i18n/dashboard";
+import { dateLong, digits, money, relativeDay } from "@/lib/i18n/format";
 
 export const dynamic = "force-dynamic";
 
 
 export default async function OverduePage() {
   await requireAdminPage();
+  const locale = await getLocale();
+  const t = makeDt(locale);
   const rows = await listOpenOrdersByDelivery();
 
   const late = rows.filter(({ o }) => isOverdue(o.status, o.deliveryDate));
@@ -39,9 +43,9 @@ export default async function OverduePage() {
   return (
     <div className="space-y-5">
       <PageHead
-        eyebrow="বিক্রি ও অর্ডার"
-        title="দেরি হওয়া অর্ডার"
-        sub="ডেলিভারির তারিখ পেরিয়ে যাওয়া অর্ডার সবার আগে — কাস্টমারকে ফোন করুন, কাজ এগিয়ে নিন। সঙ্গে আগামী ৩ দিনের ডেলিভারিও দেখুন।"
+        eyebrow={t("বিক্রি ও অর্ডার")}
+        title={t("দেরি হওয়া অর্ডার")}
+        sub={t("ডেলিভারির তারিখ পেরিয়ে যাওয়া অর্ডার সবার আগে — কাস্টমারকে ফোন করুন, কাজ এগিয়ে নিন। সঙ্গে আগামী ৩ দিনের ডেলিভারিও দেখুন।")}
         actions={
           <>
             <span
@@ -49,13 +53,13 @@ export default async function OverduePage() {
                 late.length ? "bg-chalk text-paper" : "border border-ink/15 bg-white"
               }`}
             >
-              দেরি {bn(late.length)}টি
+              {t("দেরি {n}টি", { n: digits(locale, late.length) })}
             </span>
             <span className="num inline-flex min-h-11 items-center rounded-full border border-ink/15 bg-white px-4 text-[15px]">
-              আসন্ন {bn(next3.length)}টি
+              {t("আসন্ন {n}টি", { n: digits(locale, next3.length) })}
             </span>
             <Button asChild size="lg">
-              <Link href="/admin/orders/board">অর্ডার কোন ধাপে</Link>
+              <Link href="/admin/orders/board">{t("অর্ডার কোন ধাপে")}</Link>
             </Button>
           </>
         }
@@ -63,8 +67,7 @@ export default async function OverduePage() {
 
       {late.length > 0 && (
         <p className="num rounded-2xl border border-chalk/30 bg-chalk-light px-4 py-3.5 text-[15.5px] leading-relaxed text-chalk">
-          {bn(late.length)}টি অর্ডার দেরিতে আছে — এগুলোতে মোট বকেয়া{" "}
-          {bn(taka(totalDueLate))}। কাস্টমারদের ফোন করে নতুন তারিখ জানিয়ে দিন।
+          {t("{n}টি অর্ডার দেরিতে আছে — এগুলোতে মোট বকেয়া {amount}। কাস্টমারদের ফোন করে নতুন তারিখ জানিয়ে দিন।", { n: digits(locale, late.length), amount: money(locale, totalDueLate) })}
         </p>
       )}
 
@@ -74,14 +77,16 @@ export default async function OverduePage() {
       ].map((section) => (
         <section key={section.key} className="paper-card p-4 sm:p-5">
           <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-xl">{section.title}</h2>
-            <span className="num text-[15px] text-stone">{bn(section.list.length)}টি</span>
+            <h2 className="text-xl">{t(section.title)}</h2>
+            <span className="num text-[15px] text-stone">{t("{n}টি", { n: digits(locale, section.list.length) })}</span>
           </div>
           {section.list.length === 0 ? (
             <Empty>
-              {section.key === "late"
-                ? "কোনো অর্ডার দেরিতে নেই — সব সময়মতো চলছে।"
-                : "আগামী ৩ দিনে কোনো ডেলিভারি নেই।"}
+              {t(
+                section.key === "late"
+                  ? "কোনো অর্ডার দেরিতে নেই — সব সময়মতো চলছে।"
+                  : "আগামী ৩ দিনে কোনো ডেলিভারি নেই।",
+              )}
             </Empty>
           ) : (
             <ul className="mt-2 divide-y divide-ink/6">
@@ -106,8 +111,7 @@ export default async function OverduePage() {
                           {o.priority === "urgent" && <UrgentBadge />}
                         </div>
                         <p className="num mt-0.5 text-[13.5px] text-ink-3">
-                          {(byOrder.get(o.id) ?? []).join(", ")} · ডেলিভারি{" "}
-                          {bn(dateBn(o.deliveryDate))}{" "}
+                          {t("{garments} · ডেলিভারি {date}", { garments: (byOrder.get(o.id) ?? []).join(", "), date: dateLong(locale, o.deliveryDate) })}{" "}
                           <span
                             className={
                               section.key === "late" ? "font-medium text-chalk" : ""
@@ -115,8 +119,8 @@ export default async function OverduePage() {
                           >
                             (
                             {section.key === "late"
-                              ? `${bn(Math.abs(d ?? 0))} দিন দেরি`
-                              : bn(relativeDay(o.deliveryDate))}
+                              ? t("{n} দিন দেরি", { n: digits(locale, Math.abs(d ?? 0)) })
+                              : relativeDay(locale, o.deliveryDate)}
                             )
                           </span>
                         </p>
@@ -125,7 +129,7 @@ export default async function OverduePage() {
                         {Number(o.dueAmount) > 0 ? (
                           <DueBadge due={o.dueAmount} />
                         ) : (
-                          <span className="text-[13.5px] text-stone">বকেয়া নেই</span>
+                          <span className="text-[13.5px] text-stone">{t("বকেয়া নেই")}</span>
                         )}
                       </div>
                     </div>
@@ -134,11 +138,11 @@ export default async function OverduePage() {
                       <Button asChild variant="outline" size="sm" className="min-h-10">
                         <a href={`tel:${c.phone}`}>
                           <Phone aria-hidden />
-                          <span className="num">{bn(c.phone.replace("+88", ""))}</span>
+                          <span className="num">{digits(locale, c.phone.replace("+88", ""))}</span>
                         </a>
                       </Button>
                       <Button asChild variant="ghost" size="sm" className="min-h-10">
-                        <Link href={`/admin/orders/${o.id}`}>অর্ডার খুলুন →</Link>
+                        <Link href={`/admin/orders/${o.id}`}>{t("অর্ডার খুলুন →")}</Link>
                       </Button>
                     </div>
                   </li>

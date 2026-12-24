@@ -5,8 +5,10 @@ import { listPayrollRows } from "@/server/queries/workers";
 import { PageHead, Empty } from "@/components/admin/PageHead";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { dateBn, taka, bnNumber as bn, bnTaka as money } from "@/lib/format";
-import { toBnDigits } from "@/lib/units";
+import { getLocale } from "@/lib/i18n/server";
+import { makeDt } from "@/lib/i18n/dashboard";
+import { dateLong, digits, money } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/locale";
 import { getShopProfile } from "@/server/services/shop-profile";
 import { localIso } from "@/server/services/financial-report";
 
@@ -15,28 +17,28 @@ export const dynamic = "force-dynamic";
 
 type PeriodKey = "month" | "last-month" | "all";
 
-function resolvePeriod(key: string | undefined): {
+function resolvePeriod(locale: Locale, key: string | undefined): {
   key: PeriodKey;
   range: { from: string; to: string } | null;
   label: string;
 } {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  if (key === "all") return { key: "all", range: null, label: "সব সময়ের হিসাব" };
+  if (key === "all") return { key: "all", range: null, label: makeDt(locale)("সব সময়ের হিসাব") };
   if (key === "last-month") {
     const from = new Date(today.getFullYear(), today.getMonth() - 1, 1);
     const to = new Date(today.getFullYear(), today.getMonth(), 0);
     return {
       key: "last-month",
       range: { from: localIso(from), to: localIso(to) },
-      label: `${bn(dateBn(localIso(from)))} — ${bn(dateBn(localIso(to)))}`,
+      label: `${dateLong(locale, localIso(from))} — ${dateLong(locale, localIso(to))}`,
     };
   }
   const from = new Date(today.getFullYear(), today.getMonth(), 1);
   return {
     key: "month",
     range: { from: localIso(from), to: localIso(today) },
-    label: `${bn(dateBn(localIso(from)))} — ${bn(dateBn(localIso(today)))}`,
+    label: `${dateLong(locale, localIso(from))} — ${dateLong(locale, localIso(today))}`,
   };
 }
 
@@ -46,8 +48,10 @@ export default async function PayrollPage({
   searchParams: Promise<{ period?: string }>;
 }) {
   await requireAdminPage(true);
+  const locale = await getLocale();
+  const t = makeDt(locale);
   const sp = await searchParams;
-  const period = resolvePeriod(sp.period);
+  const period = resolvePeriod(locale, sp.period);
   const range = period.range;
   const fromDate = range ? new Date(`${range.from}T00:00:00`) : null;
   const toExclusive = range
@@ -80,25 +84,25 @@ export default async function PayrollPage({
   return (
     <div className="space-y-5">
       <PageHead
-        eyebrow="কারিগর ও কাজ"
-        title="কারিগরের মজুরি"
-        sub="কার কত মজুরি পাবেন — QC পাস হলেই জমা মজুরিতে যোগ হয়। সময় বেছে নিন, PDF নামিয়ে স্বাক্ষরসহ সংরক্ষণ করুন।"
+        eyebrow={t("কারিগর ও কাজ")}
+        title={t("কারিগরের মজুরি")}
+        sub={t("কার কত মজুরি পাবেন — QC পাস হলেই জমা মজুরিতে যোগ হয়। সময় বেছে নিন, PDF নামিয়ে স্বাক্ষরসহ সংরক্ষণ করুন।")}
         actions={
           <>
             <Button asChild size="lg">
               <a href={pdfHref} download>
                 <Download aria-hidden />
-                মজুরির শিট PDF
+                {t("মজুরির শিট PDF")}
               </a>
             </Button>
             <Button asChild variant="outline" size="lg">
-              <Link href="/admin/workers">সব কারিগর</Link>
+              <Link href="/admin/workers">{t("সব কারিগর")}</Link>
             </Button>
           </>
         }
       />
 
-      <div className="flex flex-wrap items-center gap-2" aria-label="সময় বাছুন">
+      <div className="flex flex-wrap items-center gap-2" aria-label={t("সময় বাছুন")}>
         {(
           [
             ["month", "এই মাস"],
@@ -112,7 +116,7 @@ export default async function PayrollPage({
             variant={period.key === key ? "default" : "outline"}
             className="min-h-11 px-5"
           >
-            <Link href={`/admin/workers/payroll?period=${key}`}>{label}</Link>
+            <Link href={`/admin/workers/payroll?period=${key}`}>{t(label)}</Link>
           </Button>
         ))}
         <span className="num ml-auto text-[14.5px] text-ink-3">
@@ -122,22 +126,22 @@ export default async function PayrollPage({
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          ["জমা মজুরি (QC পাস)", money(grandEarned)],
-          ["চলমান কাজের সম্ভাব্য", money(grandPending)],
-          ["মাসিক বেতন মোট", money(salaryTotal)],
-          ["মোট দায় (জমা + চলমান)", money(grandEarned + grandPending)],
+          ["জমা মজুরি (QC পাস)", money(locale, grandEarned)],
+          ["চলমান কাজের সম্ভাব্য", money(locale, grandPending)],
+          ["মাসিক বেতন মোট", money(locale, salaryTotal)],
+          ["মোট দায় (জমা + চলমান)", money(locale, grandEarned + grandPending)],
         ].map(([label, value]) => (
           <div key={label} className="stat-tile">
-            <div className="smallcaps text-stone">{label}</div>
+            <div className="smallcaps text-stone">{t(label)}</div>
             <div className="num mt-1.5 text-[24px] leading-none font-semibold">{value}</div>
           </div>
         ))}
       </div>
 
       <section className="paper-card p-4 sm:p-5">
-        <h2 className="text-xl">পিস-রেট কারিগর</h2>
+        <h2 className="text-xl">{t("পিস-রেট কারিগর")}</h2>
         {pieceRows.length === 0 ? (
-          <Empty>কোনো পিস-রেট কারিগর নেই।</Empty>
+          <Empty>{t("কোনো পিস-রেট কারিগর নেই।")}</Empty>
         ) : (
           <ul className="mt-2 divide-y divide-ink/6">
             {pieceRows.map((r) => (
@@ -149,21 +153,23 @@ export default async function PayrollPage({
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium">{r.w.name}</span>
                     <span className="num mt-0.5 block text-[13.5px] text-ink-3">
-                      {r.w.role === "cutting"
-                        ? "কাটার"
-                        : r.w.role === "stitching"
-                          ? "সেলাই কারিগর"
-                          : "ফিনিশার"}{" "}
-                      · পাস {bn(r.passed)}টি · চলমান {bn(r.open)}টি
-                      {r.rework > 0 ? ` · রিওয়ার্ক ${bn(r.rework)}টি` : ""}
+                      {t(
+                        r.w.role === "cutting"
+                          ? "কাটার"
+                          : r.w.role === "stitching"
+                            ? "সেলাই কারিগর"
+                            : "ফিনিশার",
+                      )}{" "}
+                      {t("· পাস {passed}টি · চলমান {open}টি", { passed: digits(locale, r.passed), open: digits(locale, r.open) })}
+                      {r.rework > 0 ? t(" · রিওয়ার্ক {n}টি", { n: digits(locale, r.rework) }) : ""}
                     </span>
                   </span>
                   <span className="shrink-0 text-right">
                     <span className="num block text-[17px] font-semibold">
-                      {money(r.earned)}
+                      {money(locale, r.earned)}
                     </span>
                     <span className="num block text-[12.5px] text-stone">
-                      চলমান {money(r.pending)}
+                      {t("চলমান {amount}", { amount: money(locale, r.pending) })}
                     </span>
                   </span>
                 </Link>
@@ -172,14 +178,14 @@ export default async function PayrollPage({
           </ul>
         )}
         <div className="mt-3 flex items-baseline justify-between border-t-2 border-ink pt-3">
-          <span className="font-medium">সর্বমোট জমা মজুরি</span>
-          <span className="num text-[19px] font-semibold">{money(grandEarned)}</span>
+          <span className="font-medium">{t("সর্বমোট জমা মজুরি")}</span>
+          <span className="num text-[19px] font-semibold">{money(locale, grandEarned)}</span>
         </div>
       </section>
 
       {salaryRows.length > 0 && (
         <section className="paper-card p-4 sm:p-5">
-          <h2 className="text-xl">মাসিক বেতনের কারিগর</h2>
+          <h2 className="text-xl">{t("মাসিক বেতনের কারিগর")}</h2>
           <ul className="mt-2 divide-y divide-ink/6">
             {salaryRows.map((r) => (
               <li key={r.w.id}>
@@ -190,16 +196,16 @@ export default async function PayrollPage({
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-2 font-medium">
                       {r.w.name}
-                      <Badge variant="outline">মাসিক বেতন</Badge>
+                      <Badge variant="outline">{t("মাসিক বেতন")}</Badge>
                     </span>
                     <span className="num mt-0.5 block text-[13.5px] text-ink-3">
-                      চলমান কাজ {bn(r.open)}টি · পাস {bn(r.passed)}টি
+                      {t("চলমান কাজ {open}টি · পাস {passed}টি", { open: digits(locale, r.open), passed: digits(locale, r.passed) })}
                     </span>
                   </span>
                   <span className="num shrink-0 text-[17px] font-semibold">
-                    {money(r.w.monthlySalary ?? 0)}
+                    {money(locale, r.w.monthlySalary ?? 0)}
                     <span className="block text-right text-[12.5px] font-normal text-stone">
-                      প্রতি মাসে
+                      {t("প্রতি মাসে")}
                     </span>
                   </span>
                 </Link>
@@ -210,15 +216,14 @@ export default async function PayrollPage({
       )}
 
       <p className="text-[14px] leading-relaxed text-stone">
-        মজুরি পরিশোধ করলে তা{" "}
+        {t("মজুরি পরিশোধ করলে তা")}{" "}
         <Link
           href="/admin/expenses"
           className="font-medium text-gold-dark underline-offset-4 hover:underline"
         >
-          দোকানের খরচ
+          {t("দোকানের খরচ")}
         </Link>{" "}
-        পেজে “মজুরি” খাতে লিখে রাখুন — তাহলে আয়-খরচের রিপোর্টে হিসাব মিলবে।
-        তবে একই মজুরি দুই জায়গায় লিখবেন না।
+        {t("পেজে “মজুরি” খাতে লিখে রাখুন — তাহলে আয়-খরচের রিপোর্টে হিসাব মিলবে। তবে একই মজুরি দুই জায়গায় লিখবেন না।")}
       </p>
     </div>
   );

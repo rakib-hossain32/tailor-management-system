@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { digitsOnly } from "@/lib/barcode";
+import { useDt } from "@/components/i18n/DashboardLocale";
 
 /**
  * Camera BARCODE scanner for staff (admin + worker).
@@ -48,6 +49,7 @@ export function BarcodeScanner({
    */
   onResolve?: (hit: BarcodeHit) => void;
 }) {
+  const t = useDt();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -100,16 +102,16 @@ export function BarcodeScanner({
           goTo(body.data.type === "customer" ? `/admin/customers/${body.data.id}` : `/scan/${body.data.id}`);
           return;
         }
-        setError(body?.error?.message ?? "এই নম্বরে কোনো রেকর্ড পাওয়া যায়নি।");
+        setError(t("এই নম্বরে কোনো রেকর্ড পাওয়া যায়নি।"));
       } catch {
-        setError("সার্ভারে যোগাযোগ করা যায়নি — আবার চেষ্টা করুন।");
+        setError(t("সার্ভারে যোগাযোগ করা যায়নি — আবার চেষ্টা করুন।"));
       }
       busyRef.current = false;
       return;
     }
     setLastCode(text.slice(0, 120));
-    setError("এই কোড চিনতে পারিনি — বারকোডের ১২ ডিজিটের নম্বর বা অর্ডার নম্বর দিন।");
-  }, [goTo, onResolve]);
+    setError(t("এই কোড চিনতে পারিনি — বারকোডের ১২ ডিজিটের নম্বর বা অর্ডার নম্বর দিন।"));
+  }, [goTo, onResolve, t]);
 
   function changeOpen(nextOpen: boolean) {
     if (nextOpen) {
@@ -143,7 +145,7 @@ export function BarcodeScanner({
       // blocks it outright — say so plainly instead of a vague error.
       if (typeof window !== "undefined" && !window.isSecureContext) {
         setError(
-          "এই ঠিকানায় (http) ব্রাউজার ক্যামেরা চালু করতে দেয় না — localhost অথবা https ঠিকানায় পেজটি খুলুন, অথবা নিচে বারকোডের নম্বর লিখে খুঁজুন।",
+          t("এই ঠিকানায় (http) ব্রাউজার ক্যামেরা চালু করতে দেয় না — localhost অথবা https ঠিকানায় পেজটি খুলুন, অথবা নিচে বারকোডের নম্বর লিখে খুঁজুন।"),
         );
         return;
       }
@@ -197,7 +199,7 @@ export function BarcodeScanner({
         if (cancelled) return;
         const detail = err instanceof Error ? err.name || err.message : "";
         setError(
-          "ক্যামেরা চালু করা যায়নি — ব্রাউজারে ক্যামেরার অনুমতি দিন অথবা নিচে বারকোডের নম্বর লিখে খুঁজুন।" +
+          t("ক্যামেরা চালু করা যায়নি — ব্রাউজারে ক্যামেরার অনুমতি দিন অথবা নিচে বারকোডের নম্বর লিখে খুঁজুন।") +
             (detail ? ` (${detail})` : ""),
         );
       }
@@ -208,13 +210,13 @@ export function BarcodeScanner({
       void stopScanner();
       busyRef.current = false;
     };
-  }, [open, resolveAndGo, regionId]);
+  }, [open, resolveAndGo, regionId, t]);
 
   return (
     <>
       <Button type="button" variant="outline" className={className} onClick={() => changeOpen(true)}>
         <ScanBarcode className="size-4 text-gold-dark" />
-        বারকোড স্ক্যান
+        {t("বারকোড স্ক্যান")}
       </Button>
 
       <Dialog open={open} onOpenChange={changeOpen}>
@@ -222,11 +224,10 @@ export function BarcodeScanner({
           <DialogHeader className="border-b border-ink/12 px-5 pb-3.5 pt-5">
             <DialogTitle className="flex items-center gap-2">
               <Camera className="size-5 text-gold-dark" />
-              বারকোড স্ক্যান করুন
+              {t("বারকোড স্ক্যান করুন")}
             </DialogTitle>
             <DialogDescription>
-              অ্যাপয়েন্টমেন্ট কার্ড বা মাপ কার্ডের বারকোড ক্যামেরার সামনে ধরুন — সেই
-              অ্যাপয়েন্টমেন্ট বা কাস্টমারের রেকর্ড সরাসরি খুলে যাবে।
+{t("অ্যাপয়েন্টমেন্ট কার্ড বা মাপ কার্ডের বারকোড ক্যামেরার সামনে ধরুন — সেই অ্যাপয়েন্টমেন্ট বা কাস্টমারের রেকর্ড সরাসরি খুলে যাবে।")}
             </DialogDescription>
           </DialogHeader>
 
@@ -243,41 +244,41 @@ export function BarcodeScanner({
 
             {error && (
               <Alert variant="destructive">
-                <AlertTitle>স্ক্যান করা যায়নি</AlertTitle>
+                <AlertTitle>{t("স্ক্যান করা যায়নি")}</AlertTitle>
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
             )}
 
             {lastCode && !error && (
               <Alert variant="success">
-                <AlertDescription>কোড পাওয়া গেছে: {lastCode}</AlertDescription>
+                <AlertDescription>{t("কোড পাওয়া গেছে:")} {lastCode}</AlertDescription>
               </Alert>
             )}
 
             <div className="space-y-1.5">
-              <Label htmlFor="barcode-manual">ক্যামেরা না থাকলে — বারকোডের নম্বর / অর্ডার নম্বর</Label>
+              <Label htmlFor="barcode-manual">{t("ক্যামেরা না থাকলে — বারকোডের নম্বর / অর্ডার নম্বর")}</Label>
               <div className="flex gap-2">
                 <Input
                   id="barcode-manual"
                   value={manual}
                   onChange={(e) => setManual(e.target.value)}
-                  placeholder="1234 5678 9012 বা TP-2611-0042"
+                  placeholder={t("1234 5678 9012 বা TP-2611-0042")}
                   className="code"
                 />
                 <Button
                   type="button"
                   onClick={() => void resolveAndGo(manual)}
                 >
-                  যান
+                  {t("যান")}
                 </Button>
               </div>
             </div>
 
             <div className="flex items-center justify-between gap-3 border-t border-ink/10 pt-3 text-[13.5px] text-stone">
-              <span>স্ক্যান হলে স্বয়ংক্রিয়ভাবে খুলবে</span>
+              <span>{t("স্ক্যান হলে স্বয়ংক্রিয়ভাবে খুলবে")}</span>
               <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
                 <X className="size-4" />
-                বন্ধ করুন
+                {t("বন্ধ করুন")}
               </Button>
             </div>
           </div>

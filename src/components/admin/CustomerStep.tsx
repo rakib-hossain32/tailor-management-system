@@ -20,6 +20,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { useDt, useDashboardLocale } from "@/components/i18n/DashboardLocale";
+import { digits } from "@/lib/i18n/format";
 
 interface CustomerHit {
   id: string;
@@ -31,6 +33,8 @@ interface CustomerHit {
 
 export function CustomerStep() {
   const router = useRouter();
+  const t = useDt();
+  const locale = useDashboardLocale();
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<CustomerHit[]>([]);
   const [searching, setSearching] = useState(false);
@@ -86,9 +90,9 @@ export function CustomerStep() {
 
   async function createWalkIn() {
     setError(null);
-    if (newName.trim().length < 2) return setError("কাস্টমারের নাম লিখুন");
+    if (newName.trim().length < 2) return setError(t("কাস্টমারের নাম লিখুন"));
     if (!/^[0-9+\-\s]{11,17}$/.test(newPhone.trim()))
-      return setError("সঠিক ফোন নম্বর দিন (01XXXXXXXXX)");
+      return setError(t("সঠিক ফোন নম্বর দিন (01XXXXXXXXX)"));
     setBusy(true);
     try {
       const res = await fetch("/api/v1/customers", {
@@ -98,14 +102,14 @@ export function CustomerStep() {
       });
       const data = await res.json();
       if (!res.ok && data?.error?.customer_id && data.customer) {
-        toast.success(`এই ফোনে ${data.customer.name} ইতিমধ্যে খাতায় আছেন — তাঁকেই নেওয়া হলো।`);
+        toast.success(t("এই ফোনে {name} ইতিমধ্যে খাতায় আছেন — তাঁকেই নেওয়া হলো।", { name: data.customer.name }));
         return goCustomer(data.customer.id);
       }
-      if (!res.ok) return setError(data?.error?.message ?? "কাস্টমার তৈরি হয়নি");
-      toast.success("কাস্টমার খাতায় যোগ হয়েছে। এখন মাপ নিন।");
+      if (!res.ok) return setError(data?.error?.message ? t(data.error.message) : t("কাস্টমার তৈরি হয়নি"));
+      toast.success(t("কাস্টমার খাতায় যোগ হয়েছে। এখন মাপ নিন।"));
       goCustomer(data.id);
     } catch {
-      setError("নেটওয়ার্ক সমস্যা — আবার চেষ্টা করুন");
+      setError(t("নেটওয়ার্ক সমস্যা — আবার চেষ্টা করুন"));
     } finally {
       setBusy(false);
     }
@@ -116,7 +120,7 @@ export function CustomerStep() {
       {/* search the book */}
       <div className="space-y-2.5">
         <Label htmlFor="flow-customer-search" className="flex items-center gap-1.5 text-[15px]">
-          <Search className="size-4" /> খাতায় থাকা কাস্টমার খুঁজুন (নাম বা ফোন)
+          <Search className="size-4" /> {t("খাতায় থাকা কাস্টমার খুঁজুন (নাম বা ফোন)")}
         </Label>
         <div className="flex flex-wrap gap-2">
           <Input
@@ -126,16 +130,16 @@ export function CustomerStep() {
               setQuery(e.target.value);
               setSearched(false);
             }}
-            placeholder="যেমন: রহিম বা ০১৭১২…"
+            placeholder={t("যেমন: রহিম বা ০১৭১২…")}
             className="h-12 min-w-[200px] flex-1 text-[16px]"
             autoComplete="off"
           />
           <BarcodeScanner onResolve={onScan} />
         </div>
-        {searching && <p className="text-[14px] text-stone">খোঁজা হচ্ছে…</p>}
+        {searching && <p className="text-[14px] text-stone">{t("খোঁজা হচ্ছে…")}</p>}
         {!searching && searched && hits.length === 0 && (
           <p className="text-[14px] text-stone">
-            এই নাম/ফোনে খাতায় কেউ নেই — নিচে নতুন কাস্টমার তৈরি করুন।
+            {t("এই নাম/ফোনে খাতায় কেউ নেই — নিচে নতুন কাস্টমার তৈরি করুন।")}
           </p>
         )}
         {hits.length > 0 && (
@@ -149,19 +153,19 @@ export function CustomerStep() {
                   className="h-auto min-h-14 w-full flex-wrap justify-start gap-x-3 gap-y-1 rounded-none px-4 py-3 text-left hover:bg-gold-light/40"
                 >
                   <span className="text-[16px] font-medium">{c.name}</span>
-                  <span className="num text-[14px] text-ink-3">{c.phone.replace("+88", "")}</span>
+                  <span className="num text-[14px] text-ink-3">{digits(locale, c.phone.replace("+88", ""))}</span>
                   {c.order_count > 0 && (
                     <Badge variant="secondary">
-                      আগের অর্ডার <span className="num">{c.order_count}</span>টি
+                      {t("আগের অর্ডার {n}টি", { n: digits(locale, c.order_count) })}
                     </Badge>
                   )}
                   {Number(c.open_due) > 0 && (
                     <Badge variant="destructive">
-                      বকেয়া <span className="num">৳{Number(c.open_due).toLocaleString("en-US")}</span>
+                      {t("বকেয়া {amount}", { amount: digits(locale, `৳${Number(c.open_due).toLocaleString("en-US")}`) })}
                     </Badge>
                   )}
                   <span className="ml-auto text-[14px] font-medium text-gold-dark">
-                    এই কাস্টমার দিয়ে শুরু করুন →
+                    {t("এই কাস্টমার দিয়ে শুরু করুন →")}
                   </span>
                 </Button>
               </li>
@@ -175,30 +179,30 @@ export function CustomerStep() {
       {/* walk-in quick create */}
       <div className="space-y-2.5">
         <Label className="flex items-center gap-1.5 text-[15px]">
-          <UserPlus className="size-4" /> সরাসরি দোকানে এসেছেন (বুকিং নেই) — নতুন কাস্টমার
+          <UserPlus className="size-4" /> {t("সরাসরি দোকানে এসেছেন (বুকিং নেই) — নতুন কাস্টমার")}
         </Label>
         <div className="grid gap-2.5 sm:grid-cols-[1fr_1fr_auto]">
           <Input
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
-            placeholder="কাস্টমারের নাম"
-            aria-label="নতুন কাস্টমারের নাম"
+            placeholder={t("কাস্টমারের নাম")}
+            aria-label={t("নতুন কাস্টমারের নাম")}
             className="h-12 text-[16px]"
           />
           <Input
             value={newPhone}
             onChange={(e) => setNewPhone(e.target.value)}
-            placeholder="ফোন 01XXXXXXXXX"
+            placeholder={t("ফোন 01XXXXXXXXX")}
             inputMode="tel"
             className="num h-12 text-[16px]"
-            aria-label="নতুন কাস্টমারের ফোন"
+            aria-label={t("নতুন কাস্টমারের ফোন")}
           />
           <Button type="button" size="lg" className="h-12" disabled={busy} onClick={() => void createWalkIn()}>
-            {busy ? "হচ্ছে…" : "খাতায় যোগ করে এগিয়ে যান →"}
+            {busy ? t("হচ্ছে…") : t("খাতায় যোগ করে এগিয়ে যান →")}
           </Button>
         </div>
         <p className="text-[13.5px] text-stone">
-          শুধু নাম আর ফোনই যথেষ্ট — এরপর নিজে নিজেই মাপের পেজে চলে যাবেন।
+          {t("শুধু নাম আর ফোনই যথেষ্ট — এরপর নিজে নিজেই মাপের পেজে চলে যাবেন।")}
         </p>
         {error && (
           <Alert variant="destructive">

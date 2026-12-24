@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useDt } from "@/components/i18n/DashboardLocale";
 
 const PRESETS: { name: string; value: string }[] = [
   { name: "সোনালি", value: "#c9961a" },
@@ -18,6 +19,7 @@ const PRESETS: { name: string; value: string }[] = [
  * live mini-preview. Submits one hidden `accent_color` field.
  */
 export function AccentPicker({ initial }: { initial: string }) {
+  const t = useDt();
   const [value, setValue] = useState(initial);
 
   return (
@@ -41,36 +43,36 @@ export function AccentPicker({ initial }: { initial: string }) {
               style={{ backgroundColor: preset.value }}
               aria-hidden
             />
-            {preset.name}
+            {t(preset.name)}
           </button>
         ))}
         <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-ink/12 bg-white py-1.5 pr-3.5 pl-2.5 text-[13.5px] font-medium">
-          নিজের রং
+          {t("নিজের রং")}
           <input
             type="color"
             value={value}
             onChange={(event) => setValue(event.target.value)}
             className="size-7 cursor-pointer rounded-full border-0 bg-transparent p-0"
-            aria-label="নিজের পছন্দের রং বাছুন"
+            aria-label={t("নিজের পছন্দের রং বাছুন")}
           />
         </label>
       </div>
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-ink/8 bg-paper/60 px-3.5 py-3">
-        <span className="smallcaps text-stone">ঝলক</span>
+        <span className="smallcaps text-stone">{t("ঝলক")}</span>
         <span
           className="rounded-lg px-3.5 py-1.5 text-[13.5px] font-semibold text-white"
           style={{ backgroundColor: value }}
         >
-          প্রধান বাটন
+          {t("প্রধান বাটন")}
         </span>
         <span className="text-[14px] font-medium" style={{ color: value }}>
-          রঙিন লেখা
+          {t("রঙিন লেখা")}
         </span>
         <span
           className="rounded-full px-2.5 py-0.5 text-[12.5px] font-medium"
           style={{ backgroundColor: `${value}22`, color: value }}
         >
-          ব্যাজ
+          {t("ব্যাজ")}
         </span>
       </div>
     </div>

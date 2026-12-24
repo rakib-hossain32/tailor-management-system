@@ -13,6 +13,8 @@ import { autoDistributeTasks as distribute, moveTask as transitionTask, updateAs
 import { getAdminSiteContent, saveSiteContent } from "@/server/cms/admin";
 import { parseMoneyInput } from "@/lib/units";
 import { saveCustomization } from "@/server/services/customization";
+import { getLocale } from "@/lib/i18n/server";
+import { makeDt } from "@/lib/i18n/dashboard";
 
 function returnPath(form: FormData, fallback: string) {
   const path = String(form.get("return_path") ?? "");
@@ -22,18 +24,19 @@ function flash(path: string, key: "ok" | "error", message: string): never {
   redirect(path + (path.includes("?") ? "&" : "?") + key + "=" + encodeURIComponent(message));
 }
 async function perform(form: FormData, fallback: string, guard: () => Promise<StaffSession>, work: (actor: StaffSession) => Promise<unknown>, message: string) {
+  const t = makeDt(await getLocale());
   const path = returnPath(form, fallback);
   try {
     const actor = await guard();
     await work(actor);
   } catch (error) {
     if (error instanceof AuthError && error.status === 401) redirect("/staff-login");
-    if (error instanceof AuthError || error instanceof ApiError) flash(path, "error", error.message);
+    if (error instanceof AuthError || error instanceof ApiError) flash(path, "error", t(error.message));
     console.error("Admin action failed", error);
-    flash(path, "error", "তথ্য সংরক্ষণ করা যায়নি — আবার চেষ্টা করুন");
+    flash(path, "error", t("তথ্য সংরক্ষণ করা যায়নি — আবার চেষ্টা করুন"));
   }
   revalidatePath("/admin", "layout"); revalidatePath("/worker", "layout"); revalidatePath("/account", "layout");
-  flash(path, "ok", message);
+  flash(path, "ok", t(message));
 }
 const value = (form: FormData, key: string) => String(form.get(key) ?? "");
 
@@ -152,19 +155,20 @@ export async function setAppointmentStatus(form: FormData): Promise<void> {
  * person) shows the customer from now on.
  */
 export async function openCustomerFromAppointment(form: FormData): Promise<void> {
+  const t = makeDt(await getLocale());
   const path = returnPath(form, "/admin/appointments");
   let customerId = "";
   try {
     const actor = await requireAdmin();
     const appt = await getAppointmentPersonId(value(form, "id"));
-    if (!appt) flash(path, "error", "অ্যাপয়েন্টমেন্ট পাওয়া যায়নি");
+    if (!appt) flash(path, "error", t("অ্যাপয়েন্টমেন্ট পাওয়া যায়নি"));
     const result = await createCustomer(actor, { personId: appt!.personId });
     customerId = result.id;
   } catch (error) {
     if (error instanceof AuthError && error.status === 401) redirect("/staff-login");
-    if (error instanceof AuthError || error instanceof ApiError) flash(path, "error", error.message);
+    if (error instanceof AuthError || error instanceof ApiError) flash(path, "error", t(error.message));
     console.error("Admin action failed", error);
-    flash(path, "error", "কাস্টমার খাতা খোলা যায়নি — আবার চেষ্টা করুন");
+    flash(path, "error", t("কাস্টমার খাতা খোলা যায়নি — আবার চেষ্টা করুন"));
   }
   revalidatePath("/admin", "layout");
   // Guided chain: booking → customer book → straight to step 2

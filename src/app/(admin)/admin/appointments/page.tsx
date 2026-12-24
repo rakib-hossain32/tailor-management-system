@@ -13,7 +13,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { dateBn, isoDate, startOfToday } from "@/lib/format";
+import { isoDate, startOfToday } from "@/lib/format";
+import { getLocale } from "@/lib/i18n/server";
+import { makeDt } from "@/lib/i18n/dashboard";
+import { dateLong, digits } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/locale";
 import { createAppointment, openCustomerFromAppointment, setAppointmentStatus } from "../actions";
 import { garmentsByAppointment } from "@/server/services/appointment-garments";
 import { DateField } from "@/components/DateField";
@@ -30,12 +34,12 @@ const STATUS: Record<string, { label: string; variant: "secondary" | "info" | "s
   cancelled: { label: "বাতিল", variant: "outline" },
 };
 
-function timeLabel(d: Date): string {
+function timeLabel(d: Date, locale: Locale, t: ReturnType<typeof makeDt>): string {
   const h = d.getHours();
   const m = d.getMinutes();
   const period = h < 12 ? "সকাল" : h < 16 ? "দুপুর" : h < 19 ? "বিকাল" : "রাত";
   const h12 = h % 12 === 0 ? 12 : h % 12;
-  return `${period} ${h12}:${String(m).padStart(2, "0")}`;
+  return `${t(period)} ${digits(locale, `${h12}:${String(m).padStart(2, "0")}`)}`;
 }
 
 const TIME_SLOTS = Array.from({ length: 22 }, (_, i) => {
@@ -50,6 +54,8 @@ export default async function AppointmentsPage({
   searchParams: Promise<{ date?: string; ok?: string; error?: string; focus?: string }>;
 }) {
   await requireAdminPage();
+  const locale = await getLocale();
+  const t = makeDt(locale);
   const sp = await searchParams;
   // Default view (no ?date=) is UPCOMING — everything from today
   // onward — because customers book for future days; a today-only
@@ -89,12 +95,12 @@ export default async function AppointmentsPage({
   return (
     <div className="space-y-5">
       <PageHead
-        eyebrow="কাস্টমার সেবা"
-        title="কাস্টমার বুকিং"
-        sub="কে কখন মাপ দিতে আসবেন — অনলাইন বুকিং আর ফোনে নেওয়া বুকিং এক জায়গায়। কাস্টমার এলে “কাস্টমার খাতায় নিন” চাপলেই মাপের পেজ খুলবে।"
+        eyebrow={t("কাস্টমার সেবা")}
+        title={t("কাস্টমার বুকিং")}
+        sub={t("কে কখন মাপ দিতে আসবেন — অনলাইন বুকিং আর ফোনে নেওয়া বুকিং এক জায়গায়। কাস্টমার এলে “কাস্টমার খাতায় নিন” চাপলেই মাপের পেজ খুলবে।")}
         actions={
           <Button asChild variant="outline">
-            <Link href="/book">পাবলিক বুকিং পেজ ↗</Link>
+            <Link href="/book">{t("পাবলিক বুকিং পেজ ↗")}</Link>
           </Button>
         }
       />
@@ -109,21 +115,21 @@ export default async function AppointmentsPage({
         <Card className="border-2 border-gold bg-gold-light/30">
           <CardHeader>
             <CardTitle className="flex flex-wrap items-center gap-2.5">
-              স্ক্যান থেকে পাওয়া অ্যাপয়েন্টমেন্ট
+              {t("স্ক্যান থেকে পাওয়া অ্যাপয়েন্টমেন্ট")}
               <Badge variant={(STATUS[focusRow.status] ?? STATUS.booked).variant}>
-                {(STATUS[focusRow.status] ?? STATUS.booked).label}
+                {t((STATUS[focusRow.status] ?? STATUS.booked).label)}
               </Badge>
             </CardTitle>
             <CardDescription>
-              {focusRow.name} · <span className="num">{focusRow.phone.replace("+88", "")}</span> ·{" "}
-              {dateBn(focusRow.startsAt)} · {timeLabel(new Date(focusRow.startsAt))} · {focusRow.purpose}
+              {focusRow.name} · <span className="num">{digits(locale, focusRow.phone.replace("+88", ""))}</span> ·{" "}
+              {dateLong(locale, focusRow.startsAt)} · {timeLabel(new Date(focusRow.startsAt), locale, t)} · {t(focusRow.purpose)}
               {(focusGarments?.get(focusRow.id)?.length ?? 0) > 0 &&
-                ` · বানাতে চান: ${(focusGarments?.get(focusRow.id) ?? []).join(", ")}`}
+                t(" · বানাতে চান: {garments}", { garments: (focusGarments?.get(focusRow.id) ?? []).join(", ") })}
               {focusRow.customerId && (
                 <>
                   {" · "}
                   <Link href={`/admin/start/measurement?customer=${focusRow.customerId}`} className="chalk-link font-medium">
-                    কাস্টমারের মাপ ও অর্ডার খুলুন →
+                    {t("কাস্টমারের মাপ ও অর্ডার খুলুন →")}
                   </Link>
                 </>
               )}
@@ -133,7 +139,7 @@ export default async function AppointmentsPage({
                 <input type="hidden" name="id" value={focusRow.id} />
                 <input type="hidden" name="return_path" value={returnPath} />
                 <SubmitButton size="sm" variant="gold">
-                  কাস্টমার খাতায় নিন → (বুকিংয়ের তথ্য দিয়েই তৈরি হবে)
+                  {t("কাস্টমার খাতায় নিন → (বুকিংয়ের তথ্য দিয়েই তৈরি হবে)")}
                 </SubmitButton>
               </form>
             )}
@@ -142,40 +148,40 @@ export default async function AppointmentsPage({
       )}
       {sp.focus && !focusRow && (
         <Alert variant="destructive">
-          <AlertDescription>বারকোডের অ্যাপয়েন্টমেন্টটি পাওয়া যায়নি — মুছে ফেলা হয়ে থাকতে পারে।</AlertDescription>
+          <AlertDescription>{t("বারকোডের অ্যাপয়েন্টমেন্টটি পাওয়া যায়নি — মুছে ফেলা হয়ে থাকতে পারে।")}</AlertDescription>
         </Alert>
       )}
 
       <Card>
         <CardContent className="flex flex-wrap items-center gap-3 pt-5">
           <Button asChild size="sm" variant={dayMode ? "outline" : "default"}>
-            <Link href="/admin/appointments">আসন্ন সব</Link>
+            <Link href="/admin/appointments">{t("আসন্ন সব")}</Link>
           </Button>
           <Button asChild variant="outline" size="sm">
-            <Link href={`/admin/appointments?date=${shift(-1)}`}>← আগের দিন</Link>
+            <Link href={`/admin/appointments?date=${shift(-1)}`}>{t("← আগের দিন")}</Link>
           </Button>
           <div className="text-center">
-            <div className="smallcaps text-stone">{dayMode ? "নির্বাচিত দিন" : "দেখা হচ্ছে"}</div>
-            <div className="text-[19px]">{dayMode ? dateBn(date) : "আসন্ন অ্যাপয়েন্টমেন্ট"}</div>
+            <div className="smallcaps text-stone">{t(dayMode ? "নির্বাচিত দিন" : "দেখা হচ্ছে")}</div>
+            <div className="text-[19px]">{dayMode ? dateLong(locale, date) : t("আসন্ন অ্যাপয়েন্টমেন্ট")}</div>
           </div>
           <Button asChild variant="outline" size="sm">
-            <Link href={`/admin/appointments?date=${shift(1)}`}>পরের দিন →</Link>
+            <Link href={`/admin/appointments?date=${shift(1)}`}>{t("পরের দিন →")}</Link>
           </Button>
           <Button asChild size="sm" variant={dayMode ? "default" : "outline"}>
-            <Link href={`/admin/appointments?date=${isoDate(startOfToday())}`}>আজ</Link>
+            <Link href={`/admin/appointments?date=${isoDate(startOfToday())}`}>{t("আজ")}</Link>
           </Button>
           <div className="ml-auto flex flex-wrap gap-x-5 gap-y-1 text-[14.5px]">
             <span>
-              মোট <b className="num">{counts.total}</b>
+              {t("মোট")} <b className="num">{digits(locale, counts.total)}</b>
             </span>
             <span>
-              বুকড <b className="num">{counts.booked}</b>
+              {t("বুকড")} <b className="num">{digits(locale, counts.booked)}</b>
             </span>
             <span>
-              নিশ্চিত <b className="num">{counts.confirmed}</b>
+              {t("নিশ্চিত")} <b className="num">{digits(locale, counts.confirmed)}</b>
             </span>
             <span>
-              সম্পন্ন <b className="num">{counts.done}</b>
+              {t("সম্পন্ন")} <b className="num">{digits(locale, counts.done)}</b>
             </span>
           </div>
         </CardContent>
@@ -184,12 +190,12 @@ export default async function AppointmentsPage({
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)]">
         <Card>
           <CardHeader>
-            <CardTitle>{dayMode ? "দিনের তালিকা" : "আসন্ন তালিকা"}</CardTitle>
-            <CardDescription>{dayMode ? "সময় অনুযায়ী সাজানো" : "আজ থেকে সামনের সব বুকিং, সময় অনুযায়ী সাজানো"}</CardDescription>
+            <CardTitle>{t(dayMode ? "দিনের তালিকা" : "আসন্ন তালিকা")}</CardTitle>
+            <CardDescription>{t(dayMode ? "সময় অনুযায়ী সাজানো" : "আজ থেকে সামনের সব বুকিং, সময় অনুযায়ী সাজানো")}</CardDescription>
           </CardHeader>
           <CardContent>
             {rows.length === 0 ? (
-              <Empty>{dayMode ? "এই দিনে কোনো অ্যাপয়েন্টমেন্ট নেই।" : "কোনো আসন্ন অ্যাপয়েন্টমেন্ট নেই।"}</Empty>
+              <Empty>{t(dayMode ? "এই দিনে কোনো অ্যাপয়েন্টমেন্ট নেই।" : "কোনো আসন্ন অ্যাপয়েন্টমেন্ট নেই।")}</Empty>
             ) : (
               <ul className="space-y-3">
                 {rows.map((a) => {
@@ -199,21 +205,21 @@ export default async function AppointmentsPage({
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="text-[16.5px] font-medium">{a.name}</div>
-                          <div className="num text-[13.5px] text-stone">{a.phone.replace("+88", "")}</div>
+                          <div className="num text-[13.5px] text-stone">{digits(locale, a.phone.replace("+88", ""))}</div>
                         </div>
-                        <Badge variant={st.variant} className="text-[13px]">{st.label}</Badge>
+                        <Badge variant={st.variant} className="text-[13px]">{t(st.label)}</Badge>
                       </div>
                       <div className="mt-1.5 text-[14px] text-ink-3">
                         <span className="num font-medium text-ink">
-                          {!dayMode && `${dateBn(a.startsAt)} · `}
-                          {timeLabel(new Date(a.startsAt))}
+                          {!dayMode && `${dateLong(locale, a.startsAt)} · `}
+                          {timeLabel(new Date(a.startsAt), locale, t)}
                         </span>
                         {" · "}
-                        {a.purpose}
+                        {t(a.purpose)}
                         {(garmentsMap.get(a.id)?.length ?? 0) > 0 &&
-                          ` · বানাতে চান: ${(garmentsMap.get(a.id) ?? []).join(", ")}`}
+                          t(" · বানাতে চান: {garments}", { garments: (garmentsMap.get(a.id) ?? []).join(", ") })}
                         {a.locationType === "home" && (
-                          <Badge variant="gold" className="ml-2">হোম ভিজিট</Badge>
+                          <Badge variant="gold" className="ml-2">{t("হোম ভিজিট")}</Badge>
                         )}
                       </div>
                       {a.notes && <div className="mt-1 text-[13.5px] text-stone">{a.notes}</div>}
@@ -222,7 +228,7 @@ export default async function AppointmentsPage({
                         {a.customerId ? (
                           <Button asChild variant="gold" className="min-h-12 w-full text-[15.5px]">
                             <Link href={`/admin/start/measurement?customer=${a.customerId}`}>
-                              মাপ ও অর্ডার →
+                              {t("মাপ ও অর্ডার →")}
                             </Link>
                           </Button>
                         ) : (
@@ -233,9 +239,9 @@ export default async function AppointmentsPage({
                              
                               variant="gold"
                               className="min-h-12 w-full text-[15.5px]"
-                              title="বুকিংয়ের নাম-ফোন দিয়েই কাস্টমার খাতা তৈরি হবে — আবার টাইপ করতে হবে না, সোজা মাপের পেজে নিয়ে যাবে"
+                              title={t("বুকিংয়ের নাম-ফোন দিয়েই কাস্টমার খাতা তৈরি হবে — আবার টাইপ করতে হবে না, সোজা মাপের পেজে নিয়ে যাবে")}
                             >
-                              কাস্টমার খাতায় নিন →
+                              {t("কাস্টমার খাতায় নিন →")}
                             </SubmitButton>
                           </form>
                         )}
@@ -254,7 +260,7 @@ export default async function AppointmentsPage({
                                   aria-current="true"
                                   className="min-h-11 bg-ink px-1 text-[13.5px] text-paper disabled:opacity-100"
                                 >
-                                  ✓ {label}
+                                  ✓ {t(label)}
                                 </Button>
                               );
                             }
@@ -268,7 +274,7 @@ export default async function AppointmentsPage({
                                   variant={s === "confirmed" ? "default" : "outline"}
                                   className={`min-h-11 w-full px-1 text-[13.5px] ${s === "cancelled" || s === "no_show" ? "text-chalk" : ""}`}
                                 >
-                                  {label}
+                                  {t(label)}
                                 </SubmitButton>
                               </form>
                             );
@@ -285,30 +291,30 @@ export default async function AppointmentsPage({
 
         <Card className="h-fit">
           <CardHeader>
-            <CardTitle>নতুন অ্যাপয়েন্টমেন্ট (রিসেপশন)</CardTitle>
-            <CardDescription>অনলাইন বুকিংও এখানেই আসে।</CardDescription>
+            <CardTitle>{t("নতুন অ্যাপয়েন্টমেন্ট (রিসেপশন)")}</CardTitle>
+            <CardDescription>{t("অনলাইন বুকিংও এখানেই আসে।")}</CardDescription>
           </CardHeader>
           <CardContent>
             <form action={createAppointment} className="space-y-3.5">
               <input type="hidden" name="return_path" value={returnPath} />
               <div className="space-y-1.5">
-                <Label htmlFor="ap-name">নাম *</Label>
-                <Input id="ap-name" name="name" required placeholder="কাস্টমারের নাম" />
+                <Label htmlFor="ap-name">{t("নাম *")}</Label>
+                <Input id="ap-name" name="name" required placeholder={t("কাস্টমারের নাম")} />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="ap-phone">ফোন *</Label>
+                <Label htmlFor="ap-phone">{t("ফোন *")}</Label>
                 <Input id="ap-phone" name="phone" required inputMode="tel" placeholder="01XXXXXXXXX" className="num" />
               </div>
               <div className="space-y-1.5">
-                <Label>উদ্দেশ্য</Label>
+                <Label>{t("উদ্দেশ্য")}</Label>
                 <Select name="purpose" defaultValue="নতুন মাপ">
-                  <SelectTrigger aria-label="উদ্দেশ্য">
+                  <SelectTrigger aria-label={t("উদ্দেশ্য")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     {PURPOSES.map((p) => (
                       <SelectItem key={p} value={p}>
-                        {p}
+                        {t(p)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -316,8 +322,8 @@ export default async function AppointmentsPage({
               </div>
               {garmentRows.length > 0 && (
                 <fieldset className="space-y-1.5">
-                  <legend className="text-sm font-medium">কী বানাতে চান</legend>
-                  <p className="text-xs text-stone">একাধিক বেছে নেওয়া যাবে — তালিকাটি “ব্যবস্থাপনা → পোশাক ও মাপ” থেকে আসে।</p>
+                  <legend className="text-sm font-medium">{t("কী বানাতে চান")}</legend>
+                  <p className="text-xs text-stone">{t("একাধিক বেছে নেওয়া যাবে — তালিকাটি “ব্যবস্থাপনা → পোশাক ও মাপ” থেকে আসে।")}</p>
                   <div className="flex flex-wrap gap-2 pt-1">
                     {garmentRows.map((g, gi) => (
                       <Label key={g.nameBn} htmlFor={`gm-${gi}`} className="flex cursor-pointer items-center gap-1.5 rounded-full border border-ink/15 px-3 py-1.5 text-sm has-[[data-state=checked]]:border-gold has-[[data-state=checked]]:bg-gold-light/50">
@@ -329,30 +335,30 @@ export default async function AppointmentsPage({
                 </fieldset>
               )}
               <div className="space-y-1.5">
-                <Label>তারিখ</Label>
+                <Label>{t("তারিখ")}</Label>
                 <DateField name="date" defaultValue={date} />
               </div>
               <div className="space-y-1.5">
-                <Label>সময়</Label>
+                <Label>{t("সময়")}</Label>
                 <Select name="time" defaultValue="11:00">
-                  <SelectTrigger aria-label="সময়" className="num">
+                  <SelectTrigger aria-label={t("সময়")} className="num">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {TIME_SLOTS.map((t) => (
-                      <SelectItem key={t} value={t}>
-                        {timeLabel(new Date(`2000-01-01T${t}:00`))}
+                    {TIME_SLOTS.map((slot) => (
+                      <SelectItem key={slot} value={slot}>
+                        {timeLabel(new Date(`2000-01-01T${slot}:00`), locale, t)}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="ap-notes">নোট</Label>
-                <Textarea id="ap-notes" name="notes" rows={2} placeholder="ঐচ্ছিক" />
+                <Label htmlFor="ap-notes">{t("নোট")}</Label>
+                <Textarea id="ap-notes" name="notes" rows={2} placeholder={t("ঐচ্ছিক")} />
               </div>
               <SubmitButton className="w-full">
-                যোগ করুন
+                {t("যোগ করুন")}
               </SubmitButton>
             </form>
           </CardContent>

@@ -17,8 +17,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { bnNumber, bnTaka, dateShort, daysUntil } from "@/lib/format";
-import { STAGE_BN, deliveryLineBn, elapsedBn } from "@/lib/worker-flow";
+import { dateShort, daysUntil } from "@/lib/format";
+import { STAGE_BN } from "@/lib/worker-flow";
+import { getLocale } from "@/lib/i18n/server";
+import { makeDt } from "@/lib/i18n/dashboard";
+import { digits, money } from "@/lib/i18n/format";
+import type { Locale } from "@/lib/i18n/locale";
 import { listLiveWork, listProblemNotes } from "@/server/services/worker-dashboard";
 import { isOverdue } from "@/lib/order-status";
 import { autoDistributeTasks, moveTask } from "../actions";
@@ -32,12 +36,36 @@ const COLUMNS: { key: string; title: string; statuses: string[] }[] = [
   { key: "passed", title: "যাচাই পাস", statuses: ["qc_passed"] },
 ];
 
+/** Locale-aware versions of worker-flow's elapsedBn / deliveryLineBn. */
+function elapsedLabel(t: ReturnType<typeof makeDt>, locale: Locale, from: Date | string): string {
+  const start = from instanceof Date ? from : new Date(from);
+  const mins = Math.max(0, Math.floor((Date.now() - start.getTime()) / 60_000));
+  if (mins < 1) return t("এইমাত্র শুরু");
+  if (mins < 60) return t("{n} মিনিট ধরে চলছে", { n: digits(locale, mins) });
+  const hours = Math.floor(mins / 60);
+  const rest = mins % 60;
+  if (hours < 24)
+    return rest
+      ? t("{h} ঘণ্টা {m} মিনিট ধরে চলছে", { h: digits(locale, hours), m: digits(locale, rest) })
+      : t("{h} ঘণ্টা ধরে চলছে", { h: digits(locale, hours) });
+  return t("{n} দিন ধরে চলছে", { n: digits(locale, Math.floor(hours / 24)) });
+}
+function deliveryLabel(t: ReturnType<typeof makeDt>, locale: Locale, days: number | null): string {
+  if (days === null) return "—";
+  if (days < 0) return t("{n} দিন দেরি", { n: digits(locale, Math.abs(days)) });
+  if (days === 0) return t("আজ ডেলিভারি");
+  if (days === 1) return t("কাল ডেলিভারি");
+  return t("{n} দিন বাকি", { n: digits(locale, days) });
+}
+
 export default async function TasksPage({
   searchParams,
 }: {
   searchParams: Promise<{ worker?: string; q?: string; page?: string; ok?: string; error?: string }>;
 }) {
   await requireAdminPage();
+  const locale = await getLocale();
+  const t = makeDt(locale);
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page ?? 1) || 1);
 
@@ -71,23 +99,23 @@ export default async function TasksPage({
   return (
     <div className="space-y-5">
       <PageHead
-        eyebrow="কাজ বণ্টন ও QC"
-        title="কাজ বণ্টন ও QC"
-        sub={`কে কোন পোশাক বানাচ্ছেন, কার QC বাকি — সব এক পাতায়। মোট ${bnNumber(filtered.length)}টি কাজ, ${bnNumber(openCount)}টি চলমান এবং ${bnNumber(unassignedCount)}টি অবণ্টিত।`}
+        eyebrow={t("কাজ বণ্টন ও QC")}
+        title={t("কাজ বণ্টন ও QC")}
+        sub={t("কে কোন পোশাক বানাচ্ছেন, কার QC বাকি — সব এক পাতায়। মোট {total}টি কাজ, {open}টি চলমান এবং {unassigned}টি অবণ্টিত।", { total: digits(locale, filtered.length), open: digits(locale, openCount), unassigned: digits(locale, unassignedCount) })}
         actions={
           <>
             <form action={autoDistributeTasks}>
               <input type="hidden" name="return_path" value="/admin/tasks" />
               <SubmitButton variant="gold">
                 <Sparkles className="size-4" />
-                স্বয়ংক্রিয় বণ্টন
+                {t("স্বয়ংক্রিয় বণ্টন")}
               </SubmitButton>
             </form>
             <Button asChild variant="outline">
-              <Link href="/admin/workers">সব কারিগর</Link>
+              <Link href="/admin/workers">{t("সব কারিগর")}</Link>
             </Button>
             <Button asChild variant="default">
-              <Link href="/admin/orders/board">অর্ডার কোন ধাপে</Link>
+              <Link href="/admin/orders/board">{t("অর্ডার কোন ধাপে")}</Link>
             </Button>
           </>
         }
@@ -95,36 +123,36 @@ export default async function TasksPage({
 
       {(sp.ok || sp.error) && (
         <Alert variant={sp.error ? "destructive" : "success"}>
-          <AlertDescription>{sp.error ?? sp.ok}</AlertDescription>
+          <AlertDescription>{t(sp.error ?? sp.ok ?? "")}</AlertDescription>
         </Alert>
       )}
 
       {/* live: who is working on what, right now */}
-      <section className="paper-card border-[#8A4B08]/30 p-4" aria-label="এখন কাজ চলছে">
+      <section className="paper-card border-[#8A4B08]/30 p-4" aria-label={t("এখন কাজ চলছে")}>
         <h2 className="flex items-center gap-2 text-[17px] font-semibold">
           <Radio className="size-4.5 text-[#8A4B08]" aria-hidden />
-          এখন কাজ চলছে{" "}
-          <span className="num text-[14px] font-medium text-stone">({bnNumber(liveWork.length)})</span>
+          {t("এখন কাজ চলছে")}{" "}
+          <span className="num text-[14px] font-medium text-stone">({digits(locale, liveWork.length)})</span>
         </h2>
         {liveWork.length === 0 ? (
           <p className="mt-1.5 text-[14.5px] text-stone">
-            এই মুহূর্তে কেউ কাজ শুরু করে রাখেননি — কারিগর “শুরু করলাম” চাপলেই এখানে দেখা যাবে।
+            {t("এই মুহূর্তে কেউ কাজ শুরু করে রাখেননি — কারিগর “শুরু করলাম” চাপলেই এখানে দেখা যাবে।")}
           </p>
         ) : (
           <ul className="mt-2.5 grid gap-2 md:grid-cols-2 xl:grid-cols-3">
             {liveWork.map((w) => (
               <li key={w.taskId} className="rounded-md border border-ink/12 bg-paper/60 px-3.5 py-2.5">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[15px]">
-                  <span className="font-semibold">{w.garment}</span>
-                  <span className="num text-[13px] text-stone">×{bnNumber(w.qty)}</span>
+                  <span className="font-semibold">{t(w.garment)}</span>
+                  <span className="num text-[13px] text-stone">×{digits(locale, w.qty)}</span>
                   <span className="rounded-sm bg-[#FCE4CC] px-2 py-0.5 text-[12.5px] font-medium text-[#8A4B08]">
-                    {STAGE_BN[w.stage] ?? w.stage} চলছে
+                    {t("{stage} চলছে", { stage: t(STAGE_BN[w.stage] ?? w.stage) })}
                   </span>
                 </div>
                 <p className="mt-0.5 text-[13.5px] text-ink-3">
-                  বানাচ্ছেন <span className="font-semibold text-ink">{w.workerName}</span> ·{" "}
+                  {t("বানাচ্ছেন")} <span className="font-semibold text-ink">{w.workerName}</span> ·{" "}
                   <Link href={`/admin/orders/${w.orderId}`} className="code chalk-link">{w.orderNo}</Link>
-                  {w.startedAt && <span className="num"> · {elapsedBn(w.startedAt)}</span>}
+                  {w.startedAt && <span className="num"> · {elapsedLabel(t, locale, w.startedAt)}</span>}
                 </p>
               </li>
             ))}
@@ -133,10 +161,10 @@ export default async function TasksPage({
       </section>
 
       {problemNotes.length > 0 && (
-        <section className="rounded-lg border border-chalk/40 bg-chalk-light/40 p-4" aria-label="কারিগরের জানানো সমস্যা">
+        <section className="rounded-lg border border-chalk/40 bg-chalk-light/40 p-4" aria-label={t("কারিগরের জানানো সমস্যা")}>
           <h2 className="flex items-center gap-2 text-[17px] font-semibold text-chalk">
             <AlertTriangle className="size-4.5" aria-hidden />
-            কারিগরের জানানো সমস্যা
+            {t("কারিগরের জানানো সমস্যা")}
           </h2>
           <ul className="mt-2 space-y-1.5">
             {problemNotes.map((n) => (
@@ -144,7 +172,7 @@ export default async function TasksPage({
                 <span>{n.body}</span>
                 {n.relatedOrderId && (
                   <Link href={`/admin/orders/${n.relatedOrderId}`} className="chalk-link font-medium">
-                    অর্ডার খুলুন →
+                    {t("অর্ডার খুলুন →")}
                   </Link>
                 )}
               </li>
@@ -162,7 +190,7 @@ export default async function TasksPage({
                 param="q"
                 value={sp.q ?? ""}
                 params={sp.worker ? { worker: sp.worker } : {}}
-                placeholder="অর্ডার নং, কাস্টমার বা পোশাক খুঁজুন…"
+                placeholder={t("অর্ডার নং, কাস্টমার বা পোশাক খুঁজুন…")}
                 className="h-10"
               />
             </div>
@@ -172,21 +200,21 @@ export default async function TasksPage({
                 value={sp.worker ?? "all"}
                 params={sp.q ? { q: sp.q } : {}}
                 options={[
-                  { value: "all", label: `সবার কাজ (${bnNumber(allRows.length)})` },
-                  { value: "unassigned", label: `বণ্টন ছাড়া (${bnNumber(allRows.filter((r) => !r.t.workerId).length)})` },
+                  { value: "all", label: t("সবার কাজ ({n})", { n: digits(locale, allRows.length) }) },
+                  { value: "unassigned", label: t("বণ্টন ছাড়া ({n})", { n: digits(locale, allRows.filter((r) => !r.t.workerId).length) }) },
                   ...workerRows.map((w) => ({ value: w.id, label: w.name })),
                 ]}
-                ariaLabel="কারিগর ফিল্টার"
+                ariaLabel={t("কারিগর ফিল্টার")}
                 className="h-10"
-                placeholder="সবার কাজ"
+                placeholder={t("সবার কাজ")}
               />
             </div>
             <Button asChild type="button" variant="outline" className="h-10">
-              <Link href="/admin/tasks">রিসেট</Link>
+              <Link href="/admin/tasks">{t("রিসেট")}</Link>
             </Button>
             <span className="ml-auto inline-flex items-center gap-1.5 text-[13.5px] text-stone">
               <ArrowUpDown className="size-3.5" />
-              ডেডলাইন অনুযায়ী সাজানো
+              {t("ডেডলাইন অনুযায়ী সাজানো")}
             </span>
           </div>
         </CardContent>
@@ -202,19 +230,19 @@ export default async function TasksPage({
               className="paper-card flex min-h-[240px] flex-col"
             >
               <div className="flex items-center justify-between border-b border-ink/12 px-4 py-3">
-                <h2 className="text-[16.5px] font-medium">{col.title}</h2>
+                <h2 className="text-[16.5px] font-medium">{t(col.title)}</h2>
                 <Badge variant="default" className="num">
-                  {list.length}
+                  {digits(locale, list.length)}
                 </Badge>
               </div>
               <div className="flex-1 space-y-3 p-3">
-                {list.length === 0 && <Empty>এই কলামে কিছু নেই।</Empty>}
-                {list.map(({ t, orderId, orderNo, delivery, orderStatus, garment, qty, customerName }) => {
+                {list.length === 0 && <Empty>{t("এই কলামে কিছু নেই।")}</Empty>}
+                {list.map(({ t: task, orderId, orderNo, delivery, orderStatus, garment, qty, customerName }) => {
                   const late = isOverdue(orderStatus, delivery);
-                  const worker = workerRows.find((w) => w.id === t.workerId);
+                  const worker = workerRows.find((w) => w.id === task.workerId);
                   return (
                     <article
-                      key={t.id}
+                      key={task.id}
                       className="min-w-0 rounded-md border border-ink/12 bg-paper/60 p-3 shadow-2xs"
                     >
                       <div className="flex min-w-0 items-baseline justify-between gap-2">
@@ -225,19 +253,19 @@ export default async function TasksPage({
                           {orderNo}
                         </Link>
                         <Badge variant="outline" className="shrink-0">
-                          {STAGE_BN[t.stage] ?? t.stage}
+                          {t(STAGE_BN[task.stage] ?? task.stage)}
                         </Badge>
                       </div>
                       <div className="mt-1.5 truncate text-[15px] font-medium">
-                        {garment} <span className="num text-stone">×{bnNumber(qty)}</span>
+                        {t(garment)} <span className="num text-stone">×{digits(locale, qty)}</span>
                       </div>
                       <div className="truncate text-[13px] text-ink-3">{customerName}</div>
                       <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[13px]">
                         <span className={late ? "font-medium text-chalk" : "text-stone"}>
-                          <span className="num">{bnNumber(dateShort(delivery))}</span> · {deliveryLineBn(daysUntil(delivery)).text}
+                          <span className="num">{digits(locale, dateShort(delivery))}</span> · {deliveryLabel(t, locale, daysUntil(delivery))}
                         </span>
                         <span className="num font-medium text-gold-dark">
-                          {bnTaka(Number(t.pieceRate ?? 0))}
+                          {money(locale, Number(task.pieceRate ?? 0))}
                         </span>
                       </div>
 
@@ -246,37 +274,37 @@ export default async function TasksPage({
                           <span className="inline-flex items-center gap-1 text-ink">
                             <CheckCircle2 className="size-3.5 text-[#1D6B3F]" />
                             {worker.name}
-                            {t.status === "in_progress" && t.startedAt && (
-                              <span className="num text-[12.5px] text-[#8A4B08]">· {elapsedBn(t.startedAt)}</span>
+                            {task.status === "in_progress" && task.startedAt && (
+                              <span className="num text-[12.5px] text-[#8A4B08]">· {elapsedLabel(t, locale, task.startedAt)}</span>
                             )}
                           </span>
                         ) : (
                           <Badge variant="warning">
-                            <Clock className="size-3" /> বণ্টন ছাড়া
+                            <Clock className="size-3" /> {t("বণ্টন ছাড়া")}
                           </Badge>
                         )}
                       </div>
 
-                      {t.qcNote && (
+                      {task.qcNote && (
                         <p className="mt-2 rounded-md bg-chalk-light/60 px-2.5 py-1.5 text-[13px] text-chalk">
-                          কারণ: {t.qcNote}
+                          {t("কারণ:")} {task.qcNote}
                         </p>
                       )}
 
                       {/* actions stack vertically — no horizontal overflow */}
                       <div className="mt-3 space-y-2 border-t border-ink/10 pt-2.5">
-                        {["assigned", "rework"].includes(t.status) && (
+                        {["assigned", "rework"].includes(task.status) && (
                           <Button asChild variant="outline" className="h-10 w-full">
                             <Link href={`/admin/orders/${orderId}#work`}>
-                              অর্ডারের পেজে কারিগর বণ্টন করুন →
+                              {t("অর্ডারের পেজে কারিগর বণ্টন করুন →")}
                             </Link>
                           </Button>
                         )}
 
                         <div className="flex flex-col gap-1.5">
-                          {(t.status === "assigned" || t.status === "rework") && t.workerId && (
+                          {(task.status === "assigned" || task.status === "rework") && task.workerId && (
                             <form action={moveTask}>
-                              <input type="hidden" name="id" value={t.id} />
+                              <input type="hidden" name="id" value={task.id} />
                               <input type="hidden" name="action" value="start" />
                               <input
                                 type="hidden"
@@ -284,28 +312,28 @@ export default async function TasksPage({
                                 value={`/admin/tasks?worker=${sp.worker ?? "all"}&page=${safePage}`}
                               />
                               <SubmitButton className="h-10 w-full">
-                                শুরু করলাম
+                                {t("শুরু করলাম")}
                               </SubmitButton>
                             </form>
                           )}
 
-                          {!t.workerId && (
+                          {!task.workerId && (
                             <form action={autoDistributeTasks}>
-                              <input type="hidden" name="task_id" value={t.id} />
+                              <input type="hidden" name="task_id" value={task.id} />
                               <input
                                 type="hidden"
                                 name="return_path"
                                 value={`/admin/tasks?worker=${sp.worker ?? "all"}&page=${safePage}`}
                               />
                               <SubmitButton variant="gold" className="h-10 w-full">
-                                <Sparkles className="size-4" /> অটো বণ্টন
+                                <Sparkles className="size-4" /> {t("অটো বণ্টন")}
                               </SubmitButton>
                             </form>
                           )}
 
-                          {t.status === "in_progress" && (
+                          {task.status === "in_progress" && (
                             <form action={moveTask}>
-                              <input type="hidden" name="id" value={t.id} />
+                              <input type="hidden" name="id" value={task.id} />
                               <input type="hidden" name="action" value="done" />
                               <input
                                 type="hidden"
@@ -313,15 +341,15 @@ export default async function TasksPage({
                                 value={`/admin/tasks?worker=${sp.worker ?? "all"}&page=${safePage}`}
                               />
                               <SubmitButton className="h-10 w-full">
-                                শেষ করলাম
+                                {t("শেষ করলাম")}
                               </SubmitButton>
                             </form>
                           )}
 
-                          {t.status === "done" && (
+                          {task.status === "done" && (
                             <div className="grid grid-cols-2 gap-1.5">
                               <form action={moveTask}>
-                                <input type="hidden" name="id" value={t.id} />
+                                <input type="hidden" name="id" value={task.id} />
                                 <input type="hidden" name="action" value="qc" />
                                 <input
                                   type="hidden"
@@ -332,16 +360,16 @@ export default async function TasksPage({
                                  
                                   className="h-10 w-full bg-[#1D6B3F] text-white hover:bg-[#1D6B3F]/90"
                                 >
-                                  ✓ QC পাস
+                                  {t("✓ QC পাস")}
                                 </SubmitButton>
                               </form>
                               <form action={moveTask} className="space-y-1.5">
-                                <input type="hidden" name="id" value={t.id} />
+                                <input type="hidden" name="id" value={task.id} />
                                 <input type="hidden" name="action" value="rework" />
                                 <input
                                   name="note"
-                                  placeholder="রিওয়ার্কের কারণ (কারিগর দেখবেন)"
-                                  aria-label="রিওয়ার্কের কারণ"
+                                  placeholder={t("রিওয়ার্কের কারণ (কারিগর দেখবেন)")}
+                                  aria-label={t("রিওয়ার্কের কারণ")}
                                   className="h-10 w-full rounded-md border border-ink/20 bg-white px-2.5 text-[13.5px] outline-none focus:border-chalk"
                                 />
                                 <input
@@ -350,7 +378,7 @@ export default async function TasksPage({
                                   value={`/admin/tasks?worker=${sp.worker ?? "all"}&page=${safePage}`}
                                 />
                                 <SubmitButton variant="destructive" className="h-10 w-full">
-                                  রিওয়ার্ক
+                                  {t("রিওয়ার্ক")}
                                 </SubmitButton>
                               </form>
                             </div>

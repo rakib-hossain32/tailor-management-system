@@ -3,9 +3,14 @@ import { listPeopleForManage } from "@/server/queries/people";
 import { dhakaDate } from "@/lib/appointments";
 import { opsResource } from "@/server/services/ops-registry";
 import { ManageResources } from "@/components/admin/ManageResources";
+import { getLocale } from "@/lib/i18n/server";
+import { makeDt } from "@/lib/i18n/dashboard";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "তথ্য ব্যবস্থাপনা" };
+export async function generateMetadata() {
+  const t = makeDt(await getLocale());
+  return { title: t("তথ্য ব্যবস্থাপনা") };
+}
 
 export default async function ManagePage({ searchParams }: { searchParams: Promise<{ resource?: string; page?: string; q?: string }> }) {
   const actor = await requireAdminPage(true);

@@ -6,16 +6,19 @@ import { AuthError, requireOwnerOrManager, type StaffSession } from "@/lib/acces
 import { ApiError } from "@/lib/api-route";
 import { createWorker as saveWorker, getWorker, updateWorker } from "@/server/services/workers";
 import { parseMoneyInput } from "@/lib/units";
+import { getLocale } from "@/lib/i18n/server";
+import { makeDt } from "@/lib/i18n/dashboard";
 
 async function perform(work: (actor: StaffSession) => Promise<unknown>, message: string) {
+  const t = makeDt(await getLocale());
   try { await work(await requireOwnerOrManager()); }
   catch (error) {
     if (error instanceof AuthError && error.status === 401) redirect("/staff-login");
-    const detail = error instanceof AuthError || error instanceof ApiError ? error.message : "কারিগর সংরক্ষণ করা যায়নি — আবার চেষ্টা করুন";
+    const detail = t(error instanceof AuthError || error instanceof ApiError ? error.message : "কারিগর সংরক্ষণ করা যায়নি — আবার চেষ্টা করুন");
     redirect("/admin/workers?error=" + encodeURIComponent(detail));
   }
   revalidatePath("/admin", "layout"); revalidatePath("/worker", "layout");
-  redirect("/admin/workers?ok=" + encodeURIComponent(message));
+  redirect("/admin/workers?ok=" + encodeURIComponent(t(message)));
 }
 export async function createWorker(form: FormData): Promise<void> {
   await perform((actor) => saveWorker(actor, {

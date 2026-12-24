@@ -102,19 +102,27 @@ export function GarmentDiagram({
   kind,
   activeHint,
   activeLabel,
+  zoom = false,
 }: {
   kind: "top" | "bottom";
   activeHint?: string;
   activeLabel?: string;
+  /** v30 floating guide: crop/zoom onto the active zone so on a phone
+   *  the tailor sees exactly where the tape goes for this field. */
+  zoom?: boolean;
 }) {
   const points = kind === "top" ? TOP_POINTS : BOTTOM_POINTS;
   const active = activeHint ? points[activeHint] : undefined;
   const stroke = "#142033";
+  const viewBox =
+    zoom && active
+      ? `${Math.max(0, Math.min(200 - 120, active.x - 60))} ${Math.max(0, Math.min(330 - 120, active.y - 60))} 120 120`
+      : "0 0 200 330";
 
   return (
     <svg
-      viewBox="0 0 200 330"
-      className="h-auto w-full max-w-[300px]"
+      viewBox={viewBox}
+      className={zoom ? "h-full w-full" : "h-auto w-full max-w-[300px]"}
       role="img"
       aria-label={activeLabel ? `${activeLabel} মাপের অবস্থান` : "পোশাকের স্কেচ"}
     >
@@ -149,7 +157,7 @@ export function GarmentDiagram({
         </g>
       ))}
 
-      {active && (
+      {active && !zoom && (
         <g>
           <line
             x1={active.x}

@@ -25,16 +25,20 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
-import { dateShort, relativeDay } from "@/lib/format";
+import { dateShort } from "@/lib/format";
+import { useDt, useDashboardLocale } from "@/components/i18n/DashboardLocale";
+import { digits, money, relativeDay } from "@/lib/i18n/format";
 
 import { ageDays, newLine, type CustomerHit, type Garment, type Line, type NewOrderFormProps, type OrderDraft, type Profile } from "@/components/new-order/types";
 
 export function NewOrderForm(props: NewOrderFormProps) {
-  if (!props.garments.length) return <div className="paper-card p-6"><p>অর্ডার তৈরির আগে পোশাকের ধরন যোগ করুন।</p><Link href="/admin/manage" className="mt-3 inline-block text-gold-dark">তথ্য ব্যবস্থাপনা</Link></div>;
+  const t = useDt();
+  if (!props.garments.length) return <div className="paper-card p-6"><p>{t("অর্ডার তৈরির আগে পোশাকের ধরন যোগ করুন।")}</p><Link href="/admin/manage" className="mt-3 inline-block text-gold-dark">{t("তথ্য ব্যবস্থাপনা")}</Link></div>;
   return <OrderDraftLoader key={props.initialCustomerId || "saved-draft"} {...props} />;
 }
 
 function OrderDraftLoader(props: NewOrderFormProps) {
+  const t = useDt();
   const [state, setState] = useState<{ status: "loading" | "ready" | "error"; draft: OrderDraft | null; error?: string }>(
     { status: props.initialCustomerId ? "ready" : "loading", draft: null },
   );
@@ -45,11 +49,11 @@ function OrderDraftLoader(props: NewOrderFormProps) {
     let alive = true;
     requestJson<{ draft: OrderDraft | null }>("/api/v1/drafts", { signal: controller.signal })
       .then((result) => { if (alive) setState({ status: "ready", draft: result.draft }); })
-      .catch((error: Error) => { if (alive) { setState({ status: "error", draft: null, error: error.message }); toast.error(error.message); } });
+      .catch((error: Error) => { if (alive) { setState({ status: "error", draft: null, error: error.message }); toast.error(t(error.message)); } });
     return () => { alive = false; controller.abort(); };
-  }, [props.initialCustomerId, attempt]);
-  if (state.status === "loading") return <div className="paper-card p-6" role="status">অর্ডার ফর্ম খোলা হচ্ছে…</div>;
-  if (state.status === "error") return <div className="paper-card p-6"><p>{state.error}</p><Button className="mt-4" onClick={() => { setState({ status: "loading", draft: null }); setAttempt((value) => value + 1); }}>আবার চেষ্টা করুন</Button></div>;
+  }, [props.initialCustomerId, attempt, t]);
+  if (state.status === "loading") return <div className="paper-card p-6" role="status">{t("অর্ডার ফর্ম খোলা হচ্ছে…")}</div>;
+  if (state.status === "error") return <div className="paper-card p-6"><p>{state.error ? t(state.error) : state.error}</p><Button className="mt-4" onClick={() => { setState({ status: "loading", draft: null }); setAttempt((value) => value + 1); }}>{t("আবার চেষ্টা করুন")}</Button></div>;
   return <NewOrderFields {...props} draft={state.draft} />;
 }
 
@@ -66,6 +70,8 @@ function NewOrderFields({
 }: NewOrderFormProps & { draft: OrderDraft | null }) {
   const initialGarment = garments.find((g) => g.id === initialGarmentId) ?? garments[0];
   const router = useRouter();
+  const t = useDt();
+  const locale = useDashboardLocale();
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<CustomerHit[]>([]);
   const [customer, setCustomer] = useState<CustomerHit | null>(draft?.customer ?? null);
@@ -191,26 +197,26 @@ function NewOrderFields({
   const persistDraft = useCallback((payload: OrderDraft) => {
     const next = draftQueue.current.catch(() => {}).then(async () => {
       await requestJson("/api/v1/drafts", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ draft: payload }) });
-      toast.success("খসড়া সংরক্ষিত হয়েছে।", { id: "order-draft-save", duration: 1500 });
+      toast.success(t("খসড়া সংরক্ষিত হয়েছে।"), { id: "order-draft-save", duration: 1500 });
     });
     draftQueue.current = next;
     return next;
-  }, []);
+  }, [t]);
   useEffect(() => {
     if (!draftPayload.customer) return;
     draftTimer.current = setTimeout(() => {
       draftTimer.current = null;
-      void persistDraft(draftPayload).catch((error: Error) => toast.error(error.message, { id: "order-draft-save" }));
+      void persistDraft(draftPayload).catch((error: Error) => toast.error(t(error.message), { id: "order-draft-save" }));
     }, 800);
     return () => { if (draftTimer.current) clearTimeout(draftTimer.current); };
-  }, [draftPayload, persistDraft]);
+  }, [draftPayload, persistDraft, t]);
 
   async function openMeasurements(event: React.MouseEvent<HTMLAnchorElement>, href: string) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     if (draftTimer.current) clearTimeout(draftTimer.current);
     try { await persistDraft(draftPayload); router.push(href); }
-    catch (error) { setError(error instanceof Error ? error.message : "খসড়া সংরক্ষণ হয়নি।"); }
+    catch (error) { setError(error instanceof Error ? t(error.message) : t("খসড়া সংরক্ষণ হয়নি।")); }
   }
 
   // customer search — with visible state: the admin must be able to
@@ -267,11 +273,11 @@ function NewOrderFields({
   async function createCustomer() {
     setError(null);
     if (newName.trim().length < 2) {
-      setError("কাস্টমারের নাম লিখুন");
+      setError(t("কাস্টমারের নাম লিখুন"));
       return;
     }
     if (!/^[0-9+\-\s]{11,17}$/.test(newPhone.trim())) {
-      setError("সঠিক ফোন নম্বর দিন (01XXXXXXXXX)");
+      setError(t("সঠিক ফোন নম্বর দিন (01XXXXXXXXX)"));
       return;
     }
     try {
@@ -285,11 +291,11 @@ function NewOrderFields({
         pickCustomer(data.customer as CustomerHit);
         setNewName("");
         setNewPhone("");
-        setError(`এই ফোন নম্বরে ${data.customer.name} ইতিমধ্যে আছেন — তাঁকে বেছে নেওয়া হয়েছে।`);
+        setError(t("এই ফোন নম্বরে {name} ইতিমধ্যে আছেন — তাঁকে বেছে নেওয়া হয়েছে।", { name: data.customer.name }));
         return;
       }
       if (!res.ok) {
-        setError(data?.error?.message ?? "কাস্টমার তৈরি হয়নি");
+        setError(data?.error?.message ? t(data.error.message) : t("কাস্টমার তৈরি হয়নি"));
         return;
       }
       pickCustomer({
@@ -303,9 +309,9 @@ function NewOrderFields({
       });
       setNewName("");
       setNewPhone("");
-      toast.success("কাস্টমার সংরক্ষিত হয়েছে।");
+      toast.success(t("কাস্টমার সংরক্ষিত হয়েছে।"));
     } catch {
-      setError("নেটওয়ার্ক সমস্যা");
+      setError(t("নেটওয়ার্ক সমস্যা"));
     }
   }
 
@@ -323,10 +329,10 @@ function NewOrderFields({
 
   async function submit() {
     setError(null);
-    if (!customer) return setError("আগে কাস্টমার বেছে নিন");
-    if (lines.length === 0) return setError("অন্তত একটি পোশাক যোগ করুন");
-    if (!profileId) return setError("মাপ কার (প্রোফাইল) বেছে নিন");
-    if (missing > 0) return setError(`${missing}টি পোশাকের মাপ নেই — “মাপ নিন” বাটনে গিয়ে মাপ নিন`);
+    if (!customer) return setError(t("আগে কাস্টমার বেছে নিন"));
+    if (lines.length === 0) return setError(t("অন্তত একটি পোশাক যোগ করুন"));
+    if (!profileId) return setError(t("মাপ কার (প্রোফাইল) বেছে নিন"));
+    if (missing > 0) return setError(t("{n}টি পোশাকের মাপ নেই — “মাপ নিন” বাটনে গিয়ে মাপ নিন", { n: digits(locale, missing) }));
     setBusy(true);
     if (draftTimer.current) clearTimeout(draftTimer.current);
     try {
@@ -358,14 +364,14 @@ function NewOrderFields({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data?.error?.message ?? "অর্ডার তৈরি হয়নি");
+        setError(data?.error?.message ? t(data.error.message) : t("অর্ডার তৈরি হয়নি"));
       } else {
-        toast.success("অর্ডার সংরক্ষিত হয়েছে।");
-        await requestJson("/api/v1/drafts", { method: "DELETE" }).catch((error: Error) => toast.error(error.message));
+        toast.success(t("অর্ডার সংরক্ষিত হয়েছে।"));
+        await requestJson("/api/v1/drafts", { method: "DELETE" }).catch((error: Error) => toast.error(t(error.message)));
         router.push(`/admin/orders/${data.id}`);
       }
     } catch {
-      setError("নেটওয়ার্ক সমস্যা — আবার চেষ্টা করুন");
+      setError(t("নেটওয়ার্ক সমস্যা — আবার চেষ্টা করুন"));
     } finally {
       setBusy(false);
     }
@@ -381,10 +387,10 @@ function NewOrderFields({
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <span className="num text-gold-dark">০১</span> কাস্টমার নির্বাচন
+              <span className="num text-gold-dark">{digits(locale, "01")}</span> {t("কাস্টমার নির্বাচন")}
             </CardTitle>
             <CardDescription>
-              নাম ও মোবাইল নম্বর দিয়ে খুঁজুন, না পেলে নিচে নতুন কাস্টমার তৈরি করুন।
+              {t("নাম ও মোবাইল নম্বর দিয়ে খুঁজুন, না পেলে নিচে নতুন কাস্টমার তৈরি করুন।")}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -392,15 +398,15 @@ function NewOrderFields({
               <div className="flex flex-wrap items-center gap-3 rounded-md border border-gold/60 bg-gold-light/35 p-4">
                 <div>
                   <div className="text-[17px] font-medium">{customer.name}</div>
-                  <div className="num text-[14px] text-ink-3">{customer.phone}</div>
+                  <div className="num text-[14px] text-ink-3">{digits(locale, customer.phone)}</div>
                 </div>
                 <span className="text-[14px] text-ink-3">{customer.address ?? ""}</span>
                 {customer.order_count > 0 && (
-                  <Badge variant="secondary">পুরনো কাস্টমার · {customer.order_count} অর্ডার</Badge>
+                  <Badge variant="secondary">{t("পুরনো কাস্টমার · {n} অর্ডার", { n: digits(locale, customer.order_count) })}</Badge>
                 )}
-                {customer.tags.map((t) => (
-                  <Badge key={t} variant="gold">
-                    {t}
+                {customer.tags.map((tag) => (
+                  <Badge key={tag} variant="gold">
+                    {tag}
                   </Badge>
                 ))}
                 <Button
@@ -415,13 +421,13 @@ function NewOrderFields({
                     setError(null);
                   }}
                 >
-                  কাস্টমার বদলান
+                  {t("কাস্টমার বদলান")}
                 </Button>
               </div>
             ) : (
               <div className="space-y-4">
                 <div className="relative">
-                  <Label htmlFor="cw-q">নাম বা ফোন দিয়ে খুঁজুন</Label>
+                  <Label htmlFor="cw-q">{t("নাম বা ফোন দিয়ে খুঁজুন")}</Label>
                   <div className="mt-1.5 flex gap-2">
                     <Input
                       id="cw-q"
@@ -432,7 +438,7 @@ function NewOrderFields({
                         setSearched(false);
                         setSearching(false);
                       }}
-                      placeholder="যেমন: ০১৭… বা রহিমউদ্দিন"
+                      placeholder={t("যেমন: ০১৭… বা রহিমউদ্দিন")}
                       className="flex-1"
                       autoComplete="off"
                     />
@@ -440,16 +446,16 @@ function NewOrderFields({
                       onResolve={(hit) => {
                         const cid = hit.type === "customer" ? hit.id : hit.customerId;
                         if (cid) void loadCustomerById(cid);
-                        else setError("এই অ্যাপয়েন্টমেন্টে কোনো কাস্টমার যুক্ত নেই।");
+                        else setError(t("এই অ্যাপয়েন্টমেন্টে কোনো কাস্টমার যুক্ত নেই।"));
                       }}
                     />
                   </div>
                   {searching && (
-                    <p className="mt-2 text-[13.5px] text-stone" role="status">খোঁজা হচ্ছে…</p>
+                    <p className="mt-2 text-[13.5px] text-stone" role="status">{t("খোঁজা হচ্ছে…")}</p>
                   )}
                   {!searching && searched && hits.length === 0 && query.trim().length >= 2 && (
                     <p className="mt-2 rounded-md bg-paper-2 px-3 py-2 text-[13.5px] text-ink-3" role="status">
-                      “{query.trim()}” দিয়ে কোনো কাস্টমার পাওয়া যায়নি — নাম বা ফোন নম্বর আবার দেখুন, অথবা নিচে নতুন কাস্টমার তৈরি করুন।
+                      {t("“{q}” দিয়ে কোনো কাস্টমার পাওয়া যায়নি — নাম বা ফোন নম্বর আবার দেখুন, অথবা নিচে নতুন কাস্টমার তৈরি করুন।", { q: query.trim() })}
                     </p>
                   )}
                   {hits.length > 0 && (
@@ -463,10 +469,10 @@ function NewOrderFields({
                             className="flex h-auto w-full items-baseline justify-start gap-3 px-3.5 py-2.5 text-left font-normal hover:bg-gold-light/50"
                           >
                             <span className="font-medium">{h.name}</span>
-                            <span className="num text-[14px] text-ink-3">{h.phone}</span>
+                            <span className="num text-[14px] text-ink-3">{digits(locale, h.phone)}</span>
                             {h.open_due > 0 && (
                               <span className="num ml-auto text-[13.5px] text-chalk">
-                                বকেয়া ৳{Math.round(h.open_due).toLocaleString("en-US")}
+                                {t("বকেয়া {amount}", { amount: digits(locale, `৳${Math.round(h.open_due).toLocaleString("en-US")}`) })}
                               </span>
                             )}
                           </Button>
@@ -477,13 +483,13 @@ function NewOrderFields({
                 </div>
 
                 <div className="rounded-md border border-dashed border-ink/20 bg-paper/60 p-4">
-                  <div className="smallcaps mb-2 text-stone">নতুন কাস্টমার তৈরি করুন</div>
+                  <div className="smallcaps mb-2 text-stone">{t("নতুন কাস্টমার তৈরি করুন")}</div>
                   <div className="flex flex-wrap items-center gap-2.5">
                     <Input
                       value={newName}
                       onChange={(e) => setNewName(e.target.value)}
-                      placeholder="কাস্টমারের নাম"
-                      aria-label="নতুন কাস্টমারের নাম"
+                      placeholder={t("কাস্টমারের নাম")}
+                      aria-label={t("নতুন কাস্টমারের নাম")}
                       className="min-w-[180px] flex-1"
                     />
                     <Input
@@ -491,15 +497,15 @@ function NewOrderFields({
                       onChange={(e) => setNewPhone(e.target.value)}
                       inputMode="tel"
                       placeholder="01XXXXXXXXX"
-                      aria-label="নতুন কাস্টমারের ফোন"
+                      aria-label={t("নতুন কাস্টমারের ফোন")}
                       className="num min-w-[170px] flex-1"
                     />
                     <Button type="button" variant="gold" onClick={createCustomer}>
-                      তৈরি করুন
+                      {t("তৈরি করুন")}
                     </Button>
                   </div>
                   <p className="mt-2 text-[13px] text-stone">
-                    তৈরি হলে সঙ্গে সঙ্গে “নিজে” নামে মাপ প্রোফাইল তৈরি হবে এবং সেখান থেকেই মাপ নেওয়া যাবে।
+                    {t("তৈরি হলে সঙ্গে সঙ্গে “নিজে” নামে মাপ প্রোফাইল তৈরি হবে এবং সেখান থেকেই মাপ নেওয়া যাবে।")}
                   </p>
                 </div>
               </div>
@@ -511,16 +517,16 @@ function NewOrderFields({
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <span className="num text-gold-dark">০২</span> পোশাক ও মাপ
+              <span className="num text-gold-dark">{digits(locale, "02")}</span> {t("পোশাক ও মাপ")}
             </CardTitle>
             <CardDescription>
-              প্রতিটি পোশাকের মাপ অ্যাসাইন করা থাকতে হবে — মাপ না থাকলে “মাপ নিন” বাটনে ক্লিক করুন।
+              {t("প্রতিটি পোশাকের মাপ অ্যাসাইন করা থাকতে হবে — মাপ না থাকলে “মাপ নিন” বাটনে ক্লিক করুন।")}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {!customer && (
               <p className="rounded-md bg-paper-2 px-4 py-3 text-[14.5px] text-ink-3">
-                আগে কাস্টমার বেছে নিলেই পোশাক যোগ ও মাপ নেওয়া যাবে।
+                {t("আগে কাস্টমার বেছে নিলেই পোশাক যোগ ও মাপ নেওয়া যাবে।")}
               </p>
             )}
 
@@ -528,10 +534,10 @@ function NewOrderFields({
               <>
                 <div className="flex flex-wrap items-end justify-between gap-3">
                   <div className="min-w-[220px] flex-1 sm:max-w-xs">
-                    <Label>মাপ কার (প্রোফাইল)</Label>
+                    <Label>{t("মাপ কার (প্রোফাইল)")}</Label>
                     <Select value={profileId} onValueChange={setProfileId}>
-                      <SelectTrigger className="mt-1.5" aria-label="মাপ কার">
-                        <SelectValue placeholder="প্রোফাইল বাছুন" />
+                      <SelectTrigger className="mt-1.5" aria-label={t("মাপ কার")}>
+                        <SelectValue placeholder={t("প্রোফাইল বাছুন")} />
                       </SelectTrigger>
                       <SelectContent>
                         {profiles.map((p) => (
@@ -542,7 +548,7 @@ function NewOrderFields({
                         ))}
                         {profiles.length === 0 && (
                           <SelectItem value="none" disabled>
-                            কোনো প্রোফাইল নেই
+                            {t("কোনো প্রোফাইল নেই")}
                           </SelectItem>
                         )}
                       </SelectContent>
@@ -550,14 +556,14 @@ function NewOrderFields({
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <Button asChild type="button" variant="outline">
-                      <Link href={`/admin/customers/${customer.id}`}>কাস্টমার প্রোফাইল</Link>
+                      <Link href={`/admin/customers/${customer.id}`}>{t("কাস্টমার প্রোফাইল")}</Link>
                     </Button>
                     <Button asChild type="button" variant="gold">
                       <Link
                         href={`/admin/start/measurement?customer=${customer.id}&profile=${profileId}`}
                         onClick={(event) => void openMeasurements(event, `/admin/start/measurement?customer=${customer.id}&profile=${profileId}`)}
                       >
-                        + নতুন মাপ নিন
+                        {t("+ নতুন মাপ নিন")}
                       </Link>
                     </Button>
                   </div>
@@ -571,7 +577,7 @@ function NewOrderFields({
                       <div key={line.key} className="rounded-md border border-ink/15 bg-paper/50 p-4">
                         <div className="flex flex-wrap items-end gap-3">
                           <div className="min-w-[180px] flex-1">
-                            <Label className="text-[13.5px] text-ink-3">পোশাক</Label>
+                            <Label className="text-[13.5px] text-ink-3">{t("পোশাক")}</Label>
                             <Select
                               value={line.garmentId}
                               onValueChange={(v) => {
@@ -590,7 +596,7 @@ function NewOrderFields({
                                 );
                               }}
                             >
-                              <SelectTrigger className="mt-1.5" aria-label="পোশাক">
+                              <SelectTrigger className="mt-1.5" aria-label={t("পোশাক")}>
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
@@ -604,7 +610,7 @@ function NewOrderFields({
                           </div>
 
                           <div className="w-24">
-                            <Label className="text-[13.5px] text-ink-3">পরিমাণ</Label>
+                            <Label className="text-[13.5px] text-ink-3">{t("পরিমাণ")}</Label>
                             <Input
                               type="number"
                               min={1}
@@ -621,7 +627,7 @@ function NewOrderFields({
                           </div>
 
                           <div className="w-32">
-                            <Label className="text-[13.5px] text-ink-3">দাম (৳)</Label>
+                            <Label className="text-[13.5px] text-ink-3">{t("দাম (৳)")}</Label>
                             <Input
                               inputMode="decimal"
                               value={line.price}
@@ -637,7 +643,7 @@ function NewOrderFields({
                           </div>
 
                           <div className="w-44">
-                            <Label className="text-[13.5px] text-ink-3">কাপড়</Label>
+                            <Label className="text-[13.5px] text-ink-3">{t("কাপড়")}</Label>
                             <Select
                               value={line.fabricSource}
                               onValueChange={(v) =>
@@ -650,12 +656,12 @@ function NewOrderFields({
                                 )
                               }
                             >
-                              <SelectTrigger className="mt-1.5" aria-label="কাপড়">
+                              <SelectTrigger className="mt-1.5" aria-label={t("কাপড়")}>
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
-                                <SelectItem value="shop">দোকানের স্টক</SelectItem>
-                                <SelectItem value="customer">কাস্টমারের নিজের</SelectItem>
+                                <SelectItem value="shop">{t("দোকানের স্টক")}</SelectItem>
+                                <SelectItem value="customer">{t("কাস্টমারের নিজের")}</SelectItem>
                               </SelectContent>
                             </Select>
                           </div>
@@ -666,7 +672,7 @@ function NewOrderFields({
                               variant="destructive"
                               onClick={() => setLines((ls) => ls.filter((l) => l.key !== line.key))}
                             >
-                              বাদ
+                              {t("বাদ")}
                             </Button>
                           )}
                         </div>
@@ -675,17 +681,17 @@ function NewOrderFields({
                           {set ? (
                             <>
                               <Badge variant="success">
-                                ✓ মাপ v{set.version} · {ageDays(set.measured_at)} দিন আগে
+                                {t("✓ মাপ v{version} · {days} দিন আগে", { version: digits(locale, set.version), days: digits(locale, ageDays(set.measured_at)) })}
                               </Badge>
                               <Link href={measureHref(line)} onClick={(event) => void openMeasurements(event, measureHref(line))} className="chalk-link font-medium text-gold-dark">
-                                মাপ দেখুন / আপডেট করুন →
+                                {t("মাপ দেখুন / আপডেট করুন →")}
                               </Link>
                             </>
                           ) : (
                             <>
-                              <Badge variant="destructive">এই পোশাকের মাপ নেই</Badge>
+                              <Badge variant="destructive">{t("এই পোশাকের মাপ নেই")}</Badge>
                               <Button asChild type="button" variant="gold" size="sm">
-                                <Link href={measureHref(line)} onClick={(event) => void openMeasurements(event, measureHref(line))}>এখনই মাপ নিন →</Link>
+                                <Link href={measureHref(line)} onClick={(event) => void openMeasurements(event, measureHref(line))}>{t("এখনই মাপ নিন →")}</Link>
                               </Button>
                             </>
                           )}
@@ -693,7 +699,7 @@ function NewOrderFields({
                           {line.fabricSource === "shop" && (
                             <span className="ml-auto flex items-center gap-2 text-ink-3">
                               <Label htmlFor={`fq-${line.key}`} className="text-[13px] text-ink-3">
-                                কাপড় (গজ):
+                                {t("কাপড় (গজ):")}
                               </Label>
                               <Input
                                 id={`fq-${line.key}`}
@@ -718,7 +724,7 @@ function NewOrderFields({
                     onClick={() => setLines((ls) => [...ls, makeLine(garments[0])])}
                     className="border-dashed"
                   >
-                    + আরেকটি পোশাক যোগ করুন
+                    {t("+ আরেকটি পোশাক যোগ করুন")}
                   </Button>
                 </div>
               </>
@@ -730,10 +736,10 @@ function NewOrderFields({
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <span className="num text-gold-dark">০৩</span> কারিগর কাজ বণ্টন কৌশল
+              <span className="num text-gold-dark">{digits(locale, "03")}</span> {t("কারিগর কাজ বণ্টন কৌশল")}
             </CardTitle>
             <CardDescription>
-              চাইলে একটার পর একটা স্বয়ংক্রিয়ভাবে কারিগরকে দায়িত্ব দিতে পারেন, নিজে বেছে দিতে পারেন, অথবা এখন বণ্টন না করে পরে ড্যাশবোর্ড থেকে দিতে পারেন।
+              {t("চাইলে একটার পর একটা স্বয়ংক্রিয়ভাবে কারিগরকে দায়িত্ব দিতে পারেন, নিজে বেছে দিতে পারেন, অথবা এখন বণ্টন না করে পরে ড্যাশবোর্ড থেকে দিতে পারেন।")}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -774,10 +780,10 @@ function NewOrderFields({
                     }`}
                   >
                     <div className="flex w-full items-center justify-between">
-                      <span className="font-medium text-ink">{opt.title}</span>
+                      <span className="font-medium text-ink">{t(opt.title)}</span>
                       <Icon className={`size-4 ${active ? "text-gold-dark" : "text-stone"}`} />
                     </div>
-                    <span className="text-[12.5px] text-ink-3">{opt.sub}</span>
+                    <span className="text-[12.5px] text-ink-3">{t(opt.sub)}</span>
                   </Button>
                 );
               })}
@@ -795,21 +801,21 @@ function NewOrderFields({
                   const stageWorkers = workers.filter((w) => w.role === stage);
                   return (
                     <div key={stage} className="space-y-1.5">
-                      <Label>{label}</Label>
+                      <Label>{t(label)}</Label>
                       <Select
                         value={manualWorkers[stage]}
                         onValueChange={(v) =>
                           setManualWorkers((prev) => ({ ...prev, [stage]: v }))
                         }
                       >
-                        <SelectTrigger aria-label={label}>
-                          <SelectValue placeholder="কারিগর বাছুন" />
+                        <SelectTrigger aria-label={t(label)}>
+                          <SelectValue placeholder={t("কারিগর বাছুন")} />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="unassigned">— পরে দেব —</SelectItem>
+                          <SelectItem value="unassigned">{t("— পরে দেব —")}</SelectItem>
                           {stageWorkers.map((w) => (
                             <SelectItem key={w.id} value={w.id}>
-                              {w.name} ({w.activeLoad}টি কাজ)
+                              {t("{name} ({n}টি কাজ)", { name: w.name, n: digits(locale, w.activeLoad) })}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -828,13 +834,13 @@ function NewOrderFields({
         <Card className="sticky top-6">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <span className="num text-gold-dark">০৪</span> তারিখ, মূল্য ও পেমেন্ট
+              <span className="num text-gold-dark">{digits(locale, "04")}</span> {t("তারিখ, মূল্য ও পেমেন্ট")}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             {/* Popover Calendar Date Picker — never sits open automatically */}
             <div className="space-y-1.5">
-              <Label>ডেলিভারি তারিখ</Label>
+              <Label>{t("ডেলিভারি তারিখ")}</Label>
               <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
                 <PopoverTrigger asChild>
                   <Button
@@ -844,8 +850,8 @@ function NewOrderFields({
                   >
                     <span className="num">
                       {delivery
-                        ? `${dateShort(delivery)} (${relativeDay(iso(delivery))})`
-                        : "তারিখ নির্বাচন করুন"}
+                        ? `${digits(locale, dateShort(delivery))} (${relativeDay(locale, iso(delivery))})`
+                        : t("তারিখ নির্বাচন করুন")}
                     </span>
                     <CalendarIcon className="size-4 text-stone" />
                   </Button>
@@ -878,14 +884,14 @@ function NewOrderFields({
                     onClick={() => addDaysPreset(Number(days))}
                     className="h-7 px-2.5 text-[12.5px]"
                   >
-                    {label}
+                    {t(String(label))}
                   </Button>
                 ))}
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <Label>ট্রায়ালের তারিখ</Label>
+              <Label>{t("ট্রায়ালের তারিখ")}</Label>
               <Popover open={trialCalendarOpen} onOpenChange={setTrialCalendarOpen}>
                 <PopoverTrigger asChild>
                   <Button
@@ -895,8 +901,8 @@ function NewOrderFields({
                   >
                     <span className="num">
                       {trial
-                        ? `${dateShort(trial)} (${relativeDay(iso(trial))})`
-                        : "ট্রায়াল নেই"}
+                        ? `${digits(locale, dateShort(trial))} (${relativeDay(locale, iso(trial))})`
+                        : t("ট্রায়াল নেই")}
                     </span>
                     <CalendarIcon className="size-4 text-stone" />
                   </Button>
@@ -914,34 +920,33 @@ function NewOrderFields({
                 </PopoverContent>
               </Popover>
               <p className="text-[13px] text-stone">
-                ডেলিভারির আগে কাস্টমার পরে দেখে নেবেন — তারিখটা সেটিংস অনুযায়ী
-                আগে থেকে বসানো, চাইলে বদলে দিন।
+                {t("ডেলিভারির আগে কাস্টমার পরে দেখে নেবেন — তারিখটা সেটিংস অনুযায়ী আগে থেকে বসানো, চাইলে বদলে দিন।")}
               </p>
             </div>
 
             <div className="space-y-1.5">
-              <Label>অগ্রাধিকার</Label>
+              <Label>{t("অগ্রাধিকার")}</Label>
               <div className="grid grid-cols-2 gap-2">
                 <Button
                   type="button"
                   variant={priority === "normal" ? "default" : "outline"}
                   onClick={() => setPriority("normal")}
                 >
-                  সাধারণ
+                  {t("সাধারণ")}
                 </Button>
                 <Button
                   type="button"
                   variant={priority === "urgent" ? "destructive" : "outline"}
                   onClick={() => setPriority("urgent")}
                 >
-                  জরুরি
+                  {t("জরুরি")}
                 </Button>
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="cw-discount">ছাড় (৳)</Label>
+                <Label htmlFor="cw-discount">{t("ছাড় (৳)")}</Label>
                 <Input
                   id="cw-discount"
                   inputMode="decimal"
@@ -951,7 +956,7 @@ function NewOrderFields({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="cw-advance">অ্যাডভান্স (৳)</Label>
+                <Label htmlFor="cw-advance">{t("অ্যাডভান্স (৳)")}</Label>
                 <Input
                   id="cw-advance"
                   inputMode="decimal"
@@ -963,29 +968,29 @@ function NewOrderFields({
             </div>
 
             <div className="space-y-1.5">
-              <Label>পেমেন্ট মাধ্যম</Label>
+              <Label>{t("পেমেন্ট মাধ্যম")}</Label>
               <Select value={method} onValueChange={setMethod}>
-                <SelectTrigger aria-label="পেমেন্ট মাধ্যম">
+                <SelectTrigger aria-label={t("পেমেন্ট মাধ্যম")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="cash">ক্যাশ</SelectItem>
+                  <SelectItem value="cash">{t("ক্যাশ")}</SelectItem>
                   <SelectItem value="bkash">bKash</SelectItem>
                   <SelectItem value="nagad">Nagad</SelectItem>
                   <SelectItem value="rocket">Rocket</SelectItem>
-                  <SelectItem value="bank">ব্যাংক/কার্ড</SelectItem>
+                  <SelectItem value="bank">{t("ব্যাংক/কার্ড")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="cw-notes">বিশেষ নির্দেশনা / নোট</Label>
+              <Label htmlFor="cw-notes">{t("বিশেষ নির্দেশনা / নোট")}</Label>
               <Textarea
                 id="cw-notes"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 rows={2}
-                placeholder="যেমন: কাস্টমার নিজের কাপড় আনবেন"
+                placeholder={t("যেমন: কাস্টমার নিজের কাপড় আনবেন")}
               />
             </div>
 
@@ -993,38 +998,37 @@ function NewOrderFields({
 
             <dl className="space-y-1.5 text-[15px]">
               <div className="flex justify-between">
-                <dt className="text-ink-3">উপমোট</dt>
-                <dd className="num">৳ {subtotal.toLocaleString("en-US")}</dd>
+                <dt className="text-ink-3">{t("উপমোট")}</dt>
+                <dd className="num">{money(locale, subtotal)}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-ink-3">ছাড়</dt>
-                <dd className="num">− ৳ {(Number(discount) || 0).toLocaleString("en-US")}</dd>
+                <dt className="text-ink-3">{t("ছাড়")}</dt>
+                <dd className="num">− {money(locale, Number(discount) || 0)}</dd>
               </div>
               <div className="flex justify-between border-t border-ink/15 pt-1.5 text-[18px] font-semibold">
-                <dt>সর্বমোট</dt>
-                <dd className="num">৳ {total.toLocaleString("en-US")}</dd>
+                <dt>{t("সর্বমোট")}</dt>
+                <dd className="num">{money(locale, total)}</dd>
               </div>
               <div className="flex justify-between text-[14.5px]">
-                <dt className="text-ink-3">বকেয়া থাকবে</dt>
+                <dt className="text-ink-3">{t("বকেয়া থাকবে")}</dt>
                 <dd className={`num ${total - (Number(advance) || 0) > 0 ? "font-medium text-chalk" : "text-[#1D6B3F]"}`}>
-                  ৳ {Math.max(0, total - (Number(advance) || 0)).toLocaleString("en-US")}
+                  {money(locale, Math.max(0, total - (Number(advance) || 0)))}
                 </dd>
               </div>
             </dl>
 
             {error && (
               <Alert variant="destructive">
-                <AlertTitle>অর্ডার তৈরি হয়নি</AlertTitle>
-                <AlertDescription>{error}</AlertDescription>
+                <AlertTitle>{t("অর্ডার তৈরি হয়নি")}</AlertTitle>
+                <AlertDescription>{t(error)}</AlertDescription>
               </Alert>
             )}
 
             {customer && missing > 0 && (
               <Alert variant="destructive">
-                <AlertTitle>মাপ ছাড়া অর্ডার নিশ্চিত করা যাবে না</AlertTitle>
+                <AlertTitle>{t("মাপ ছাড়া অর্ডার নিশ্চিত করা যাবে না")}</AlertTitle>
                 <AlertDescription>
-                  <span className="num">{missing}</span>টি পোশাকের মাপ নেই। আগে মাপ নিন, তারপর
-                  অর্ডার নিশ্চিত করুন।
+                  {t("{n}টি পোশাকের মাপ নেই। আগে মাপ নিন, তারপর অর্ডার নিশ্চিত করুন।", { n: digits(locale, missing) })}
                 </AlertDescription>
               </Alert>
             )}
@@ -1037,12 +1041,12 @@ function NewOrderFields({
               disabled={busy || !customer || missing > 0 || !profileId}
             >
               {busy
-                ? "তৈরি হচ্ছে…"
+                ? t("তৈরি হচ্ছে…")
                 : !customer
-                  ? "আগে কাস্টমার বাছুন"
+                  ? t("আগে কাস্টমার বাছুন")
                   : missing > 0
-                    ? "আগে মাপ নিন — তারপর অর্ডার"
-                    : "অর্ডার নিশ্চিত করুন →"}
+                    ? t("আগে মাপ নিন — তারপর অর্ডার")
+                    : t("অর্ডার নিশ্চিত করুন →")}
             </Button>
           </CardContent>
         </Card>
@@ -1052,12 +1056,12 @@ function NewOrderFields({
           reach — total + confirm pinned to the bottom of the screen. */}
       <div className="sticky bottom-3 z-20 col-span-full flex items-center gap-3 rounded-lg border border-ink/15 bg-white p-3 shadow-lg lg:hidden">
         <div className="min-w-0 flex-1">
-          <div className="smallcaps text-stone">সর্বমোট</div>
+          <div className="smallcaps text-stone">{t("সর্বমোট")}</div>
           <div className="num truncate text-[19px] font-semibold">
-            ৳ {total.toLocaleString("en-US")}
+            {money(locale, total)}
           </div>
           {customer && missing > 0 && (
-            <div className="text-[12.5px] font-medium text-chalk">মাপ বাকি — আগে মাপ নিন</div>
+            <div className="text-[12.5px] font-medium text-chalk">{t("মাপ বাকি — আগে মাপ নিন")}</div>
           )}
         </div>
         <Button
@@ -1067,7 +1071,7 @@ function NewOrderFields({
           onClick={submit}
           disabled={busy || !customer || missing > 0 || !profileId}
         >
-          {busy ? "তৈরি হচ্ছে…" : "অর্ডার নিশ্চিত করুন →"}
+          {busy ? t("তৈরি হচ্ছে…") : t("অর্ডার নিশ্চিত করুন →")}
         </Button>
       </div>
     </div>

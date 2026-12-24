@@ -373,7 +373,7 @@
 .admin-shell {
   background:
     radial-gradient(1100px 480px at 85% -10%, rgba(201, 150, 26, 0.07), transparent 60%),
-    linear-gradient(180deg, #eef1f6 0%, #f4f2ec 340px, #f6f4ef 100%);
+    linear-gradient(180deg, #f6f1e7 0%, #f4f0e8 340px, #f7f4ee 100%);
 }
 .admin-shell .paper-card,
 .admin-shell .luxury-card {
@@ -776,4 +776,15 @@ html {
 .lang-pill:active .lang-indicator::after { transform: translateX(130%) skewX(-12deg); }
 @media (prefers-reduced-motion: reduce) {
   .lang-indicator::after { display: none; }
+}
+
+/* v30 floating measurement guide: floats up when a field is tapped,
+   sticks under the header while typing. Transform/opacity only. */
+[data-measure-guide] { animation: measure-guide-rise 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes measure-guide-rise {
+  from { opacity: 0; transform: translateY(14px) scale(0.99); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-measure-guide] { animation: none; }
 }

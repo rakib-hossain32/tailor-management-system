@@ -6,7 +6,9 @@ import { BarcodeScanner } from "@/components/BarcodeScanner";
 import { TaskCard } from "@/components/worker/TaskCard";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
-import { bnNumber } from "@/lib/format";
+import { getLocale } from "@/lib/i18n/server";
+import { makeDt } from "@/lib/i18n/dashboard";
+import { digits } from "@/lib/i18n/format";
 import { TASK_GROUPS, groupOf } from "@/lib/worker-flow";
 import {
   listWorkerNotices,
@@ -34,6 +36,8 @@ export default async function WorkerHome({
 }: {
   searchParams: Promise<{ ok?: string; error?: string }>;
 }) {
+  const locale = await getLocale();
+  const t = makeDt(locale);
   const sp = await searchParams;
   const session = await getStaffSession();
   if (!session || session.role !== "worker" || !session.workerId)
@@ -49,7 +53,7 @@ export default async function WorkerHome({
     return (
       <Card>
         <CardContent className="py-12 text-center text-ink-3">
-          কোনো সক্রিয় কারিগর পাওয়া যায়নি — ম্যানেজারকে জানান।
+          {t("কোনো সক্রিয় কারিগর পাওয়া যায়নি — ম্যানেজারকে জানান।")}
         </CardContent>
       </Card>
     );
@@ -82,15 +86,15 @@ export default async function WorkerHome({
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[28px] leading-tight font-semibold sm:text-[32px]">আমার কাজ</h1>
+          <h1 className="text-[28px] leading-tight font-semibold sm:text-[32px]">{t("আমার কাজ")}</h1>
           <p className="mt-0.5 text-[15px] text-ink-3">
-            মোট <span className="num font-semibold text-ink">{bnNumber(total)}</span>টি কাজ
+            {t("মোট")} <span className="num font-semibold text-ink">{digits(locale, total)}</span>{t("টি কাজ")}
             {cancelledCount > 0 && (
               <>
-                {" "}· বাতিল <span className="num">{bnNumber(cancelledCount)}</span>টি বাদে
+                {" "}· {t("বাতিল")} <span className="num">{digits(locale, cancelledCount)}</span>{t("টি বাদে")}
               </>
             )}
-            {" "}— ডেলিভারির তারিখ অনুযায়ী সাজানো, জরুরিটা আগে।
+            {" "}— {t("ডেলিভারির তারিখ অনুযায়ী সাজানো, জরুরিটা আগে।")}
           </p>
         </div>
         <BarcodeScanner />
@@ -104,23 +108,23 @@ export default async function WorkerHome({
             href={`#group-${g.key}`}
             className="rounded-lg border border-ink/12 bg-white p-3.5 shadow-2xs transition-colors hover:border-gold/60"
           >
-            <dt className="text-[13.5px] font-medium text-stone">{g.title}</dt>
+            <dt className="text-[13.5px] font-medium text-stone">{t(g.title)}</dt>
             <dd className="num mt-0.5 text-[28px] leading-none font-semibold text-ink">
-              {bnNumber(counts[i])}
+              {digits(locale, counts[i])}
             </dd>
           </a>
         ))}
       </dl>
       <p className="-mt-3 text-[13.5px] text-stone">
-        করার বাকি + চলছে + QC বাকি + সম্পন্ন = মোট{" "}
-        <span className="num">{bnNumber(total)}</span>টি — প্রতিটি কাজ ঠিক এক দলেই আছে।
+        {t("করার বাকি")} + {t("চলছে")} + {t("QC বাকি")} + {t("সম্পন্ন")} = {t("মোট")}{" "}
+        <span className="num">{digits(locale, total)}</span>{t("টি — প্রতিটি কাজ ঠিক এক দলেই আছে।")}
       </p>
 
       {notices.length > 0 && (
-        <section aria-label="নতুন খবর" className="rounded-lg border border-gold/40 bg-gold-light/30 p-4">
+        <section aria-label={t("নতুন খবর")} className="rounded-lg border border-gold/40 bg-gold-light/30 p-4">
           <h2 className="flex items-center gap-2 text-[16px] font-semibold">
             <Bell className="size-4.5 text-gold-dark" />
-            নতুন খবর
+            {t("নতুন খবর")}
           </h2>
           <ul className="mt-2 space-y-1.5">
             {notices.map((n) => {
@@ -137,10 +141,10 @@ export default async function WorkerHome({
       )}
 
       {nowTask ? (
-        <section aria-label="এখন আপনার কাজ">
+        <section aria-label={t("এখন আপনার কাজ")}>
           <h2 className="mb-2.5 flex items-center gap-2 text-[20px] font-semibold">
             <ClipboardList className="size-5 text-gold-dark" />
-            এখন আপনার কাজ
+            {t("এখন আপনার কাজ")}
           </h2>
           <TaskCard task={nowTask} returnPath="/worker" hero />
         </section>
@@ -148,9 +152,9 @@ export default async function WorkerHome({
         <Card>
           <CardContent className="py-10 text-center">
             <CheckCircle2 className="mx-auto size-10 text-[#1D6B3F]" aria-hidden />
-            <p className="mt-2 text-[18px] font-medium">করার মতো কোনো কাজ বাকি নেই।</p>
+            <p className="mt-2 text-[18px] font-medium">{t("করার মতো কোনো কাজ বাকি নেই।")}</p>
             <p className="mt-1 text-[15px] text-ink-3">
-              নতুন কাজ বণ্টন হলে এখানেই দেখা যাবে। আয় দেখতে উপরে “আয়” চাপুন।
+              {t("নতুন কাজ বণ্টন হলে এখানেই দেখা যাবে। আয় দেখতে উপরে “আয়” চাপুন।")}
             </p>
           </CardContent>
         </Card>
@@ -163,18 +167,18 @@ export default async function WorkerHome({
           <section key={g.key} id={`group-${g.key}`} className="scroll-mt-36">
             <div className="mb-2.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
               <h2 className="text-[20px] font-semibold">
-                {g.title}{" "}
+                {t(g.title)}{" "}
                 <span className="num text-[16px] font-medium text-stone">
-                  ({bnNumber(list.length)})
+                  ({digits(locale, list.length)})
                 </span>
               </h2>
-              <p className="text-[13.5px] text-stone">{g.explain}</p>
+              <p className="text-[13.5px] text-stone">{t(g.explain)}</p>
             </div>
             {rest.length === 0 ? (
               <p className="rounded-lg border border-dashed border-ink/15 bg-white/60 px-4 py-5 text-center text-[15px] text-stone">
                 {list.length === 0
-                  ? "এই দলে কোনো কাজ নেই।"
-                  : "উপরে “এখন আপনার কাজ”-এ দেখানো হয়েছে।"}
+                  ? t("এই দলে কোনো কাজ নেই।")
+                  : t("উপরে “এখন আপনার কাজ”-এ দেখানো হয়েছে।")}
               </p>
             ) : (
               <div className="grid gap-3 lg:grid-cols-2">
@@ -188,11 +192,11 @@ export default async function WorkerHome({
       })}
 
       <p className="text-center text-[14px] text-stone">
-        মজুরির হিসাব দেখুন{" "}
+        {t("মজুরির হিসাব দেখুন")}{" "}
         <Link href="/worker/earnings" className="font-medium text-gold-dark underline-offset-4 hover:underline">
-          আমার আয়
-        </Link>{" "}
-        পাতায়।
+          {t("আমার আয়")}
+        </Link>
+        {t("পাতায়।")}
       </p>
     </div>
   );

@@ -6,7 +6,10 @@ import { PageHead, Empty } from "@/components/admin/PageHead";
 import { LiveSearchInput } from "@/components/admin/LiveFilters";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { DateField } from "@/components/DateField";
-import { normalizeDigits, toBnDigits } from "@/lib/units";
+import { normalizeDigits } from "@/lib/units";
+import { getLocale } from "@/lib/i18n/server";
+import { makeDt } from "@/lib/i18n/dashboard";
+import { digits, money } from "@/lib/i18n/format";
 import { Pagination } from "@/components/admin/Pagination";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -39,6 +42,8 @@ export default async function WorkersPage({
   searchParams: Promise<{ page?: string; q?: string; ok?: string; error?: string }>;
 }) {
   const session = await requireAdminPage();
+  const locale = await getLocale();
+  const t = makeDt(locale);
   const canManage = ["owner", "manager"].includes(session.role);
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page ?? 1) || 1);
@@ -85,16 +90,16 @@ export default async function WorkersPage({
   return (
     <div className="space-y-5">
       <PageHead
-        eyebrow="কারিগর ও কাজ"
-        title="সব কারিগর"
-        sub={`মোট ${toBnDigits(allWorkers.length)} জন কারিগর (${toBnDigits(activeCount)} জন সক্রিয়)। নতুন কারিগর যোগ করুন, কার হাতে কত কাজ আছে দেখুন, মজুরির হিসাব খুলুন।`}
+        eyebrow={t("কারিগর ও কাজ")}
+        title={t("সব কারিগর")}
+        sub={t("মোট {total} জন কারিগর ({active} জন সক্রিয়)। নতুন কারিগর যোগ করুন, কার হাতে কত কাজ আছে দেখুন, মজুরির হিসাব খুলুন।", { total: digits(locale, allWorkers.length), active: digits(locale, activeCount) })}
         actions={
           <>
             {canManage && <Button asChild variant="outline">
-              <Link href="/admin/workers/payroll">কারিগরের মজুরি</Link>
+              <Link href="/admin/workers/payroll">{t("কারিগরের মজুরি")}</Link>
             </Button>}
             <Button asChild variant="default">
-              <Link href="/admin/tasks">কাজ বণ্টন ও QC</Link>
+              <Link href="/admin/tasks">{t("কাজ বণ্টন ও QC")}</Link>
             </Button>
           </>
         }
@@ -102,7 +107,7 @@ export default async function WorkersPage({
 
       {(sp.ok || sp.error) && (
         <Alert variant={sp.error ? "destructive" : "success"}>
-          <AlertDescription>{sp.error ?? sp.ok}</AlertDescription>
+          <AlertDescription>{t(sp.error ?? sp.ok ?? "")}</AlertDescription>
         </Alert>
       )}
 
@@ -110,16 +115,18 @@ export default async function WorkersPage({
         {/* worker table */}
         <Card>
           <CardHeader>
-            <CardTitle>কারিগর তালিকা</CardTitle>
+            <CardTitle>{t("কারিগর তালিকা")}</CardTitle>
             <CardDescription>
-              {canManage
-                ? "নামে চাপ দিলে তাঁর কাজের ইতিহাস ও মজুরি দেখা যাবে।"
-                : "কার হাতে কত কাজ চলছে, এখানে দেখা যাবে।"}
+              {t(
+                canManage
+                  ? "নামে চাপ দিলে তাঁর কাজের ইতিহাস ও মজুরি দেখা যাবে।"
+                  : "কার হাতে কত কাজ চলছে, এখানে দেখা যাবে।",
+              )}
             </CardDescription>
             <LiveSearchInput
               value={q}
               params={{}}
-              placeholder="নাম, ফোন নম্বর বা দক্ষতা দিয়ে খুঁজুন…"
+              placeholder={t("নাম, ফোন নম্বর বা দক্ষতা দিয়ে খুঁজুন…")}
               className="mt-3"
             />
           </CardHeader>
@@ -127,8 +134,8 @@ export default async function WorkersPage({
             {rows.length === 0 ? (
               <Empty>
                 {q
-                  ? `“${q}” দিয়ে কোনো কারিগর পাওয়া যায়নি। নাম বা ফোন নম্বর মিলিয়ে আবার খুঁজুন।`
-                  : "এখনো কোনো কারিগর যোগ করা হয়নি। পাশের ফর্ম থেকে প্রথম কারিগর যোগ করুন।"}
+                  ? t("“{q}” দিয়ে কোনো কারিগর পাওয়া যায়নি। নাম বা ফোন নম্বর মিলিয়ে আবার খুঁজুন।", { q })
+                  : t("এখনো কোনো কারিগর যোগ করা হয়নি। পাশের ফর্ম থেকে প্রথম কারিগর যোগ করুন।")}
               </Empty>
             ) : (
               <ul className="divide-y divide-ink/6">
@@ -142,16 +149,16 @@ export default async function WorkersPage({
                       <span className="min-w-0 flex-1">
                         <span className="flex flex-wrap items-center gap-2">
                           <span className="font-medium">{w.name}</span>
-                          <Badge variant="outline">{ROLE_BN[w.role] ?? w.role}</Badge>
-                          {!w.isActive && <Badge variant="secondary">নিষ্ক্রিয়</Badge>}
+                          <Badge variant="outline">{t(ROLE_BN[w.role] ?? w.role)}</Badge>
+                          {!w.isActive && <Badge variant="secondary">{t("নিষ্ক্রিয়")}</Badge>}
                         </span>
                         <span className="num mt-0.5 block text-[13.5px] text-stone">
-                          {w.phone ? toBnDigits(w.phone.replace("+88", "")) : "ফোন নেই"}
+                          {w.phone ? digits(locale, w.phone.replace("+88", "")) : t("ফোন নেই")}
                           {w.skillTags.length ? ` · ${w.skillTags.join(", ")}` : ""}
                         </span>
                         <span className="num mt-0.5 block text-[13.5px] text-ink-3">
-                          চলমান কাজ {toBnDigits(st.open)}টি · সম্পন্ন {toBnDigits(st.done)}টি
-                          {canManage ? ` · জমা মজুরি ৳${toBnDigits(st.earned.toLocaleString("en-US"))}` : ""}
+                          {t("চলমান কাজ {open}টি · সম্পন্ন {done}টি", { open: digits(locale, st.open), done: digits(locale, st.done) })}
+                          {canManage ? t(" · জমা মজুরি {amount}", { amount: money(locale, st.earned) }) : ""}
                         </span>
                       </span>
                     </>
@@ -175,15 +182,15 @@ export default async function WorkersPage({
                             size="sm"
                             variant={w.isActive ? "outline" : "secondary"}
                             pendingText="…"
-                            aria-label={w.isActive ? `${w.name}কে নিষ্ক্রিয় করুন` : `${w.name}কে সক্রিয় করুন`}
+                            aria-label={w.isActive ? t("{name}কে নিষ্ক্রিয় করুন", { name: w.name }) : t("{name}কে সক্রিয় করুন", { name: w.name })}
                           >
                             {w.isActive ? (
                               <>
-                                <UserCheck className="size-3.5" /> সক্রিয়
+                                <UserCheck className="size-3.5" /> {t("সক্রিয়")}
                               </>
                             ) : (
                               <>
-                                <UserX className="size-3.5" /> নিষ্ক্রিয়
+                                <UserX className="size-3.5" /> {t("নিষ্ক্রিয়")}
                               </>
                             )}
                           </SubmitButton>
@@ -201,7 +208,7 @@ export default async function WorkersPage({
                 totalPages={totalPages}
                 basePath="/admin/workers"
                 total={filtered.length}
-                label="কারিগর"
+                label={t("কারিগর")}
               />
             </div>
           </CardContent>
@@ -212,21 +219,21 @@ export default async function WorkersPage({
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <PlusCircle className="size-4 text-gold-dark" />
-              নতুন কারিগর যোগ করুন
+              {t("নতুন কারিগর যোগ করুন")}
             </CardTitle>
             <CardDescription>
-              নতুন কারিগর যোগ করলেই কাজ বণ্টন ও QC পেজে তাঁকে বেছে নেওয়া যাবে।
+              {t("নতুন কারিগর যোগ করলেই কাজ বণ্টন ও QC পেজে তাঁকে বেছে নেওয়া যাবে।")}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <form action={createWorker} className="space-y-3.5">
               <div className="space-y-1.5">
-                <Label htmlFor="w-name">কারিগরের নাম *</Label>
-                <Input id="w-name" name="name" required placeholder="যেমন: সোহেল রানা" />
+                <Label htmlFor="w-name">{t("কারিগরের নাম *")}</Label>
+                <Input id="w-name" name="name" required placeholder={t("যেমন: সোহেল রানা")} />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="w-phone">মোবাইল নম্বর</Label>
+                <Label htmlFor="w-phone">{t("মোবাইল নম্বর")}</Label>
                 <Input
                   id="w-phone"
                   name="phone"
@@ -239,73 +246,72 @@ export default async function WorkersPage({
               {isOwner ? (
                 <>
                   <div className="space-y-1.5">
-                    <Label htmlFor="w-login-email">লগইন ইমেইল (ঐচ্ছিক)</Label>
+                    <Label htmlFor="w-login-email">{t("লগইন ইমেইল (ঐচ্ছিক)")}</Label>
                     <Input id="w-login-email" name="login_email" type="email" autoComplete="off" className="num" />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="w-login-password">লগইন পাসওয়ার্ড (ঐচ্ছিক)</Label>
+                    <Label htmlFor="w-login-password">{t("লগইন পাসওয়ার্ড (ঐচ্ছিক)")}</Label>
                     <Input id="w-login-password" name="login_password" type="password" minLength={10} autoComplete="new-password" />
-                    <p className="text-[13px] text-stone">ফোন নম্বর ও অন্তত ১০ অক্ষরের পাসওয়ার্ড দিলে কারিগর নিজের কাজ দেখার লগইন পাবেন।</p>
+                    <p className="text-[13px] text-stone">{t("ফোন নম্বর ও অন্তত ১০ অক্ষরের পাসওয়ার্ড দিলে কারিগর নিজের কাজ দেখার লগইন পাবেন।")}</p>
                   </div>
                 </>
               ) : (
                 <p className="rounded-lg bg-paper px-3.5 py-2.5 text-[13.5px] text-ink-3">
-                  কারিগরের লগইন শুধু মালিক তৈরি করতে পারেন। আপনি প্রোফাইল যোগ করে
-                  দিন, মালিক পরে লগইন চালু করে দেবেন।
+                  {t("কারিগরের লগইন শুধু মালিক তৈরি করতে পারেন। আপনি প্রোফাইল যোগ করে দিন, মালিক পরে লগইন চালু করে দেবেন।")}
                 </p>
               )}
 
               <div className="space-y-1.5">
-                <Label>কারিগরের ধরন *</Label>
+                <Label>{t("কারিগরের ধরন *")}</Label>
                 <Select name="role" defaultValue="stitching">
-                  <SelectTrigger aria-label="কারিগরের ধরন">
+                  <SelectTrigger aria-label={t("কারিগরের ধরন")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="cutting">কাটার (কাটিং)</SelectItem>
-                    <SelectItem value="stitching">সেলাই কারিগর</SelectItem>
-                    <SelectItem value="finishing">ফিনিশার</SelectItem>
+                    <SelectItem value="cutting">{t("কাটার (কাটিং)")}</SelectItem>
+                    <SelectItem value="stitching">{t("সেলাই কারিগর")}</SelectItem>
+                    <SelectItem value="finishing">{t("ফিনিশার")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="space-y-1.5">
-                <Label>মজুরির ধরন *</Label>
+                <Label>{t("মজুরির ধরন *")}</Label>
                 <Select name="pay_type" defaultValue="piece_rate">
-                  <SelectTrigger aria-label="মজুরির ধরন">
+                  <SelectTrigger aria-label={t("মজুরির ধরন")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="piece_rate">পিস-রেট (প্রতি কাজে)</SelectItem>
-                    <SelectItem value="salary">মাসিক বেতন</SelectItem>
+                    <SelectItem value="piece_rate">{t("পিস-রেট (প্রতি কাজে)")}</SelectItem>
+                    <SelectItem value="salary">{t("মাসিক বেতন")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="w-salary">মাসিক বেতন (শুধু মাসিক বেতনের কারিগরের জন্য)</Label>
+                <Label htmlFor="w-salary">{t("মাসিক বেতন (শুধু মাসিক বেতনের কারিগরের জন্য)")}</Label>
                 <Input
                   id="w-salary"
                   name="monthly_salary"
                   inputMode="decimal"
-                  placeholder="যেমন ১৮,০০০"
+                  placeholder={t("যেমন ১৮,০০০")}
                   className="num"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <Label>যোগদানের তারিখ (ঐচ্ছিক)</Label>
+                <Label>{t("যোগদানের তারিখ (ঐচ্ছিক)")}</Label>
                 <DateField name="joined_on" />
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="w-skills">দক্ষতা (কমা দিয়ে)</Label>
-                <Input id="w-skills" name="skill_tags" placeholder="পাঞ্জাবি, শার্ট, কুর্তা" />
+                <Label htmlFor="w-skills">{t("দক্ষতা (কমা দিয়ে)")}</Label>
+                <Input id="w-skills" name="skill_tags" placeholder={t("পাঞ্জাবি, শার্ট, কুর্তা")} />
               </div>
 
-              <SubmitButton className="w-full" pendingText="যোগ হচ্ছে…">
+              <SubmitButton className="w-full" pendingText={t("যোগ হচ্ছে…")}>
                 <HardHat className="size-4" />
-                কারিগর যোগ করুন
+                {t("কারিগর যোগ করুন")}
               </SubmitButton>
             </form>
           </CardContent>
@@ -313,8 +319,7 @@ export default async function WorkersPage({
       </div>
 
       <p className="text-[13.5px] text-stone">
-        কারিগর কখনো কাস্টমারের ফোন নম্বর, ঠিকানা বা টাকার হিসাব দেখতে পারেন না — তাঁরা শুধু নিজের
-        কাজ, মাপ ও ডিজাইন নোট দেখেন।
+        {t("কারিগর কখনো কাস্টমারের ফোন নম্বর, ঠিকানা বা টাকার হিসাব দেখতে পারেন না — তাঁরা শুধু নিজের কাজ, মাপ ও ডিজাইন নোট দেখেন।")}
       </p>
     </div>
   );

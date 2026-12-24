@@ -9,6 +9,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { GarmentDiagram } from "./GarmentDiagram";
+import { MeasureGuide, type ActiveField } from "@/components/measurement/MeasureGuide";
+import { useDt, useDashboardLocale } from "@/components/i18n/DashboardLocale";
+import { digits } from "@/lib/i18n/format";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -124,7 +127,9 @@ export function MeasurementForm({
   const [source, setSource] = useState("in_store");
   const [notes, setNotes] = useState("");
   const [changeNote, setChangeNote] = useState("");
-  const [active, setActive] = useState<{ key: string; hint?: string; label: string } | null>(null);
+  const [active, setActive] = useState<ActiveField | null>(null);
+  const t = useDt();
+  const locale = useDashboardLocale();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useMutationError();
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
@@ -202,11 +207,11 @@ export function MeasurementForm({
 
   async function save() {
     if (blocking.length > 0) {
-      setError(blocking[0].message_bn);
+      setError(locale === "en" ? t("আবশ্যক মাপগুলো পূরণ করুন") : blocking[0].message_bn);
       return;
     }
     if (Object.keys(cmValues).length === 0) {
-      setError("অন্তত একটি মাপ লিখুন");
+      setError(t("অন্তত একটি মাপ লিখুন"));
       return;
     }
     setSaving(true);
@@ -231,22 +236,24 @@ export function MeasurementForm({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data?.error?.message ?? "মাপ সেভ হয়নি");
+        setError(locale === "en" ? t("মাপ সেভ হয়নি") : (data?.error?.message ?? t("মাপ সেভ হয়নি")));
       } else {
-        const warn = data.warnings?.length ? ` · ${data.warnings.length}টি সতর্কতা` : "";
-        setSavedMsg(`✓ মাপ v${data.version} সেভ হয়েছে${warn}`);
-        toast.success(`মাপ v${data.version} সংরক্ষিত হয়েছে${warn}`);
+        const warn = data.warnings?.length ? t(" · {n}টি সতর্কতা", { n: digits(locale, data.warnings.length) }) : "";
+        setSavedMsg(t("✓ মাপ v{v} সেভ হয়েছে", { v: digits(locale, data.version) }) + warn);
+        toast.success(t("মাপ v{v} সংরক্ষিত হয়েছে", { v: digits(locale, data.version) }) + warn);
         setTimeout(() => router.push(returnTo ?? `/admin/customers/${customerId}`), 900);
         setTimeout(() => router.refresh(), 950);
       }
     } catch {
-      setError("নেটওয়ার্ক সমস্যা — আবার চেষ্টা করুন");
+      setError(t("নেটওয়ার্ক সমস্যা — আবার চেষ্টা করুন"));
     } finally {
       setSaving(false);
     }
   }
 
   const prevAge = prev ? ageDays(prev.measuredAt) : null;
+  const filledCount = fields.filter((f) => (values[f.key] ?? "").trim() !== "").length;
+  const activeIdx = active ? fields.findIndex((f) => f.key === active.key) : -1;
 
   return (
     <div className="space-y-5">
@@ -256,9 +263,9 @@ export function MeasurementForm({
           {!hideSelectors && (
           <>
           <div className="space-y-1.5">
-            <Label>মাপ কার (প্রোফাইল)</Label>
+            <Label>{t("মাপ কার (প্রোফাইল)")}</Label>
             <Select value={profileId} onValueChange={(id) => selectMeasurement(id, garmentId)}>
-              <SelectTrigger className="min-w-[200px]" aria-label="মাপ কার">
+              <SelectTrigger className="min-w-[200px]" aria-label={t("মাপ কার")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -273,9 +280,9 @@ export function MeasurementForm({
           </div>
 
           <div className="space-y-1.5">
-            <Label>পোশাকের ধরন</Label>
+            <Label>{t("পোশাকের ধরন")}</Label>
             <Select value={garmentId} onValueChange={(id) => selectMeasurement(profileId, id)}>
-              <SelectTrigger className="min-w-[200px]" aria-label="পোশাকের ধরন">
+              <SelectTrigger className="min-w-[200px]" aria-label={t("পোশাকের ধরন")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -289,15 +296,15 @@ export function MeasurementForm({
           </div>
 
           <div className="space-y-1.5">
-            <Label>মাপ নেওয়ার উৎস</Label>
+            <Label>{t("মাপ নেওয়ার উৎস")}</Label>
             <Select value={source} onValueChange={setSource}>
-              <SelectTrigger className="min-w-[240px]" aria-label="মাপের উৎস">
+              <SelectTrigger className="min-w-[240px]" aria-label={t("মাপের উৎস")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {SOURCES.map((s) => (
                   <SelectItem key={s.value} value={s.value}>
-                    {s.label}
+                    {t(s.label)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -307,7 +314,7 @@ export function MeasurementForm({
           )}
 
           <div className="ml-auto space-y-1.5">
-            <Label>ইউনিট</Label>
+            <Label>{t("ইউনিট")}</Label>
             <div className="flex overflow-hidden rounded-md border border-ink/30">
               {(["inch", "cm"] as Unit[]).map((u) => (
                 <Button
@@ -318,7 +325,7 @@ export function MeasurementForm({
                   className="h-10 rounded-none px-5"
                   onClick={() => changeUnit(u)}
                 >
-                  {u === "inch" ? "ইঞ্চি" : "সেমি"}
+                  {u === "inch" ? t("ইঞ্চি") : t("সেমি")}
                 </Button>
               ))}
             </div>
@@ -331,29 +338,42 @@ export function MeasurementForm({
             <CardContent className="flex flex-wrap items-center gap-3 pt-4">
               {prev ? (
             <>
-              <Badge>আগের মাপ v{prev.version}</Badge>
+              <Badge>{t("আগের মাপ v{v}", { v: digits(locale, prev.version) })}</Badge>
               <span className="text-[14.5px] text-ink-3">
-                নেওয়া হয়েছে {new Date(prev.measuredAt).toLocaleDateString("en-GB")} ({prevAge} দিন আগে) ·{" "}
-                {prev.verified ? "✓ যাচাইকৃত" : "অযাচাইকৃত"}
+                {t("নেওয়া হয়েছে {date} ({days} দিন আগে)", { date: new Date(prev.measuredAt).toLocaleDateString("en-GB"), days: digits(locale, prevAge ?? 0) })} ·{" "}
+                {prev.verified ? t("✓ যাচাইকৃত") : t("অযাচাইকৃত")}
               </span>
               {prevAge !== null && prevAge > 365 && (
-                <Badge variant="destructive">১ বছার বেশি পুরনো — আবার মাপার পরামর্শ</Badge>
+                <Badge variant="destructive">{t("১ বছার বেশি পুরনো — আবার মাপার পরামর্শ")}</Badge>
               )}
             </>
           ) : (
-            <Badge variant="gold">এই পোশাকের জন্য কোনো মাপ নেই — প্রথমবার নিচ্ছেন</Badge>
+            <Badge variant="gold">{t("এই পোশাকের জন্য কোনো মাপ নেই — প্রথমবার নিচ্ছেন")}</Badge>
           )}
-              {profile?.bodyNotes && <span className="text-ink-3">শারীরিক নোট: {profile.bodyNotes}</span>}
+              {profile?.bodyNotes && <span className="text-ink-3">{t("শারীরিক নোট:")} {profile.bodyNotes}</span>}
             </CardContent>
           </>
         )}
       </Card>
 
+      {active && (
+        <MeasureGuide
+          active={active}
+          kind={diagramKind}
+          prevText={prev?.values?.[active.key] != null ? formatMeasurement(prev.values[active.key], unit) : null}
+          filled={filledCount}
+          total={fields.length}
+          onFraction={(fr) => appendFraction(active.key, fr)}
+          onNext={() => focusNext(active.key)}
+          hasNext={activeIdx >= 0 && activeIdx < fields.length - 1}
+        />
+      )}
+
       <div className="grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
         {/* diagram */}
         <Card className="h-fit lg:sticky lg:top-4">
           <CardHeader>
-            <CardTitle className="text-base">কোথায় মাপ নিতে হয়</CardTitle>
+            <CardTitle className="text-base">{t("কোথায় মাপ নিতে হয়")}</CardTitle>
           </CardHeader>
           <CardContent>
             <GarmentDiagram
@@ -363,19 +383,19 @@ export function MeasurementForm({
             />
             <p className="mt-2 text-[13.5px] text-ink-3">
               {active
-                ? `${active.label} — প্রাসঙ্গিক অংশ হাইলাইট করা হয়েছে`
-                : "ফিল্ডে ক্লিক করলে সেই অংশ প্রসঙ্গে দেখাবে।"}
+                ? t("{label} — প্রাসঙ্গিক অংশ হাইলাইট করা হয়েছে", { label: t(active.label) })
+                : t("ফিল্ডে ক্লিক করলে সেই অংশ প্রসঙ্গে দেখাবে।")}
             </p>
             {prev && (
               <div className="mt-3 border-t border-dashed border-stone/50 pt-3">
-                <div className="smallcaps mb-1.5 text-stone">আগের মাপ (সংক্ষিপ্ত)</div>
+                <div className="smallcaps mb-1.5 text-stone">{t("আগের মাপ (সংক্ষিপ্ত)")}</div>
                 <ul className="space-y-1 text-[13.5px]">
                   {fields.slice(0, 5).map((f) => {
                     const before = prev.values?.[f.key];
                     const now = cmValues[f.key];
                     return (
                       <li key={f.key} className="flex justify-between gap-2">
-                        <span className="text-ink-3">{f.label_bn}</span>
+                        <span className="text-ink-3">{locale === "en" && f.label_en ? f.label_en : f.label_bn}</span>
                         <span className="num">
                           {formatMeasurement(before, unit)}
                           {now != null && before != null && (
@@ -394,9 +414,9 @@ export function MeasurementForm({
         {/* fields */}
         <Card>
           <CardHeader className="flex flex-row flex-wrap items-baseline justify-between gap-2">
-            <CardTitle className="text-2xl">{garment?.nameBn} — মাপের ফর্ম</CardTitle>
+            <CardTitle className="text-2xl">{garment?.nameBn} — {t("মাপের ফর্ম")}</CardTitle>
             <span className="text-[13.5px] text-stone">
-              ডিফল্ট ডেলিভারি {garment?.defaultDeliveryDays} দিন · শুরু{" "}
+              {t("ডিফল্ট ডেলিভারি {n} দিন · শুরু", { n: digits(locale, garment?.defaultDeliveryDays ?? 0) })}{" "}
               <span className="num">৳{Number(garment?.basePrice ?? 0).toLocaleString("en-US")}</span>
             </span>
           </CardHeader>
@@ -404,7 +424,7 @@ export function MeasurementForm({
             {(garment?.schema.groups ?? []).map((group) => (
               <fieldset key={group.key}>
                 <legend className="smallcaps mb-3 w-full border-b border-ink/15 pb-1.5 text-stone">
-                  {group.label_bn}
+                  {locale === "en" && group.label_en ? group.label_en : group.label_bn}
                 </legend>
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   {group.fields
@@ -418,7 +438,7 @@ export function MeasurementForm({
                       return (
                         <div
                           key={f.key}
-                          className={`rounded-md border p-2.5 transition-colors ${
+                          className={`scroll-mt-56 rounded-xl border p-3 transition-colors lg:scroll-mt-48 ${
                             active?.key === f.key
                               ? "border-gold-dark bg-gold-light/40"
                               : isWrong
@@ -431,7 +451,7 @@ export function MeasurementForm({
                             className="flex items-baseline justify-between gap-2"
                           >
                             <span>
-                              {f.label_bn}
+                              {locale === "en" && f.label_en ? f.label_en : f.label_bn}
                               {f.required && <span className="text-chalk">*</span>}
                             </span>
                             {f.help_bn && (
@@ -449,32 +469,33 @@ export function MeasurementForm({
                               }}
                               value={values[f.key] ?? ""}
                               inputMode="decimal"
+                              enterKeyHint="next"
                               placeholder="—"
                               aria-invalid={isWrong || undefined}
                               onChange={(e) => setValue(f.key, e.target.value)}
-                              onFocus={() => setActive({ key: f.key, hint: f.diagram_hint, label: f.label_bn })}
+                              onFocus={() => setActive({ key: f.key, hint: f.diagram_hint, label: f.label_bn, help: f.help_bn })}
                               onKeyDown={(e) => {
                                 if (e.key === "Enter") {
                                   e.preventDefault();
                                   focusNext(f.key);
                                 }
                               }}
-                              className="num h-11 px-2.5 text-[22px]"
+                              className="num h-14 px-3 text-[26px] sm:h-12 sm:text-[22px]"
                             />
-                            <span className="num text-[13px] text-stone">{unit === "inch" ? "″" : "সেমি"}</span>
+                            <span className="num text-[13px] text-stone">{unit === "inch" ? "″" : t("সেমি")}</span>
                           </div>
 
                           <div className="mt-1.5 flex items-center justify-between gap-2">
                             <div className="flex gap-1">
-                              {["¼", "½", "¾"].map((fr) => (
+                              {["⅛", "¼", "½", "¾"].map((fr) => (
                                 <Button
                                   key={fr}
                                   type="button"
                                   variant="outline"
                                   size="sm"
-                                  className="num h-10 min-w-11 px-0 text-[15px]"
+                                  className="num h-11 min-w-11 px-0 text-[15px]"
                                   onClick={() => appendFraction(f.key, fr)}
-                                  aria-label={`ভগ্নাংশ ${fr} যোগ করুন`}
+                                  aria-label={t("ভগ্নাংশ {fr} যোগ করুন", { fr })}
                                 >
                                   {fr}
                                 </Button>
@@ -484,9 +505,9 @@ export function MeasurementForm({
                               {delta != null && Math.abs(delta) > 0.1 ? (
                                 <span className="num text-chalk">{formatDelta(delta, unit)}</span>
                               ) : before != null ? (
-                                <span className="num text-stone">আগে {formatMeasurement(before, unit)}</span>
+                                <span className="num text-stone">{t("আগে")} {formatMeasurement(before, unit)}</span>
                               ) : (
-                                <span className="text-stone">নতুন</span>
+                                <span className="text-stone">{t("নতুন")}</span>
                               )}
                             </span>
                           </div>
@@ -500,23 +521,23 @@ export function MeasurementForm({
             {(garment?.styleSchema.options ?? []).length > 0 && (
               <fieldset>
                 <legend className="smallcaps mb-3 w-full border-b border-ink/15 pb-1.5 text-stone">
-                  স্টাইল / ডিজাইন অপশন
+                  {t("স্টাইল / ডিজাইন অপশন")}
                 </legend>
                 <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   {(garment?.styleSchema.options ?? []).map((opt) => (
                     <div key={opt.key} className="space-y-1.5">
-                      <Label>{opt.label_bn}</Label>
+                      <Label>{t(opt.label_bn)}</Label>
                       <Select
                         value={styles[opt.key] ?? ""}
                         onValueChange={(v) => setStyles((s) => ({ ...s, [opt.key]: v }))}
                       >
-                        <SelectTrigger aria-label={opt.label_bn}>
-                          <SelectValue placeholder="— বাছুন" />
+                        <SelectTrigger aria-label={t(opt.label_bn)}>
+                          <SelectValue placeholder={t("— বাছুন")} />
                         </SelectTrigger>
                         <SelectContent>
                           {(opt.choices ?? []).map((ch) => (
                             <SelectItem key={ch.value} value={ch.value}>
-                              {ch.label_bn}
+                              {t(ch.label_bn)}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -529,30 +550,32 @@ export function MeasurementForm({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="mf-notes">মাস্টারের নোট</Label>
+                <Label htmlFor="mf-notes">{t("মাস্টারের নোট")}</Label>
                 <Textarea
                   id="mf-notes"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   rows={2}
-                  placeholder="যেমন: ডান কাঁধ সামান্য নিচু, ভুঁড়ির জন্য ঢিলা"
+                  placeholder={t("যেমন: ডান কাঁধ সামান্য নিচু, ভুঁড়ির জন্য ঢিলা")}
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="mf-change">পরিবর্তনের কারণ (নতুন ভার্সনে)</Label>
+                <Label htmlFor="mf-change">{t("পরিবর্তনের কারণ (নতুন ভার্সনে)")}</Label>
                 <Textarea
                   id="mf-change"
                   value={changeNote}
                   onChange={(e) => setChangeNote(e.target.value)}
                   rows={2}
-                  placeholder="যেমন: ট্রায়ালে কোমর ১ ইঞ্চি ঢিলা"
+                  placeholder={t("যেমন: ট্রায়ালে কোমর ১ ইঞ্চি ঢিলা")}
                 />
               </div>
             </div>
 
             {warnings.length > 0 || hints.length > 0 ? (
               <ul className="space-y-1.5">
-                {[...warnings.map((w) => w.message_bn), ...hints].map((m) => (
+                {[...warnings.map((w) => w.message_bn), ...hints]
+                  .map((m) => (locale === "en" ? t(m) === m ? t("মাপটি আবার যাচাই করুন") : t(m) : m))
+                  .map((m) => (
                   <li key={m}>
                     <Alert variant="warning">
                       <AlertDescription>⚠ {m}</AlertDescription>
@@ -564,7 +587,7 @@ export function MeasurementForm({
 
             {error && (
               <Alert variant="destructive">
-                <AlertTitle>মাপ সেভ হয়নি</AlertTitle>
+                <AlertTitle>{t("মাপ সেভ হয়নি")}</AlertTitle>
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
             )}
@@ -576,7 +599,7 @@ export function MeasurementForm({
 
             <div className="flex flex-wrap items-center gap-3 border-t border-ink/15 pt-4 max-lg:sticky max-lg:bottom-3 max-lg:z-20 max-lg:rounded-lg max-lg:border max-lg:border-ink/15 max-lg:bg-white max-lg:p-3 max-lg:shadow-lg">
               <Button type="button" size="lg" className="min-h-12 flex-1 sm:flex-none" onClick={save} disabled={saving || blocking.length > 0}>
-                {saving ? "সেভ হচ্ছে…" : returnTo ? "মাপ সেভ করে এগিয়ে যান →" : "নতুন ভার্সন হিসেবে সেভ করুন"}
+                {saving ? t("সেভ হচ্ছে…") : returnTo ? t("মাপ সেভ করে এগিয়ে যান →") : t("নতুন ভার্সন হিসেবে সেভ করুন")}
               </Button>
               <Button
                 type="button"
@@ -584,10 +607,10 @@ export function MeasurementForm({
                 size="lg"
                 onClick={() => router.push(returnTo ?? `/admin/customers/${customerId}`)}
               >
-                বাতিল
+                {t("বাতিল")}
               </Button>
               <span className="text-[13.5px] text-stone">
-                মাপ কখনো মুছে/বদলে ফেলা হয় না — প্রতিবার নতুন ভার্সন তৈরি হবে।
+                {t("মাপ কখনো মুছে/বদলে ফেলা হয় না — প্রতিবার নতুন ভার্সন তৈরি হবে।")}
               </span>
             </div>
           </CardContent>

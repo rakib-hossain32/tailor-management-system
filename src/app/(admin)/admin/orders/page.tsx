@@ -23,7 +23,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { dateShort, daysUntil, relativeDay } from "@/lib/format";
+import { dateShort, daysUntil } from "@/lib/format";
+import { getLocale } from "@/lib/i18n/server";
+import { makeDt } from "@/lib/i18n/dashboard";
+import { digits, relativeDay } from "@/lib/i18n/format";
 import { isOverdue, ORDER_STATUSES } from "@/lib/order-status";
 
 export const dynamic = "force-dynamic";
@@ -44,6 +47,8 @@ export default async function OrdersPage({
   searchParams: Promise<{ status?: string; q?: string; tab?: string; page?: string }>;
 }) {
   await requireAdminPage();
+  const locale = await getLocale();
+  const t = makeDt(locale);
   const sp = await searchParams;
   const status = sp.status && sp.status !== "all" ? sp.status : "";
   const q = (sp.q ?? "").trim();
@@ -83,14 +88,14 @@ export default async function OrdersPage({
   return (
     <div className="space-y-5">
       <PageHead
-        eyebrow="বিক্রি ও অর্ডার"
-        title="সব অর্ডার"
-        sub={`প্রতি পৃষ্ঠায় ${PAGE_SIZE}টি অর্ডার — মোট ${filtered.length}টি পাওয়া গেছে।`}
+        eyebrow={t("বিক্রি ও অর্ডার")}
+        title={t("সব অর্ডার")}
+        sub={t("প্রতি পৃষ্ঠায় {pageSize}টি অর্ডার — মোট {total}টি পাওয়া গেছে।", { pageSize: digits(locale, PAGE_SIZE), total: digits(locale, filtered.length) })}
         actions={
           <>
             <BarcodeScanner />
             <Button asChild size="lg">
-              <Link href="/admin/start">+ নতুন অর্ডার নিন</Link>
+              <Link href="/admin/start">{t("+ নতুন অর্ডার নিন")}</Link>
             </Button>
           </>
         }
@@ -98,18 +103,18 @@ export default async function OrdersPage({
 
       <PageGuide
         items={[
-          ["সব অর্ডার এক জায়গায়", "স্ট্যাটাস ট্যাব আর খোঁজ দিয়ে যেকোনো অর্ডার বের করুন — অর্ডার নম্বর, কাস্টমারের নাম বা ফোন দিয়ে।"],
-          ["বারকোড স্ক্যানে সরাসরি অর্ডার", "কাস্টমারের কার্ডের বারকোড স্ক্যান করলেই তার মাপ ও অর্ডার খুলে যাবে — উপরের স্ক্যান বাটনটি ব্যবহার করুন।"],
-          ["অর্ডারে ক্লিক = বিস্তারিত", "স্ট্যাটাস বদল, পেমেন্ট নেওয়া, ইনভয়েস প্রিন্ট — সব কাজ অর্ডারের নিজের পেজে।"],
+          [t("সব অর্ডার এক জায়গায়"), t("স্ট্যাটাস ট্যাব আর খোঁজ দিয়ে যেকোনো অর্ডার বের করুন — অর্ডার নম্বর, কাস্টমারের নাম বা ফোন দিয়ে।")],
+          [t("বারকোড স্ক্যানে সরাসরি অর্ডার"), t("কাস্টমারের কার্ডের বারকোড স্ক্যান করলেই তার মাপ ও অর্ডার খুলে যাবে — উপরের স্ক্যান বাটনটি ব্যবহার করুন।")],
+          [t("অর্ডারে ক্লিক = বিস্তারিত"), t("স্ট্যাটাস বদল, পেমেন্ট নেওয়া, ইনভয়েস প্রিন্ট — সব কাজ অর্ডারের নিজের পেজে।")],
         ]}
       />
 
       {counts.overdue > 0 && (
         <Alert variant="destructive">
           <AlertDescription>
-            {counts.overdue}টি অর্ডার ডেডলাইন পেরিয়েছে —{" "}
+            {t("{n}টি অর্ডার ডেডলাইন পেরিয়েছে —", { n: digits(locale, counts.overdue) })}{" "}
             <Link href="/admin/orders/overdue" className="underline">
-              দেরি হওয়া অর্ডার দেখুন
+              {t("দেরি হওয়া অর্ডার দেখুন")}
             </Link>
             ।
           </AlertDescription>
@@ -121,54 +126,54 @@ export default async function OrdersPage({
         <CardContent className="pt-5">
           <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-[minmax(0,1fr)_220px_auto]">
             <div className="min-w-0 space-y-1.5">
-              <Label htmlFor="or-q">খোঁজ (অর্ডার নং / নাম / ফোন)</Label>
+              <Label htmlFor="or-q">{t("খোঁজ (অর্ডার নং / নাম / ফোন)")}</Label>
               <LiveSearchInput
                 id="or-q"
                 value={q}
                 params={{ ...(tab !== "all" ? { tab } : {}), ...(status ? { status } : {}) }}
-                placeholder="TP-2611-0042 বা রহিমউদ্দিন"
+                placeholder={t("TP-2611-0042 বা রহিমউদ্দিন")}
                 className="h-10"
               />
             </div>
             <div className="min-w-0 space-y-1.5">
-              <Label>স্ট্যাটাস</Label>
+              <Label>{t("স্ট্যাটাস")}</Label>
               <LiveSelectFilter
                 param="status"
                 value={status || "all"}
                 params={{ ...(tab !== "all" ? { tab } : {}), ...(q ? { q } : {}) }}
                 options={[
-                  { value: "all", label: "সব স্ট্যাটাস" },
-                  ...ORDER_STATUSES.map((s) => ({ value: s.code, label: s.labelBn })),
+                  { value: "all", label: t("সব স্ট্যাটাস") },
+                  ...ORDER_STATUSES.map((s) => ({ value: s.code, label: t(s.labelBn) })),
                 ]}
-                ariaLabel="স্ট্যাটাস"
+                ariaLabel={t("স্ট্যাটাস")}
                 className="h-10"
-                placeholder="সব স্ট্যাটাস"
+                placeholder={t("সব স্ট্যাটাস")}
               />
             </div>
             <Button asChild type="button" variant="outline" className="h-10">
-              <Link href="/admin/orders">রিসেট</Link>
+              <Link href="/admin/orders">{t("রিসেট")}</Link>
             </Button>
           </div>
 
           <div className="mt-4 flex flex-wrap gap-2">
-            {TABS.map((t) => (
+            {TABS.map((tb) => (
               <Button
-                key={t.key}
+                key={tb.key}
                 asChild
-                variant={tab === t.key ? "default" : "outline"}
+                variant={tab === tb.key ? "default" : "outline"}
                 size="sm"
                 className="h-9"
               >
                 <Link
                   href={
-                    t.key === "all"
+                    tb.key === "all"
                       ? "/admin/orders"
-                      : `/admin/orders?tab=${t.key}${q ? `&q=${encodeURIComponent(q)}` : ""}${status ? `&status=${status}` : ""}`
+                      : `/admin/orders?tab=${tb.key}${q ? `&q=${encodeURIComponent(q)}` : ""}${status ? `&status=${status}` : ""}`
                   }
                 >
-                  {t.label}
+                  {t(tb.label)}
                   <span className="num ml-1.5 opacity-75">
-                    {counts[t.key as keyof typeof counts]}
+                    {digits(locale, counts[tb.key as keyof typeof counts])}
                   </span>
                 </Link>
               </Button>
@@ -182,21 +187,21 @@ export default async function OrdersPage({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>অর্ডার নং</TableHead>
-                <TableHead>কাস্টমার</TableHead>
-                <TableHead>পোশাক</TableHead>
-                <TableHead>স্ট্যাটাস</TableHead>
-                <TableHead>অর্ডার</TableHead>
-                <TableHead>ডেলিভারি</TableHead>
-                <TableHead className="text-right">মোট</TableHead>
-                <TableHead className="text-right">বকেয়া</TableHead>
+                <TableHead>{t("অর্ডার নং")}</TableHead>
+                <TableHead>{t("কাস্টমার")}</TableHead>
+                <TableHead>{t("পোশাক")}</TableHead>
+                <TableHead>{t("স্ট্যাটাস")}</TableHead>
+                <TableHead>{t("অর্ডার")}</TableHead>
+                <TableHead>{t("ডেলিভারি")}</TableHead>
+                <TableHead className="text-right">{t("মোট")}</TableHead>
+                <TableHead className="text-right">{t("বকেয়া")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {visible.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={8} className="py-12 text-center text-ink-3">
-                    কোনো অর্ডার পাওয়া যায়নি।
+                    {t("কোনো অর্ডার পাওয়া যায়নি।")}
                   </TableCell>
                 </TableRow>
               )}
@@ -210,14 +215,14 @@ export default async function OrdersPage({
                       </Link>
                       <div className="mt-1 flex gap-1.5">
                         {o.priority === "urgent" && <UrgentBadge />}
-                        {o.type === "alteration" && <Badge variant="secondary">অল্টারেশন</Badge>}
-                        {o.source === "online" && <Badge variant="gold">অনলাইন</Badge>}
+                        {o.type === "alteration" && <Badge variant="secondary">{t("অল্টারেশন")}</Badge>}
+                        {o.source === "online" && <Badge variant="gold">{t("অনলাইন")}</Badge>}
                       </div>
                     </TableCell>
                     <TableCell>
                       {c.name}
                       <span className="num block text-[12.5px] text-stone">
-                        {c.phone.replace("+88", "")}
+                        {digits(locale, c.phone.replace("+88", ""))}
                       </span>
                     </TableCell>
                     <TableCell className="text-ink-3">
@@ -226,17 +231,17 @@ export default async function OrdersPage({
                     <TableCell>
                       <StatusBadge status={o.status} />
                     </TableCell>
-                    <TableCell className="num text-ink-3">{dateShort(o.orderDate)}</TableCell>
+                    <TableCell className="num text-ink-3">{digits(locale, dateShort(o.orderDate))}</TableCell>
                     <TableCell className={late ? "text-chalk" : ""}>
-                      <span className="num">{dateShort(o.deliveryDate)}</span>
+                      <span className="num">{digits(locale, dateShort(o.deliveryDate))}</span>
                       <span className="block text-[12.5px]">
                         {late
-                          ? `${Math.abs(daysUntil(o.deliveryDate) ?? 0)} দিন দেরি`
-                          : relativeDay(o.deliveryDate)}
+                          ? t("{n} দিন দেরি", { n: digits(locale, Math.abs(daysUntil(o.deliveryDate) ?? 0)) })
+                          : relativeDay(locale, o.deliveryDate)}
                       </span>
                     </TableCell>
                     <TableCell className="num text-right">
-                      {Number(o.total).toLocaleString("en-US")}
+                      {digits(locale, Number(o.total).toLocaleString("en-US"))}
                     </TableCell>
                     <TableCell className="text-right">
                       {Number(o.dueAmount) > 0 ? (
@@ -258,7 +263,7 @@ export default async function OrdersPage({
               basePath="/admin/orders"
               params={{ q: q || undefined, status: status || undefined, tab: tab !== "all" ? tab : undefined }}
               total={filtered.length}
-              label="অর্ডার"
+              label={t("অর্ডার")}
             />
           </div>
         </CardContent>

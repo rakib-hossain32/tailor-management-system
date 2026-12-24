@@ -11,6 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { DateField } from "@/components/DateField";
+import { useDt } from "@/components/i18n/DashboardLocale";
 
 /**
  * Instant admin filters — the panel-wide standard. Typing in a search
@@ -52,6 +53,7 @@ export function LiveSearchInput({
   className?: string;
 }) {
   const navigate = useNavigate();
+  const t = useDt();
   const [text, setText] = useState(value);
   const stateRef = useRef({ params, navigate });
   useEffect(() => {
@@ -79,7 +81,7 @@ export function LiveSearchInput({
       id={id}
       value={text}
       onChange={(e) => setText(e.target.value)}
-      placeholder={placeholder}
+      placeholder={placeholder ? t(placeholder) : placeholder}
       className={className}
       autoComplete="off"
     />
@@ -105,6 +107,7 @@ export function LiveSelectFilter({
   placeholder?: string;
 }) {
   const navigate = useNavigate();
+  const t = useDt();
   return (
     <Select
       value={value || "all"}
@@ -115,13 +118,13 @@ export function LiveSelectFilter({
         navigate(next);
       }}
     >
-      <SelectTrigger aria-label={ariaLabel} className={className}>
-        <SelectValue placeholder={placeholder} />
+      <SelectTrigger aria-label={ariaLabel ? t(ariaLabel) : ariaLabel} className={className}>
+        <SelectValue placeholder={placeholder ? t(placeholder) : placeholder} />
       </SelectTrigger>
       <SelectContent>
         {options.map((o) => (
           <SelectItem key={o.value} value={o.value}>
-            {o.label}
+            {t(o.label)}
           </SelectItem>
         ))}
       </SelectContent>
@@ -143,11 +146,12 @@ export function LiveDateFilter({
   className?: string;
 }) {
   const navigate = useNavigate();
+  const t = useDt();
   return (
     <DateField
       name={param}
       defaultValue={value || undefined}
-      placeholder={placeholder}
+      placeholder={placeholder ? t(placeholder) : placeholder}
       className={className}
       onChange={(iso) => {
         const next: Params = { ...params, page: "1" };

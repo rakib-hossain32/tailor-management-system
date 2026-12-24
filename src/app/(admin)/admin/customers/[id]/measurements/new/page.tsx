@@ -8,6 +8,8 @@ import {
 } from "@/server/queries/measurements";
 import { MeasurementForm, type LatestSet } from "@/components/MeasurementForm";
 import type { MeasurementSchema, StyleSchema } from "@/lib/measurements";
+import { getLocale } from "@/lib/i18n/server";
+import { makeDt } from "@/lib/i18n/dashboard";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +21,7 @@ export default async function NewMeasurementPage({
   searchParams: Promise<{ profile?: string; garment?: string; return?: string }>;
 }) {
   await requireAdminPage();
+  const t = makeDt(await getLocale());
   const { id: customerId } = await params;
   const sp = await searchParams;
   const returnTo = sp.return && sp.return.startsWith("/") && !sp.return.startsWith("//") ? sp.return : null;
@@ -50,17 +53,16 @@ export default async function NewMeasurementPage({
           href={returnTo ?? `/admin/customers/${customerId}`}
           className="chalk-link text-[14.5px] text-gold-dark"
         >
-          ← {returnTo ? "অর্ডার উইজার্ডে ফিরে যান" : "কাস্টমার প্রোফাইল"}
+          ← {t(returnTo ? "অর্ডার উইজার্ডে ফিরে যান" : "কাস্টমার প্রোফাইল")}
         </Link>
-        <span className="smallcaps text-stone">মাপ গ্রহণ</span>
+        <span className="smallcaps text-stone">{t("মাপ গ্রহণ")}</span>
       </div>
 
       <header>
-        <div className="smallcaps text-stone">ডিজিটাল মাপ কার্ড</div>
-        <h1 className="mt-1 text-3xl sm:text-4xl">নতুন মাপ নিন</h1>
+        <div className="smallcaps text-stone">{t("ডিজিটাল মাপ কার্ড")}</div>
+        <h1 className="mt-1 text-3xl sm:text-4xl">{t("নতুন মাপ নিন")}</h1>
         <p className="mt-1 max-w-2xl text-[15px] text-ink-3">
-          ফর্মটি পোশাকের ধরনের <span className="num">measurement_schema</span> থেকে স্বয়ংক্রিয়ভাবে তৈরি।
-          সংরক্ষণ সবসময় নতুন ভার্সন — আগেরটি অক্ষত থাকে।
+          {t("ফর্মটি পোশাকের ধরনের {schema} থেকে স্বয়ংক্রিয়ভাবে তৈরি। সংরক্ষণ সবসময় নতুন ভার্সন — আগেরটি অক্ষত থাকে।", { schema: "measurement_schema" })}
         </p>
       </header>
 

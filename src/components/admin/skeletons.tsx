@@ -1,4 +1,6 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { getLocale } from "@/lib/i18n/server";
+import { makeDt } from "@/lib/i18n/dashboard";
 import { Card, CardContent } from "@/components/ui/card";
 
 /**
@@ -76,9 +78,10 @@ function FilterBarSkeleton() {
 }
 
 /** List pages: heading + search/filter bar + rows (orders, customers…). */
-export function ListPageSkeleton({ stats = false }: { stats?: boolean }) {
+export async function ListPageSkeleton({ stats = false }: { stats?: boolean }) {
+  const t = makeDt(await getLocale());
   return (
-    <div className="space-y-5" role="status" aria-label="লোড হচ্ছে">
+    <div className="space-y-5" role="status" aria-label={t("লোড হচ্ছে")}>
       <HeadSkeleton />
       {stats && <StatCardsSkeleton />}
       <FilterBarSkeleton />
@@ -88,9 +91,10 @@ export function ListPageSkeleton({ stats = false }: { stats?: boolean }) {
 }
 
 /** Dashboard / reports: heading + stat cards + two panels. */
-export function DashboardSkeleton() {
+export async function DashboardSkeleton() {
+  const t = makeDt(await getLocale());
   return (
-    <div className="space-y-5" role="status" aria-label="লোড হচ্ছে">
+    <div className="space-y-5" role="status" aria-label={t("লোড হচ্ছে")}>
       <HeadSkeleton />
       <StatCardsSkeleton />
       <div className="grid gap-5 lg:grid-cols-2">
@@ -102,9 +106,10 @@ export function DashboardSkeleton() {
 }
 
 /** Form pages: heading + grouped fields card. */
-export function FormPageSkeleton() {
+export async function FormPageSkeleton() {
+  const t = makeDt(await getLocale());
   return (
-    <div className="space-y-5" role="status" aria-label="লোড হচ্ছে">
+    <div className="space-y-5" role="status" aria-label={t("লোড হচ্ছে")}>
       <HeadSkeleton action={false} />
       <Card aria-hidden>
         <CardContent className="space-y-4 pt-6">
@@ -122,9 +127,10 @@ export function FormPageSkeleton() {
 }
 
 /** Detail pages (order/customer/worker profile): heading + summary + panels. */
-export function DetailPageSkeleton() {
+export async function DetailPageSkeleton() {
+  const t = makeDt(await getLocale());
   return (
-    <div className="space-y-5" role="status" aria-label="লোড হচ্ছে">
+    <div className="space-y-5" role="status" aria-label={t("লোড হচ্ছে")}>
       <HeadSkeleton />
       <StatCardsSkeleton />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
@@ -137,9 +143,10 @@ export function DetailPageSkeleton() {
 
 /** Board pages (kanban / tasks): heading + columns of cards.
     On phone the columns stack, exactly like the real board. */
-export function BoardPageSkeleton() {
+export async function BoardPageSkeleton() {
+  const t = makeDt(await getLocale());
   return (
-    <div className="space-y-5" role="status" aria-label="লোড হচ্ছে">
+    <div className="space-y-5" role="status" aria-label={t("লোড হচ্ছে")}>
       <HeadSkeleton />
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4" aria-hidden>
         {Array.from({ length: 4 }).map((_, col) => (
@@ -162,9 +169,10 @@ export function BoardPageSkeleton() {
 }
 
 /** Settings / manage: heading + grouped setting cards. */
-export function SettingsPageSkeleton() {
+export async function SettingsPageSkeleton() {
+  const t = makeDt(await getLocale());
   return (
-    <div className="space-y-5" role="status" aria-label="লোড হচ্ছে">
+    <div className="space-y-5" role="status" aria-label={t("লোড হচ্ছে")}>
       <HeadSkeleton action={false} />
       <div className="grid gap-5 lg:grid-cols-2">
         {Array.from({ length: 4 }).map((_, i) => (

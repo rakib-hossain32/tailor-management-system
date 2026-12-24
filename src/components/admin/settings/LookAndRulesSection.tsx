@@ -7,41 +7,42 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { Customization } from "@/server/services/customization";
 import { updateCustomization } from "@/app/(admin)/admin/actions";
+import { getLocale } from "@/lib/i18n/server";
+import { makeDt } from "@/lib/i18n/dashboard";
 
 /** রং, লোগো ও অর্ডারের নিয়ম — accent, logo, delivery/trial defaults, receipt footer. */
-export function LookAndRulesSection({ customization }: { customization: Customization }) {
+export async function LookAndRulesSection({ customization }: { customization: Customization }) {
+  const t = makeDt(await getLocale());
   return (
     <Card id="settings-look" className="scroll-mt-24">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Palette className="size-5 text-gold-dark" aria-hidden />
-          রং, লোগো ও অর্ডারের নিয়ম
+          {t("রং, লোগো ও অর্ডারের নিয়ম")}
         </CardTitle>
         <CardDescription>
-          মূল রং বদলালে অ্যাডমিন প্যানেল আর পাবলিক ওয়েবসাইট দুটোই নতুন
-          রঙে সাজবে।
+          {t("মূল রং বদলালে অ্যাডমিন প্যানেল আর পাবলিক ওয়েবসাইট দুটোই নতুন রঙে সাজবে।")}
         </CardDescription>
       </CardHeader>
       <CardContent>
         <form action={updateCustomization} className="space-y-5">
           <input type="hidden" name="return_path" value="/admin/settings#settings-look" />
           <fieldset className="space-y-2.5">
-            <legend className="text-[14.5px] font-medium">ওয়েবসাইটের মূল রং</legend>
+            <legend className="text-[14.5px] font-medium">{t("ওয়েবসাইটের মূল রং")}</legend>
             <AccentPicker initial={customization.accentColor} />
             <p className="text-[13px] text-stone">
-              তৈরি রঙের একটা বাছুন, অথবা “নিজের রং” থেকে যেকোনো রং দিন —
-              সেভ করলেই পুরো সাইটে প্রয়োগ হবে।
+              {t("তৈরি রঙের একটা বাছুন, অথবা “নিজের রং” থেকে যেকোনো রং দিন — সেভ করলেই পুরো সাইটে প্রয়োগ হবে।")}
             </p>
           </fieldset>
 
           <div className="space-y-1.5">
-            <Label htmlFor="st-logo">লোগোর ছবির লিংক (URL)</Label>
+            <Label htmlFor="st-logo">{t("লোগোর ছবির লিংক (URL)")}</Label>
             <div className="flex items-center gap-3">
               {customization.logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={customization.logoUrl}
-                  alt="বর্তমান লোগো"
+                  alt={t("বর্তমান লোগো")}
                   className="size-12 shrink-0 rounded-xl border border-ink/10 object-contain"
                 />
               ) : null}
@@ -54,14 +55,13 @@ export function LookAndRulesSection({ customization }: { customization: Customiz
               />
             </div>
             <p className="text-[13px] text-stone">
-              লিংক দিলে সাইডবার, ফোনের মেনু আর ওয়েবসাইটের মাথায় এই লোগোই
-              দেখাবে। খালি রাখলে আগের লোগো থাকবে।
+              {t("লিংক দিলে সাইডবার, ফোনের মেনু আর ওয়েবসাইটের মাথায় এই লোগোই দেখাবে। খালি রাখলে আগের লোগো থাকবে।")}
             </p>
           </div>
 
           <div id="settings-rules" className="grid scroll-mt-24 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="st-delivery-days">সাধারণ ডেলিভারির সময় (দিন)</Label>
+              <Label htmlFor="st-delivery-days">{t("সাধারণ ডেলিভারির সময় (দিন)")}</Label>
               <Input
                 id="st-delivery-days"
                 name="default_delivery_days"
@@ -70,11 +70,11 @@ export function LookAndRulesSection({ customization }: { customization: Customiz
                 className="num"
               />
               <p className="text-[13px] text-stone">
-                নতুন অর্ডারে ডেলিভারির তারিখ এই হিসাবেই বসবে (কোনো পোশাকের নিজস্ব সময় বেশি হলে সেটাই থাকবে)।
+                {t("নতুন অর্ডারে ডেলিভারির তারিখ এই হিসাবেই বসবে (কোনো পোশাকের নিজস্ব সময় বেশি হলে সেটাই থাকবে)।")}
               </p>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="st-trial-days">ডেলিভারির কত দিন আগে ট্রায়াল</Label>
+              <Label htmlFor="st-trial-days">{t("ডেলিভারির কত দিন আগে ট্রায়াল")}</Label>
               <Input
                 id="st-trial-days"
                 name="trial_days_before"
@@ -83,23 +83,23 @@ export function LookAndRulesSection({ customization }: { customization: Customiz
                 className="num"
               />
               <p className="text-[13px] text-stone">
-                নতুন অর্ডারে ট্রায়ালের তারিখ এই হিসাবেই আগে থেকে বসবে।
+                {t("নতুন অর্ডারে ট্রায়ালের তারিখ এই হিসাবেই আগে থেকে বসবে।")}
               </p>
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="st-receipt-footer">রসিদের নিচের বিশেষ লেখা</Label>
+            <Label htmlFor="st-receipt-footer">{t("রসিদের নিচের বিশেষ লেখা")}</Label>
             <Textarea
               id="st-receipt-footer"
               name="receipt_footer"
               rows={2}
-              placeholder="খালি রাখলে ওপরের ইনভয়েসের লেখাটাই ছাপা হবে"
+              placeholder={t("খালি রাখলে ওপরের ইনভয়েসের লেখাটাই ছাপা হবে")}
               defaultValue={customization.receiptFooter}
             />
           </div>
 
-          <SubmitButton size="lg">রং ও নিয়ম সেভ করুন</SubmitButton>
+          <SubmitButton size="lg">{t("রং ও নিয়ম সেভ করুন")}</SubmitButton>
         </form>
       </CardContent>
     </Card>

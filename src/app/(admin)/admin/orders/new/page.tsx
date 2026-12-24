@@ -7,10 +7,15 @@ import { listActiveWorkers } from "@/server/queries/workers";
 import { NewOrderForm } from "@/components/NewOrderForm";
 import { FlowSteps } from "@/components/admin/FlowSteps";
 import { getCustomization } from "@/server/services/customization";
+import { getLocale } from "@/lib/i18n/server";
+import { makeDt } from "@/lib/i18n/dashboard";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "নতুন অর্ডার" };
+export async function generateMetadata() {
+  const t = makeDt(await getLocale());
+  return { title: t("নতুন অর্ডার") };
+}
 
 export default async function NewOrderPage({
   searchParams,
@@ -18,6 +23,7 @@ export default async function NewOrderPage({
   searchParams: Promise<{ customer?: string; profile?: string; garment?: string }>;
 }) {
   await requireAdminPage();
+  const t = makeDt(await getLocale());
   const sp = await searchParams;
 
   const [garments, workerRows, openTasks, policyRow, customization] = await Promise.all([
@@ -46,21 +52,20 @@ export default async function NewOrderPage({
             href={`/admin/start/measurement?customer=${sp.customer}`}
             className="chalk-link text-[14.5px] text-gold-dark"
           >
-            ← মাপের ধাপে ফিরুন
+            {t("← মাপের ধাপে ফিরুন")}
           </Link>
         ) : (
           <Link href="/admin/start" className="chalk-link text-[14.5px] text-gold-dark">
-            ← কাস্টমার ধাপ থেকে শুরু করুন
+            {t("← কাস্টমার ধাপ থেকে শুরু করুন")}
           </Link>
         )}
-        <span className="smallcaps text-stone">নতুন অর্ডার</span>
+        <span className="smallcaps text-stone">{t("নতুন অর্ডার")}</span>
       </div>
 
       <header>
-        <h1 className="text-3xl sm:text-4xl">অর্ডার নিশ্চিত করুন</h1>
+        <h1 className="text-3xl sm:text-4xl">{t("অর্ডার নিশ্চিত করুন")}</h1>
         <p className="mt-1 max-w-2xl text-[15px] text-ink-3">
-          পোশাক, দাম, অগ্রিম আর ডেলিভারির তারিখ মিলিয়ে নিন। মাপ ছাড়া কোনো পোশাকের অর্ডার নিশ্চিত
-          করা যাবে না — নিশ্চিত হলেই কাজ ও QC-র পেজ খুলবে।
+          {t("পোশাক, দাম, অগ্রিম আর ডেলিভারির তারিখ মিলিয়ে নিন। মাপ ছাড়া কোনো পোশাকের অর্ডার নিশ্চিত করা যাবে না — নিশ্চিত হলেই কাজ ও QC-র পেজ খুলবে।")}
         </p>
       </header>
 

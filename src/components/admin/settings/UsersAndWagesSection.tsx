@@ -4,7 +4,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { User } from "@/db/schema";
-import { toBnDigits } from "@/lib/units";
+import { getLocale } from "@/lib/i18n/server";
+import { makeDt } from "@/lib/i18n/dashboard";
+import { digits } from "@/lib/i18n/format";
 
 const ROLE_BN: Record<string, string> = {
   owner: "মালিক",
@@ -28,23 +30,25 @@ export interface WageRateRow {
 }
 
 /** ব্যবহারকারী ও ভূমিকা + গড় মজুরি রেট — read-only summaries with edit links. */
-export function UsersAndWagesSection({
+export async function UsersAndWagesSection({
   userRows,
   wageRows,
 }: {
   userRows: User[];
   wageRows: WageRateRow[];
 }) {
+  const locale = await getLocale();
+  const t = makeDt(locale);
   return (
     <div className="grid gap-5 lg:grid-cols-2">
       <Card id="settings-users" className="scroll-mt-24">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Users className="size-5 text-gold-dark" aria-hidden />
-            ব্যবহারকারী ও ভূমিকা
+            {t("ব্যবহারকারী ও ভূমিকা")}
           </CardTitle>
           <CardDescription>
-            কে কোন কাজ করতে পারবে, তা ভূমিকা অনুযায়ী ঠিক হয়।
+            {t("কে কোন কাজ করতে পারবে, তা ভূমিকা অনুযায়ী ঠিক হয়।")}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -57,18 +61,18 @@ export function UsersAndWagesSection({
                 <span className="min-w-0 flex-1">
                   <span className="block truncate">{u.name}</span>
                   <span className="num block text-[13px] text-stone">
-                    {toBnDigits(u.phone.replace("+88", ""))}
+                    {digits(locale, u.phone.replace("+88", ""))}
                   </span>
                 </span>
-                <Badge variant="outline">{ROLE_BN[u.role] ?? u.role}</Badge>
+                <Badge variant="outline">{t(ROLE_BN[u.role] ?? u.role)}</Badge>
                 <Badge variant={u.isActive ? "success" : "secondary"}>
-                  {u.isActive ? "সক্রিয়" : "নিষ্ক্রিয়"}
+                  {t(u.isActive ? "সক্রিয়" : "নিষ্ক্রিয়")}
                 </Badge>
               </li>
             ))}
           </ul>
           <Button asChild variant="outline" size="lg">
-            <Link href="/admin/manage?resource=users">ব্যবহারকারী বদলান →</Link>
+            <Link href="/admin/manage?resource=users">{t("ব্যবহারকারী বদলান →")}</Link>
           </Button>
         </CardContent>
       </Card>
@@ -77,10 +81,10 @@ export function UsersAndWagesSection({
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Banknote className="size-5 text-gold-dark" aria-hidden />
-            কারিগরের গড় মজুরি রেট
+            {t("কারিগরের গড় মজুরি রেট")}
           </CardTitle>
           <CardDescription>
-            এখন পর্যন্ত দেওয়া কাজের হিসাব থেকে গড় — শুধু দেখার জন্য।
+            {t("এখন পর্যন্ত দেওয়া কাজের হিসাব থেকে গড় — শুধু দেখার জন্য।")}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -91,15 +95,15 @@ export function UsersAndWagesSection({
                 className="flex justify-between gap-3 border-b border-dashed border-stone/40 pb-1.5"
               >
                 <span>
-                  {w.worker} · {STAGE_BN[w.stage] ?? w.stage}
+                  {w.worker} · {t(STAGE_BN[w.stage] ?? w.stage)}
                 </span>
-                <span className="num">৳{toBnDigits(Math.round(Number(w.rate)).toLocaleString("en-US"))}</span>
+                <span className="num">৳{digits(locale, Math.round(Number(w.rate)).toLocaleString("en-US"))}</span>
               </li>
             ))}
-            {wageRows.length === 0 && <li className="text-stone">কোনো রেকর্ড নেই।</li>}
+            {wageRows.length === 0 && <li className="text-stone">{t("কোনো রেকর্ড নেই।")}</li>}
           </ul>
           <Button asChild variant="outline" size="lg" className="mt-4">
-            <Link href="/admin/workers/payroll">কারিগরের মজুরি দেখুন →</Link>
+            <Link href="/admin/workers/payroll">{t("কারিগরের মজুরি দেখুন →")}</Link>
           </Button>
         </CardContent>
       </Card>
