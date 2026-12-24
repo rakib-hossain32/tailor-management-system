@@ -24,12 +24,12 @@ export function MobileActions() {
         } border-t border-gold/40 bg-ink text-paper shadow-2xl sm:hidden`}
       >
         {shop.phone && (
-          <a href={`tel:${shop.phone}`} className="flex items-center justify-center gap-2 py-3 text-sm">
+          <a href={`tel:${shop.phone}`} className="press sheen flex items-center justify-center gap-2 py-3 text-sm">
             <PhoneCall className="size-4 text-gold" />
             {t.nav.callNow}
           </a>
         )}
-        <Link href="/book" className="flex items-center justify-center gap-2 bg-gold py-3 text-sm font-medium text-ink">
+        <Link href="/book" className="press sheen flex items-center justify-center gap-2 bg-gold py-3 text-sm font-medium text-ink">
           <CalendarCheck className="size-4" />
           {t.nav.appointment}
         </Link>

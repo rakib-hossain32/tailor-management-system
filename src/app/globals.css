@@ -520,22 +520,33 @@ html {
   to { opacity: 1; transform: none; }
 }
 
-/* tactile press + gold sheen sweep on primary actions */
+/* tactile press + shine sweep on EVERY button (owner v25: the
+   ঝলমলে sweep from the card appointment buttons, site-wide).
+   Filled buttons get a white sweep; .sheen-soft (outline/ghost/
+   light buttons) gets a gold sweep so it reads on pale surfaces.
+   Hover, keyboard focus and touch press all trigger it. */
 .press { transition: transform 0.18s ease, background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease; }
 .press:active { transform: scale(0.97); }
-.sheen { position: relative; overflow: hidden; }
+.sheen { position: relative; overflow: hidden; isolation: isolate; }
 .sheen::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.35) 50%, transparent 70%);
-  transform: translateX(-120%);
-  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 1;
+  background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, 0.38) 50%, transparent 68%);
+  transform: translateX(-130%) skewX(-12deg);
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
 }
-@media (hover: hover) {
-  .sheen:hover::after { transform: translateX(120%); }
+.sheen-soft::after {
+  background: linear-gradient(115deg, transparent 32%, rgba(201, 150, 26, 0.28) 50%, transparent 68%);
 }
+.sheen-none::after { display: none; }
+@media (hover: hover) {
+  .sheen:hover::after { transform: translateX(130%) skewX(-12deg); }
+}
+.sheen:focus-visible::after,
+.sheen:active::after { transform: translateX(130%) skewX(-12deg); }
 
 /* compact premium surface shared by v20 public cards/rows */
 .luxe {
@@ -597,14 +608,14 @@ html {
   .accordion-panel,
   .lightbox-backdrop,
   .lightbox-figure,
-  .press,
-  .sheen::after {
+  .press {
     animation: none !important;
     transition: none !important;
     opacity: 1 !important;
     transform: none !important;
     clip-path: none !important;
   }
+  .sheen::after { display: none !important; }
 }
 
 /* v21 hero — the tailor's table: woven fabric, chalk draw-in, gold

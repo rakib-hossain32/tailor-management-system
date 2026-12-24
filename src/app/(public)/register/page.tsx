@@ -54,20 +54,23 @@ export default async function RegisterPage() {
           </li>
         ))}
       </ol>
-      <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
+      {/* Stacked full-width, never side-by-side: the call button carries
+          label + phone number, so in a half-width column the text wrapped
+          to two lines and burst the fixed-height pill (owner, v25). */}
+      <div className="mt-6 grid gap-2.5">
         <Link
           href="/book"
-          className="press sheen inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-gold px-5 text-[15px] font-semibold text-ink shadow-[0_14px_28px_-16px_rgba(201,150,26,0.9)]"
+          className="press sheen inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-gold px-4 text-[14.5px] font-semibold text-ink shadow-[0_14px_28px_-16px_rgba(201,150,26,0.9)] sm:text-[15px]"
         >
-          <CalendarCheck className="size-4.5" />
+          <CalendarCheck className="size-4.5 shrink-0" />
           {r.bookCta}
         </Link>
         {shop.phone && (
           <a
             href={`tel:${shop.phone}`}
-            className="press inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full border border-ink/25 px-5 text-[15px] font-medium hover:bg-ink/5"
+            className="press sheen sheen-soft inline-flex min-h-12 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-ink/25 px-3 text-[14.5px] font-medium hover:bg-ink/5 sm:gap-2 sm:px-4 sm:text-[15px]"
           >
-            <PhoneCall className="size-4.5 text-gold-dark" />
+            <PhoneCall className="size-4.5 shrink-0 text-gold-dark" />
             {r.callCta}
             <span className="num">{digits(locale, shop.phone)}</span>
           </a>

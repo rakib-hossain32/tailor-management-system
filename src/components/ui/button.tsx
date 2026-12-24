@@ -4,17 +4,17 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-[14.5px] font-medium transition-all outline-none cursor-pointer focus-visible:ring-2 focus-visible:ring-gold/50 focus-visible:ring-offset-1 focus-visible:ring-offset-paper disabled:pointer-events-none disabled:opacity-55 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "press sheen inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-[14.5px] font-medium transition-all outline-none cursor-pointer focus-visible:ring-2 focus-visible:ring-gold/50 focus-visible:ring-offset-1 focus-visible:ring-offset-paper disabled:pointer-events-none disabled:opacity-55 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         default: "bg-ink text-paper shadow-2xs hover:bg-ink-2",
         gold: "bg-gold text-ink shadow-2xs hover:bg-gold-light font-semibold",
         destructive: "bg-chalk text-paper shadow-2xs hover:bg-chalk/90",
-        outline: "border border-ink/20 bg-white text-ink shadow-2xs hover:bg-paper-2/70",
-        secondary: "bg-paper-2 text-ink shadow-2xs hover:bg-paper-3",
-        ghost: "text-ink hover:bg-ink/8",
-        link: "text-gold-dark underline-offset-4 hover:underline",
+        outline: "sheen-soft border border-ink/20 bg-white text-ink shadow-2xs hover:bg-paper-2/70",
+        secondary: "sheen-soft bg-paper-2 text-ink shadow-2xs hover:bg-paper-3",
+        ghost: "sheen-soft text-ink hover:bg-ink/8",
+        link: "sheen-none text-gold-dark underline-offset-4 hover:underline",
       },
       size: {
         default: "h-11 px-4 py-2",

@@ -165,7 +165,7 @@ export async function ServiceDetails({ sections }: { sections: Section[] }) {
                   <div className="mt-auto pt-4">
                     <Link
                       href="/book"
-                      className="sheen press group inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-gold px-5 py-2 text-sm font-semibold text-ink transition hover:bg-gold-light"
+                      className="sheen press group inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-gold px-5 py-2 text-sm font-semibold text-ink transition hover:bg-gold-light"
                     >
                       {t.contact.bookAppointment}
                       <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />

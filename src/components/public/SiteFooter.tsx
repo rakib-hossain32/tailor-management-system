@@ -93,7 +93,7 @@ export function SiteFooter() {
                     href={href}
                     target={href.startsWith("http") ? "_blank" : undefined}
                     rel={href.startsWith("http") ? "noreferrer" : undefined}
-                    className="press rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm text-paper/85 backdrop-blur transition hover:-translate-y-0.5 hover:border-gold/60 hover:text-white"
+                    className="press sheen rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm text-paper/85 backdrop-blur transition hover:-translate-y-0.5 hover:border-gold/60 hover:text-white"
                   >
                     {label}
                   </a>

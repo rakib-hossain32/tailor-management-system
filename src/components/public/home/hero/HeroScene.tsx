@@ -28,6 +28,12 @@ export function HeroScene() {
           <stop offset="50%" stopColor="#e8c877" />
           <stop offset="100%" stopColor="#c9961a" />
         </linearGradient>
+        <linearGradient id="hero-steel" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#f4f7fc" />
+          <stop offset="38%" stopColor="#c3cbdb" />
+          <stop offset="62%" stopColor="#8d99b2" />
+          <stop offset="100%" stopColor="#e6ecf6" />
+        </linearGradient>
       </defs>
 
       <rect width="900" height="700" fill="url(#hero-glow)" />
@@ -103,20 +109,29 @@ export function HeroScene() {
       />
       {/* needle riding the seam (HeroMotion places it; rests at the
           seam's end with no JS / reduced motion) */}
+      {/* A real needle, big enough to read at a glance (v25): tapered
+          steel body, sharp point on the seam, eye with gold thread
+          looped through it and trailing behind. */}
       <g data-needle transform="translate(582 462) rotate(-38)">
-        <circle className="hero-needle-halo" cx="0" cy="0" r="16" fill="rgba(232,200,119,0.35)" />
+        <circle className="hero-needle-halo" cx="-40" cy="0" r="30" fill="rgba(232,200,119,0.35)" />
         <path
-          d="M-44 0 L18 0"
-          stroke="#e9edf4"
-          strokeWidth="4.2"
-          strokeLinecap="round"
-        />
-        <ellipse cx="-35" cy="0" rx="7.5" ry="3.2" fill="none" stroke="#e9edf4" strokeWidth="2" />
-        <path
-          d="M-42 0 C-60 -18 -76 -5 -92 -24"
+          d="M-84 0 C-102 -20 -116 4 -134 -16"
           fill="none"
           stroke="url(#hero-thread)"
-          strokeWidth="3"
+          strokeWidth="4"
+          strokeLinecap="round"
+        />
+        <path
+          d="M14 0 L-28 -6.4 L-80 -7.4 Q-92 -7.4 -92 0 Q-92 7.4 -80 7.4 L-28 6.4 Z"
+          fill="url(#hero-steel)"
+        />
+        <path d="M-86 -3.6 L-24 -3" stroke="#ffffff" strokeOpacity="0.85" strokeWidth="2.2" strokeLinecap="round" />
+        <ellipse cx="-80" cy="0" rx="9" ry="4.2" fill="#101a2c" />
+        <path
+          d="M-89 -8 C-80 4 -71 -4 -62 6"
+          fill="none"
+          stroke="url(#hero-thread)"
+          strokeWidth="4.2"
           strokeLinecap="round"
         />
       </g>

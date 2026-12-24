@@ -105,7 +105,7 @@ export default async function ContactPage() {
                     href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(shop.address)}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex min-h-12 items-center gap-2 rounded-full border border-white/25 px-6 py-2.5 font-medium text-paper transition hover:border-gold/70"
+                    className="press sheen inline-flex min-h-12 items-center gap-2 rounded-full border border-white/25 px-6 py-2.5 font-medium text-paper transition hover:border-gold/70"
                   >
                     <Navigation className="size-4.5 text-gold" />
                     {t.contact.viewOnMap}

@@ -34,7 +34,7 @@ export async function HomeServices({
           </div>
           <Link
             href="/services"
-            className="group inline-flex min-h-11 items-center gap-2 rounded-full border border-ink/15 px-5 py-2 text-sm font-medium text-ink transition hover:border-gold/60 hover:text-gold-dark"
+            className="press sheen sheen-soft group inline-flex min-h-11 items-center gap-2 rounded-full border border-ink/15 px-5 py-2 text-sm font-medium text-ink transition hover:border-gold/60 hover:text-gold-dark"
           >
             {t.home.allServices}
             <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />

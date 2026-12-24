@@ -45,7 +45,7 @@ export default async function GalleryPage({
         <nav className="mb-9 flex flex-wrap gap-2" aria-label={t.gallery.categories}>
           <Link
             href="/gallery"
-            className={`press inline-flex h-11 items-center rounded-full border px-5 text-sm font-medium transition ${
+            className={`press sheen sheen-soft inline-flex h-11 items-center rounded-full border px-5 text-sm font-medium transition ${
               !search.category
                 ? "border-ink bg-ink text-paper"
                 : "border-ink/20 bg-[#fffdf9] hover:border-gold/60"
@@ -57,7 +57,7 @@ export default async function GalleryPage({
             <Link
               key={category}
               href={`/gallery?category=${encodeURIComponent(category)}`}
-              className={`press inline-flex h-11 items-center rounded-full border px-5 text-sm font-medium transition ${
+              className={`press sheen sheen-soft inline-flex h-11 items-center rounded-full border px-5 text-sm font-medium transition ${
                 search.category === category
                   ? "border-ink bg-ink text-paper"
                   : "border-ink/20 bg-[#fffdf9] hover:border-gold/60"

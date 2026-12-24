@@ -58,14 +58,14 @@ export async function HeroOverlay({
           className="hero-rise mt-9 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center"
           style={{ animationDelay: "0.6s" }}
         >
-          <Button asChild variant="gold" size="lg" className="min-h-[54px] w-full rounded-full px-9 text-base shadow-[0_18px_36px_-12px_rgba(200,164,90,0.55)] sm:w-auto">
+          <Button asChild variant="gold" size="lg" className="min-h-[54px] w-full whitespace-nowrap rounded-full px-9 text-base shadow-[0_18px_36px_-12px_rgba(200,164,90,0.55)] sm:w-auto">
             <Link href="/book">{t.home.bookAppointment}</Link>
           </Button>
           <Button
             asChild
             variant="outline"
             size="lg"
-            className="group min-h-[54px] w-full rounded-full border-white/35 bg-white/10 px-8 text-base text-white backdrop-blur-md hover:bg-white/20 hover:text-white sm:w-auto"
+            className="group min-h-[54px] w-full whitespace-nowrap rounded-full border-white/35 bg-white/10 px-8 text-base text-white backdrop-blur-md hover:bg-white/20 hover:text-white sm:w-auto"
           >
             <Link href="/services">
               {t.home.seeServices}
