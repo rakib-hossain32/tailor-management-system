@@ -20,6 +20,29 @@ export function LoginForm() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useMutationFeedback();
 
+  // Server messages are Bengali; in English view map by error code so
+  // no Bengali leaks into the English page (and vice versa).
+  function errorText(data: { error?: { code?: string; message?: string } }, fallback: string) {
+    if (locale === "bn") return data?.error?.message ?? fallback;
+    switch (data?.error?.code) {
+      case "SMS_NOT_CONFIGURED":
+      case "SMS_FAILED":
+      case "SERVICE_UNAVAILABLE":
+      case "SERVICE_BUSY":
+        return t.login.smsOff;
+      case "PORTAL_UNAVAILABLE":
+        return t.login.portalOff;
+      case "EXPIRED":
+        return t.login.expired;
+      case "VALIDATION_ERROR":
+        return t.login.invalidPhone;
+      case "RATE_LIMITED":
+        return t.errors.api.RATE_LIMITED;
+      default:
+        return fallback;
+    }
+  }
+
   async function requestOtp(e?: React.FormEvent) {
     e?.preventDefault();
     setBusy(true);
@@ -31,7 +54,7 @@ export function LoginForm() {
         body: JSON.stringify({ action: "request", phone }),
       });
       const data = await res.json();
-      if (!res.ok) setMsg({ ok: false, title: t.login.codeFailed, text: (locale === "bn" ? data?.error?.message : undefined) ?? t.login.tryAgain });
+      if (!res.ok) setMsg({ ok: false, title: t.login.codeFailed, text: errorText(data, t.login.tryAgain) });
       else {
         setSent(true);
         setCode("");
@@ -55,7 +78,7 @@ export function LoginForm() {
         body: JSON.stringify({ action: "verify", phone, code }),
       });
       const data = await res.json();
-      if (!res.ok) setMsg({ ok: false, title: t.login.verifyFailed, text: (locale === "bn" ? data?.error?.message : undefined) ?? t.login.codeMismatch });
+      if (!res.ok) setMsg({ ok: false, title: t.login.verifyFailed, text: errorText(data, t.login.codeMismatch) });
       else {
         setMsg({ ok: true, text: `${t.login.welcome}, ${data.name} — ${t.login.goingToPortal}` });
         router.push("/account");
@@ -106,6 +129,19 @@ export function LoginForm() {
           <Button type="submit" variant="gold" size="lg" className="w-full" disabled={busy || code.length !== 6}>
             {busy ? t.login.verifying : t.login.signIn}
           </Button>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-[14px]">
+            <button type="button" disabled={busy} onClick={() => requestOtp()} className="chalk-link font-medium text-gold-dark disabled:opacity-50">
+              {t.login.resend}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => { setSent(false); setCode(""); setMsg(null); }}
+              className="chalk-link text-ink-3 disabled:opacity-50"
+            >
+              {t.login.changePhone}
+            </button>
+          </div>
         </form>
       )}
 

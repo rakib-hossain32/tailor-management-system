@@ -1,10 +1,43 @@
 import Link from "next/link";
 import { getPublicSiteSnapshot } from "@/server/cms/service";
 import { StaffLoginForm } from "@/components/StaffLoginForm";
-import { ShopLogo } from "@/components/ShopBrand";
+import { getLocale } from "@/lib/i18n/server";
+import { getDictionary } from "@/lib/i18n/dictionaries";
+import { digits } from "@/lib/i18n/format";
+import { AuthShell } from "@/components/public/auth/AuthShell";
 
-export const metadata = { title: "স্টাফ লগইন", robots: { index: false, follow: false } };
+export async function generateMetadata() {
+  const t = getDictionary(await getLocale());
+  return { title: t.login.staff.metaTitle, robots: { index: false, follow: false } };
+}
+
 export default async function StaffLoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const [{ shop }, { error }] = await Promise.all([getPublicSiteSnapshot(), searchParams]);
-  return <section className="mx-auto grid max-w-[1000px] gap-8 px-4 py-12 sm:px-6 lg:grid-cols-2"><div className="dark-luxury-card p-7"><div className="flex items-center gap-3 text-gold"><ShopLogo size={32} /><h1 className="text-[28px] text-white">{shop.nameBn || shop.nameEn}</h1></div><h2 className="mt-7 text-[32px] text-white">স্টাফ লগইন</h2><p className="mt-4 text-paper/75">দোকান থেকে দেওয়া অ্যাকাউন্ট দিয়ে লগইন করুন। কাজ ও অনুমতি অনুযায়ী আপনার পাতা খুলবে।</p>{shop.phone && <a href={`tel:${shop.phone}`} className="mt-6 block text-gold">{shop.phone}</a>}</div><div className="paper-card p-6 sm:p-8"><h2 className="mb-5 text-[28px]">লগইন করুন</h2><StaffLoginForm initialError={error} /><div className="mt-6 flex flex-wrap gap-4 text-sm text-gold-dark"><Link href="/">ওয়েবসাইট</Link><Link href="/login">কাস্টমার লগইন</Link></div></div></section>;
+  const locale = await getLocale();
+  const t = getDictionary(locale);
+  const s = t.login.staff;
+  const [{ shop }, { error }] = await Promise.all([getPublicSiteSnapshot(locale), searchParams]);
+  const name = locale === "en" ? shop.nameEn || shop.nameBn : shop.nameBn || shop.nameEn;
+  return (
+    <AuthShell
+      shopName={name}
+      eyebrow={s.eyebrow}
+      heading={s.heading}
+      sub={s.sub}
+      points={s.points}
+      footer={
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[14.5px]">
+          <Link href="/" className="chalk-link text-ink-3">{s.website}</Link>
+          <Link href="/login" className="chalk-link font-medium text-gold-dark">{s.customerLogin}</Link>
+          {shop.phone && (
+            <a href={`tel:${shop.phone}`} className="num chalk-link ml-auto text-ink-3">
+              {digits(locale, shop.phone)}
+            </a>
+          )}
+        </div>
+      }
+    >
+      <h2 className="mb-5 text-[24px] font-semibold leading-snug tracking-tight">{s.title}</h2>
+      <StaffLoginForm initialError={error} />
+    </AuthShell>
+  );
 }

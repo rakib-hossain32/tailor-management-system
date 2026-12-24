@@ -700,3 +700,14 @@ html {
 }
 @keyframes hero-ring-turn { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .hero-ring { animation: none; } }
+
+/* v24 auth pages: stitched seam sews itself along the brand panel,
+   chalk rings turn slowly — same motif as hero/footer, transform/
+   stroke only, reduced-motion safe. */
+.auth-seam { animation: auth-seam-sew 2.6s linear infinite; }
+@keyframes auth-seam-sew { to { stroke-dashoffset: -26; } }
+.auth-ring { transform-origin: 100px 100px; animation: hero-ring-turn 46s linear infinite; }
+.auth-ring-rev { transform-origin: 100px 100px; animation: hero-ring-turn 34s linear infinite reverse; }
+@media (prefers-reduced-motion: reduce) {
+  .auth-seam, .auth-ring, .auth-ring-rev { animation: none; }
+}

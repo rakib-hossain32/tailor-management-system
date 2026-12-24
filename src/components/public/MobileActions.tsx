@@ -8,14 +8,14 @@ import { useDictionary } from "./LocaleContext";
 
 /**
  * Always-visible mobile call/appointment bar — except on /book
- * itself (v22, owner): the visitor is already booking there, the
- * form has its own sticky submit, and the bar only duplicated it.
+ * itself (v22, owner: already booking there) and the auth pages
+ * (v24: login/register/staff-login have their own actions).
  */
 export function MobileActions() {
   const shop = useShop();
   const t = useDictionary();
   const pathname = usePathname();
-  if (pathname === "/book") return null;
+  if (["/book", "/login", "/register", "/staff-login"].includes(pathname)) return null;
   return (
     <>
       <div

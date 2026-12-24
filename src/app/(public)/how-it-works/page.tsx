@@ -114,12 +114,12 @@ export default async function HowItWorksPage() {
       )}
 
       {rest.length > 0 && (
-        <div className="mt-16">
+        <div className="mt-12">
           <ContentSections sections={rest} />
         </div>
       )}
 
-      <div className="mx-auto mt-16 max-w-3xl">
+      <div className="mx-auto mt-12 max-w-3xl">
         <SectionHeading eyebrow={t.how.policyTitle} title={t.how.policyTitle} />
         <div className="mt-2">
           {policies.map((policy, index) => (
@@ -147,7 +147,7 @@ export default async function HowItWorksPage() {
         </Reveal>
       </div>
 
-      <Reveal variant="scale" className="mt-16">
+      <Reveal variant="scale" className="mt-12">
         <div className="relative overflow-hidden rounded-3xl bg-ink px-6 py-9 text-center text-paper sm:px-10 sm:py-11">
           <div
             className="pointer-events-none absolute -top-24 left-1/2 size-72 -translate-x-1/2 rounded-full bg-gold/15 blur-3xl"

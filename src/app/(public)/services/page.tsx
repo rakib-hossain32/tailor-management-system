@@ -137,7 +137,7 @@ export default async function ServicesPage() {
       )}
 
       {details.length > 0 && (
-        <div className="mt-16">
+        <div className="mt-10">
           <ServiceDetails sections={details} />
         </div>
       )}

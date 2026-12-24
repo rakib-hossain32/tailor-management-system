@@ -11,14 +11,11 @@ import { SectionHeading } from "./SectionHeading";
 type Section = PublicSiteSnapshot["pages"][string]["sections"][number];
 
 /**
- * Bottom of /services (v22): বিশেষ সেবাসমূহ and পেমেন্ট / বুকিং.
- * These owner-edited sections used to fall through the generic
- * renderer — the special-services list became one tall plain card
- * and the payment policy an editorial row whose long label was
- * squeezed into the number column, with its payment methods never
- * shown at all. Now: special services as an elegant check-list
- * panel, payment/booking as a compact ink panel with method chips
- * (locale script) and the booking CTA. Text stays owner-edited.
+ * Bottom of /services: বিশেষ সেবাসমূহ + পেমেন্ট / বুকিং as ONE
+ * dense elegant info strip (v23, owner: sparse text, little space,
+ * tidy — not two big cards). One panel, paper half + ink half,
+ * equal height by construction, compact padding, two-column
+ * check list, payment chips + CTA. Stacks on phone. Owner-edited.
  */
 
 const PAYMENT_BN: Record<string, string> = {
@@ -43,6 +40,47 @@ function lines(body: string) {
     .filter(Boolean);
 }
 
+function CardHead({
+  icon,
+  label,
+  heading,
+  subtitle,
+  dark = false,
+}: {
+  icon: React.ReactNode;
+  label?: string | null;
+  heading: string;
+  subtitle?: string | null;
+  dark?: boolean;
+}) {
+  return (
+    <div className="flex items-center gap-3">
+      <span
+        className={`flex size-9 shrink-0 items-center justify-center rounded-full ${
+          dark ? "bg-paper/10 text-gold" : "bg-ink text-gold"
+        }`}
+      >
+        {icon}
+      </span>
+      <div className="min-w-0">
+        {label && (
+          <div className={`smallcaps ${dark ? "text-gold" : "text-gold-dark"}`}>
+            {label}
+          </div>
+        )}
+        <h2 className="text-[20px] font-semibold leading-snug tracking-tight">
+          {heading}
+        </h2>
+        {subtitle && (
+          <p className={`text-sm ${dark ? "text-paper/70" : "text-stone"}`}>
+            {subtitle}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export async function ServiceDetails({ sections }: { sections: Section[] }) {
   const locale = await getLocale();
   const t = getDictionary(locale);
@@ -56,119 +94,109 @@ export async function ServiceDetails({ sections }: { sections: Section[] }) {
   );
   const handled = new Set([...special, ...payment, ...notes].map((s) => s.id));
   const rest = sorted.filter((s) => !handled.has(s.id));
+  const pair = [...special, ...payment];
 
   return (
-    <div className="space-y-10">
-      {special.map((section) => (
-        <Reveal key={section.id} variant="rise">
-          <div className="luxe p-5 sm:p-7">
-            <div className="flex items-start gap-3.5">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-ink text-gold">
-                <Sparkles className="size-4.5" />
-              </span>
-              <div className="min-w-0">
-                {section.label && (
-                  <div className="smallcaps text-gold-dark">{section.label}</div>
-                )}
-                <h2 className="mt-1 text-[22px] font-semibold leading-snug tracking-tight">
-                  {section.heading}
-                </h2>
-                {section.subtitle && (
-                  <p className="mt-1 text-sm text-stone">{section.subtitle}</p>
-                )}
+    <div className="space-y-4">
+      {pair.length > 0 && (
+        <Reveal variant="rise">
+          <div
+            className={`grid overflow-hidden rounded-[1.25rem] shadow-[0_24px_50px_-34px_rgba(15,26,44,0.5)] ring-1 ring-ink/10 ${
+              pair.length > 1 ? "lg:grid-cols-[1.15fr_0.85fr]" : ""
+            }`}
+          >
+            {special.map((section) => (
+              <div key={section.id} className="bg-paper p-5">
+                <CardHead
+                  icon={<Sparkles className="size-4" />}
+                  label={section.label}
+                  heading={section.heading}
+                  subtitle={section.subtitle}
+                />
+                <ul className="mt-3.5 grid gap-x-6 gap-y-2 border-t border-ink/10 pt-3.5 sm:grid-cols-2">
+                  {lines(section.body).map((line) => (
+                    <li
+                      key={line}
+                      className="flex items-start gap-2 text-[14.5px] leading-snug text-ink-2"
+                    >
+                      <span className="mt-0.5 flex size-[18px] shrink-0 items-center justify-center rounded-full bg-gold/20">
+                        <Check className="size-3 text-gold-dark" />
+                      </span>
+                      <span>{line}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-            </div>
-            <ul className="mt-5 grid gap-x-8 gap-y-3 border-t border-ink/10 pt-5 sm:grid-cols-2">
-              {lines(section.body).map((line) => (
-                <li key={line} className="flex gap-2.5 text-[15px] leading-relaxed text-ink-2">
-                  <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-gold/20">
-                    <Check className="size-3.5 text-gold-dark" />
-                  </span>
-                  <span>{line}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </Reveal>
-      ))}
+            ))}
 
-      {(payment.length > 0 || notes.length > 0) && (
-        <div className="grid items-start gap-4 lg:grid-cols-2">
-          {payment.map((section) => {
-            const methods = asList(asRecord(section.data).payments).filter(
-              (item): item is string => typeof item === "string",
-            );
-            return (
-              <Reveal key={section.id} variant="rise" className="h-full">
-                <div className="flex h-full flex-col rounded-[1.25rem] bg-ink p-5 text-paper shadow-[0_24px_50px_-30px_rgba(15,26,44,0.55)] sm:p-7">
-                  <div className="flex items-start gap-3.5">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-paper/10 text-gold">
-                      <Wallet className="size-4.5" />
-                    </span>
-                    <div className="min-w-0">
-                      {section.label && (
-                        <div className="smallcaps text-gold">{section.label}</div>
-                      )}
-                      <h2 className="mt-1 text-[22px] font-semibold leading-snug tracking-tight">
-                        {section.heading}
-                      </h2>
-                    </div>
-                  </div>
+            {payment.map((section) => {
+              const methods = asList(asRecord(section.data).payments).filter(
+                (item): item is string => typeof item === "string",
+              );
+              return (
+                <div
+                  key={section.id}
+                  className="flex flex-col bg-ink p-5 text-paper"
+                >
+                  <CardHead
+                    dark
+                    icon={<Wallet className="size-4" />}
+                    label={section.label}
+                    heading={section.heading}
+                    subtitle={section.subtitle}
+                  />
                   {section.body && (
-                    <p className="mt-4 whitespace-pre-line text-[15px] leading-relaxed text-paper/80">
+                    <p className="mt-3 whitespace-pre-line text-[14.5px] leading-relaxed text-paper/80">
                       {section.body}
                     </p>
                   )}
                   {methods.length > 0 && (
-                    <div className="mt-5 border-t border-paper/15 pt-5">
-                      <div className="smallcaps text-paper/60">
-                        {t.service.paymentMethods}
-                      </div>
-                      <ul className="mt-3 flex flex-wrap gap-2">
-                        {methods.map((method) => (
-                          <li
-                            key={method}
-                            className="rounded-full border border-paper/20 bg-paper/5 px-3.5 py-1.5 text-sm font-medium"
-                          >
-                            {paymentLabel(method, locale)}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
+                    <ul className="mt-3.5 flex flex-wrap gap-1.5">
+                      {methods.map((method) => (
+                        <li
+                          key={method}
+                          className="rounded-full border border-paper/20 bg-paper/5 px-3 py-1 text-[13px] font-medium"
+                        >
+                          {paymentLabel(method, locale)}
+                        </li>
+                      ))}
+                    </ul>
                   )}
-                  <Link
-                    href="/book"
-                    className="sheen press group mt-6 inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-full bg-gold px-5 py-2.5 text-sm font-semibold text-ink transition hover:bg-gold-light"
-                  >
-                    {t.contact.bookAppointment}
-                    <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
-                  </Link>
+                  <div className="mt-auto pt-4">
+                    <Link
+                      href="/book"
+                      className="sheen press group inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-gold px-5 py-2 text-sm font-semibold text-ink transition hover:bg-gold-light"
+                    >
+                      {t.contact.bookAppointment}
+                      <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+                    </Link>
+                  </div>
                 </div>
-              </Reveal>
-            );
-          })}
+              );
+            })}
+          </div>
+        </Reveal>
+      )}
 
-          {notes.length > 0 && (
-            <div className="grid gap-4">
-              {notes.map((section, index) => (
-                <Reveal key={section.id} variant="rise" index={index}>
-                  <article className="luxe lift p-5 sm:p-6">
-                    {section.label && (
-                      <div className="smallcaps text-gold-dark">{section.label}</div>
-                    )}
-                    <h2 className="mt-1.5 text-[19px] font-semibold leading-snug tracking-tight">
-                      {section.heading}
-                    </h2>
-                    {section.body && (
-                      <p className="mt-2 whitespace-pre-line text-[15px] leading-relaxed text-ink-3">
-                        {section.body}
-                      </p>
-                    )}
-                  </article>
-                </Reveal>
-              ))}
-            </div>
-          )}
+      {notes.length > 0 && (
+        <div className="grid items-stretch gap-4 sm:grid-cols-2">
+          {notes.map((section, index) => (
+            <Reveal key={section.id} variant="rise" index={index} className="h-full">
+              <article className="luxe lift h-full p-4 sm:p-5">
+                {section.label && (
+                  <div className="smallcaps text-gold-dark">{section.label}</div>
+                )}
+                <h2 className="mt-1 text-[18px] font-semibold leading-snug tracking-tight">
+                  {section.heading}
+                </h2>
+                {section.body && (
+                  <p className="mt-1.5 whitespace-pre-line text-[15px] leading-relaxed text-ink-3">
+                    {section.body}
+                  </p>
+                )}
+              </article>
+            </Reveal>
+          ))}
         </div>
       )}
 

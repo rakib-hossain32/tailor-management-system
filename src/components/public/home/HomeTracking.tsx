@@ -44,7 +44,7 @@ export async function HomeTracking({ section }: { section?: PublicSection }) {
           )}
         </Reveal>
         <Reveal variant="slide-right">
-          <div className="relative luxe p-5 shadow-[0_24px_50px_-30px_rgba(15,26,44,0.45)] sm:p-8">
+          <div className="relative luxe p-5 shadow-[0_24px_50px_-30px_rgba(15,26,44,0.45)] sm:p-6">
             <div
               className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-gold/80 to-transparent"
               aria-hidden
