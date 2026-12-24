@@ -101,7 +101,7 @@ export default async function WorkerLayout({ children }: { children: React.React
             ].map((k) => (
               <div key={k.l} className="rounded-lg bg-white px-3 py-2 ring-1 ring-ink/10">
                 <dt className="text-[11.5px] tracking-wide text-stone">{t(k.l)}</dt>
-                <dd className="num text-[19px] leading-tight font-semibold text-ink">
+                <dd className="num text-[22px] leading-tight font-semibold text-ink">
                   {money(locale, k.v)}
                 </dd>
               </div>

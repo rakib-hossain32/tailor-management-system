@@ -67,7 +67,7 @@ export default async function WorkerEarnings() {
               <Banknote className="size-4 text-gold-dark" aria-hidden />
               {t(k.l)}
             </dt>
-            <dd className="num mt-1 text-[26px] leading-none font-semibold">{money(locale, k.v)}</dd>
+            <dd className="num mt-1 text-[28px] leading-none font-semibold">{money(locale, k.v)}</dd>
           </div>
         ))}
       </dl>

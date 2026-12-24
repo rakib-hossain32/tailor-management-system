@@ -1,8 +1,10 @@
 import "server-only";
-import { asc, eq, gte, inArray } from "drizzle-orm";
+import { and, asc, eq, gte, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import {
+  appointmentRecords,
   customers,
+  expenseRecords,
   fabrics,
   garmentTypes,
   orderItems,
@@ -93,4 +95,23 @@ export async function getAssignmentPolicySetting() {
     .where(eq(settings.key, "assignment_policy"))
     .limit(1);
   return rows[0];
+}
+
+/** Expense amounts recorded on a date (today's expense total). */
+export async function listExpenseAmountsOn(dateISO: string) {
+  return db
+    .select({ amount: expenseRecords.amount })
+    .from(expenseRecords)
+    .where(and(eq(expenseRecords.date, dateISO), eq(expenseRecords.isActive, true)));
+}
+
+/** New bookings not yet confirmed (status "booked", today onward). */
+export async function countNewBookings(todayStart: Date) {
+  const rows = await db
+    .select({ id: appointmentRecords.id })
+    .from(appointmentRecords)
+    .where(
+      and(eq(appointmentRecords.status, "booked"), gte(appointmentRecords.startsAt, todayStart)),
+    );
+  return rows.length;
 }

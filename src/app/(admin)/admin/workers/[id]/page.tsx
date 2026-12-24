@@ -97,7 +97,7 @@ export default async function WorkerDetailPage({ params }: { params: Promise<{ i
           <div key={k.l} className="stat-tile !p-3.5">
             <div className="smallcaps text-stone">{t(k.l)}</div>
             <div
-              className={`num mt-1.5 text-[22px] leading-none font-semibold ${
+              className={`num ${
                 k.alert ? "text-chalk" : "text-ink"
               }`}
             >

@@ -149,7 +149,7 @@ export default async function PayrollPage({
         ].map((card) => (
           <div key={card.label} className="stat-tile">
             <div className="smallcaps text-stone">{t(card.label)}</div>
-            <div className="num mt-1.5 text-[24px] leading-none font-semibold sm:text-[27px]">
+            <div className="num">
               {card.value}
             </div>
             <div className="num kpi-sub mt-2 text-ink-3">{card.sub}</div>

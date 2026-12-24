@@ -423,11 +423,11 @@
   height: 100%;
   padding: 1rem;
   background: #ffffff;
-  border: 1px solid rgba(15, 26, 44, 0.07);
+  border: 1px solid rgba(15, 26, 44, 0.14);
   border-radius: 1rem;
   box-shadow:
-    0 1px 2px rgba(15, 26, 44, 0.04),
-    0 12px 32px -24px rgba(15, 26, 44, 0.35);
+    0 1px 2px rgba(15, 26, 44, 0.06),
+    0 12px 32px -20px rgba(15, 26, 44, 0.45);
 }
 .stat-tile .smallcaps,
 .kpi-strip .smallcaps {
@@ -439,7 +439,10 @@
 .stat-tile > .num {
   margin-top: auto;
   padding-top: 0.375rem;
-  font-size: clamp(1.1875rem, 5vw, 1.6875rem);
+  /* The money figure is the biggest thing on the card — label
+     medium, sub-line tiny (owner 2026-12-24: hierarchy was reversed). */
+  font-size: clamp(1.625rem, 7vw, 2rem);
+  font-weight: 650;
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
@@ -461,7 +464,8 @@
 }
 .kpi-strip .num,
 .kpi-grid dd.num {
-  font-size: clamp(1.125rem, 4.6vw, 1.625rem);
+  font-size: clamp(1.5rem, 6vw, 1.875rem);
+  font-weight: 650;
   line-height: 1.15;
   overflow-wrap: anywhere;
 }

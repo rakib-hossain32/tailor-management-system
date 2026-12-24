@@ -188,6 +188,13 @@ export const adminShopEn: Record<string, string> = {
   "পাতার শিরোনাম": "Page titles",
   "পাতার লেখা": "Page text",
   "সার্ভিসের বিবরণ": "Service descriptions",
+  "ওয়েবসাইটে দেখানো দোকানের নাম, পরিচিতি, ঠিকানা, ফোন, লোগো ও হোম পাতার ছবি। সেটিংসের “দোকানের পরিচয়”-এর সাথে একই তথ্য — যেকোনো এক জায়গা থেকে বদলালেই হবে।": "Shop name, tagline, address, phone, logo and home photo shown on the website. Same data as Settings → Shop identity — edit in either place.",
+  "কোন দিন কখন খোলা/বন্ধ আর অ্যাপয়েন্টমেন্টের স্লট কত মিনিটের — ওয়েবসাইটের সময় আর বুকিং স্লট এখান থেকেই তৈরি হয়।": "Opening/closing time per day and appointment slot length — website hours and booking slots come from here.",
+  "প্রতিটা পাতার (হোম, আমাদের সম্পর্কে, যোগাযোগ…) বড় শিরোনাম, ভূমিকা আর Google-এ দেখানো শিরোনাম/বিবরণ।": "Each page's big title, intro, and the title/description Google shows.",
+  "পাতার ভিতরের সব লেখা — হিরো, সংখ্যা/পরিসংখ্যান, মতামত, সুবিধা, ধাপ, প্রশ্নোত্তর। খুঁজে বেছে সম্পাদনা করুন; প্রকাশ বন্ধ করলে ওয়েবসাইট থেকে সরে যাবে।": "All text inside pages — hero, statistics, testimonials, benefits, steps, FAQs. Search, pick, edit; unpublish to remove from the website.",
+  "প্রতিটা পোশাকের কার্ডের বিবরণ, বৈশিষ্ট্যের তালিকা আর ছবি — হোম ও সার্ভিস পাতার কার্ডে ঠিক এটাই দেখায়।": "Each garment card's description, feature list and photo — exactly what home and services cards show.",
+  "গ্যালারি পাতায় কোন ছবি, কী শিরোনাম/বিবরণে, কোন ক্রমে দেখাবে। ছবি আগে “ছবি” ট্যাব থেকে আপলোড করুন।": "Which photos appear on the gallery page, with what title/caption, in what order. Upload photos first in the Photo tab.",
+  "সব ছবির ভান্ডার — এখানে আপলোড করা ছবিই গ্যালারি, সার্ভিস কার্ড আর পাতার লেখায় বেছে নেওয়া যায়।": "The photo library — uploaded photos can be picked in gallery, service cards and page text.",
   "ছবি": "Photo",
   " (English) — খালি রাখলে ইংরেজি পাতায় বাংলাটাই দেখাবে":
     " (English) — leave empty to show the Bengali on the English page",

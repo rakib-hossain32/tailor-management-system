@@ -23,7 +23,8 @@ import { getLocale } from "@/lib/i18n/server";
 import { makeDt } from "@/lib/i18n/dashboard";
 import { digits, money } from "@/lib/i18n/format";
 import type { Locale } from "@/lib/i18n/locale";
-import { listLiveWork, listProblemNotes } from "@/server/services/worker-dashboard";
+import { countProblemNotes, listLiveWork, listProblemNotes } from "@/server/services/worker-dashboard";
+import { ProblemNoteCard } from "@/components/admin/ProblemNoteCard";
 import { isOverdue } from "@/lib/order-status";
 import { autoDistributeTasks, moveTask } from "../actions";
 
@@ -69,11 +70,12 @@ export default async function TasksPage({
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page ?? 1) || 1);
 
-  const [allRows, workerRows, liveWork, problemNotes] = await Promise.all([
+  const [allRows, workerRows, liveWork, problemNotes, problemTotal] = await Promise.all([
     listTasksForAdminBoard(),
     listActiveWorkers(),
     listLiveWork(),
-    listProblemNotes(),
+    listProblemNotes({ limit: 3 }),
+    countProblemNotes(),
   ]);
 
   const byWorker = sp.worker
@@ -160,26 +162,29 @@ export default async function TasksPage({
         )}
       </section>
 
-      {problemNotes.length > 0 && (
-        <section className="rounded-lg border border-chalk/40 bg-chalk-light/40 p-4" aria-label={t("কারিগরের জানানো সমস্যা")}>
+      <section className="rounded-lg border border-chalk/40 bg-chalk-light/40 p-4" aria-label={t("কারিগরের জানানো সমস্যা")}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-[17px] font-semibold text-chalk">
             <AlertTriangle className="size-4.5" aria-hidden />
-            {t("কারিগরের জানানো সমস্যা")}
+            {t("কারিগরের জানানো সমস্যা")}{" "}
+            <span className="num text-[14px] font-medium">({digits(locale, problemTotal)})</span>
           </h2>
-          <ul className="mt-2 space-y-1.5">
+          <Link href="/admin/problems" className="chalk-link text-[14.5px] font-semibold">
+            {t("সব সমস্যা দেখুন →")}
+          </Link>
+        </div>
+        {problemNotes.length === 0 ? (
+          <p className="mt-1.5 text-[14.5px] text-stone">
+            {t("এখনো কোনো কারিগর সমস্যা জানাননি — জানালে লেখাটা এখানেই দেখা যাবে।")}
+          </p>
+        ) : (
+          <ul className="mt-2.5 grid gap-2 md:grid-cols-2 xl:grid-cols-3">
             {problemNotes.map((n) => (
-              <li key={n.id} className="flex flex-wrap items-baseline gap-x-2 text-[14.5px]">
-                <span>{n.body}</span>
-                {n.relatedOrderId && (
-                  <Link href={`/admin/orders/${n.relatedOrderId}`} className="chalk-link font-medium">
-                    {t("অর্ডার খুলুন →")}
-                  </Link>
-                )}
-              </li>
+              <ProblemNoteCard key={n.id} note={n} returnPath="/admin/tasks" />
             ))}
           </ul>
-        </section>
-      )}
+        )}
+      </section>
 
       {/* filter bar — every control is h-10 so nothing sits crooked */}
       <Card>

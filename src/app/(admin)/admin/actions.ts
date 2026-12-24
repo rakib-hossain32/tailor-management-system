@@ -10,6 +10,7 @@ import { adjustStock, createFabric } from "@/server/services/inventory";
 import { createCustomer } from "@/server/services/customers";
 import { createAppointment as createBooking, changeAppointmentStatus } from "@/server/services/appointments";
 import { autoDistributeTasks as distribute, moveTask as transitionTask, updateAssignmentPolicy as savePolicy } from "@/server/services/tasks";
+import { resolveProblemNote } from "@/server/services/worker-dashboard";
 import { getAdminSiteContent, saveSiteContent } from "@/server/cms/admin";
 import { parseMoneyInput } from "@/lib/units";
 import { saveCustomization } from "@/server/services/customization";
@@ -199,5 +200,16 @@ export async function moveTask(form: FormData): Promise<void> {
     requireStaff,
     (actor) => transitionTask(actor, value(form, "id"), { action, workerId: value(form, "worker_id"), note: value(form, "note") }),
     TASK_ACTION_MSG[action] ?? "কাজের পরিবর্তন সংরক্ষিত হয়েছে",
+  );
+}
+
+/** Manager marks a worker problem resolved (board strip + problems page). */
+export async function resolveProblem(form: FormData): Promise<void> {
+  await perform(
+    form,
+    "/admin/problems",
+    requireOwnerOrManager,
+    (actor) => resolveProblemNote(actor, value(form, "id")),
+    "সমস্যাটা সমাধান হিসেবে চিহ্নিত হয়েছে",
   );
 }

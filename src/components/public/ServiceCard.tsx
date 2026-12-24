@@ -27,9 +27,21 @@ export async function ServiceCard({
   const locale = await getLocale();
   const t = getDictionary(locale);
   const data = asRecord(section.data);
-  const features = asList(data.features).filter(
-    (item): item is string => typeof item === "string",
-  );
+  // The সার্ভিসের বিবরণ tab edits the garment detail (summary /
+  // features / image); the editorial section carries heading, label,
+  // price, days and fabric. Merge both so an edit in either place
+  // is what the visitor sees (v37 audit: services-tab edits were
+  // invisible while editorial sections existed).
+  const garment =
+    garments.find((g) => typeof data.code === "string" && g.code === data.code) ??
+    garments.find((g) => g.nameBn === matchGarmentName(section.heading, garments));
+  const summary = garment?.summary || section.body;
+  const features = garment?.features.length
+    ? garment.features
+    : asList(data.features).filter(
+        (item): item is string => typeof item === "string",
+      );
+  const imageUrl = section.imageUrl || garment?.imageUrl || null;
   const price =
     typeof data.price === "number" || typeof data.price === "string"
       ? data.price
@@ -45,10 +57,10 @@ export async function ServiceCard({
   return (
     <Reveal variant="scale" index={index} className="h-full">
       <article className="luxe lift group flex h-full flex-col overflow-hidden">
-        {section.imageUrl && (
+        {imageUrl && (
           <div className="img-zoom relative overflow-hidden">
             <Image
-              src={section.imageUrl}
+              src={imageUrl}
               width={1000}
               height={700}
               sizes="(max-width: 768px) 100vw, 33vw"
@@ -67,15 +79,15 @@ export async function ServiceCard({
           </div>
         )}
         <div className="flex flex-1 flex-col p-4 sm:p-5">
-          {!section.imageUrl && section.label && (
+          {!imageUrl && section.label && (
             <div className="smallcaps text-gold-dark">{section.label}</div>
           )}
           <h3 className="mt-1 text-[20px] font-semibold leading-snug tracking-tight">
             {section.heading}
           </h3>
-          {section.body && (
+          {summary && (
             <p className="mt-2 whitespace-pre-line text-[14.5px] leading-relaxed text-ink-3">
-              {section.body}
+              {summary}
             </p>
           )}
           {(data.days != null || data.fabric != null) && (

@@ -125,7 +125,7 @@ export default async function CustomerDetailPage({
           ].map((s) => (
             <div key={s.l}>
               <dt className="smallcaps text-stone">{s.l}</dt>
-              <dd className={`num mt-1 text-[21px] ${s.alert ? "text-chalk" : ""}`}>{s.v}</dd>
+              <dd className={`num mt-1 text-[28px] leading-none font-semibold ${s.alert ? "text-chalk" : ""}`}>{s.v}</dd>
             </div>
           ))}
         </dl>

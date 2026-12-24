@@ -34,6 +34,7 @@ const STATUS_BN: Record<string, { label: string; fg: string; bg: string }> = {
   sent: { label: "পাঠানো হয়েছে", fg: "#1B4F8F", bg: "#DCE9F8" },
   delivered: { label: "পৌঁছেছে", fg: "#1D6B3F", bg: "#D9F0E1" },
   failed: { label: "পাঠানো যায়নি", fg: "#8E2C22", bg: "#F8DEDA" },
+  resolved: { label: "সমাধান হয়েছে", fg: "#1D6B3F", bg: "#D9F0E1" },
 };
 
 /** Unicode Bangla SMS: ~70 chars per segment. */

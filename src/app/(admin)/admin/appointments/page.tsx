@@ -146,6 +146,16 @@ export default async function AppointmentsPage({
           </CardHeader>
         </Card>
       )}
+      {!dayMode && counts.booked > 0 && (
+        <Alert variant="success">
+          <AlertDescription>
+            {t("নতুন বুকিং {n}টি — নিশ্চিত করা বাকি। নিচের তালিকায় “বুকড” লেখা সারিগুলোই নতুন; দেখে “নিশ্চিত” চাপুন।", {
+              n: digits(locale, counts.booked),
+            })}
+          </AlertDescription>
+        </Alert>
+      )}
+
       {sp.focus && !focusRow && (
         <Alert variant="destructive">
           <AlertDescription>{t("বারকোডের অ্যাপয়েন্টমেন্টটি পাওয়া যায়নি — মুছে ফেলা হয়ে থাকতে পারে।")}</AlertDescription>

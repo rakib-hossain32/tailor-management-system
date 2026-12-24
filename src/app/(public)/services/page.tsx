@@ -1,16 +1,14 @@
-import Image from "next/image";
 import { getLocale } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import Link from "next/link";
-import { ArrowRight, Check, Clock3 } from "lucide-react";
 import { getPublicSiteSnapshot } from "@/server/cms/service";
 import { publicPageMetadata } from "@/lib/public-page";
-import { digits, money } from "@/lib/i18n/format";
 import { SectionHead } from "@/components/public/PublicPage";
 import { ServiceDetails } from "@/components/public/ServiceDetails";
 import { ServiceCards } from "@/components/public/ServiceCard";
+import { GarmentServiceCard } from "@/components/public/GarmentServiceCard";
+import { matchGarmentName } from "@/lib/garment-match";
+import { asRecord } from "@/components/public/home/content";
 import { SectionHeading } from "@/components/public/SectionHeading";
-import { Reveal } from "@/components/public/motion/Reveal";
 
 export async function generateMetadata() {
   return publicPageMetadata("services");
@@ -36,6 +34,21 @@ export default async function ServicesPage() {
   const offeringsHeading = page?.sections.find(
     (section) => section.data.sectionKey === "offerings",
   );
+  // Garments no editorial card covers still get a card, so every
+  // সার্ভিসের বিবরণ edit is visible (v37 audit: পায়জামা was missing).
+  const coveredCodes = new Set(
+    editorialServices
+      .map((section) => asRecord(section.data).code)
+      .filter((code): code is string => typeof code === "string"),
+  );
+  const coveredNames = new Set(
+    editorialServices
+      .map((section) => matchGarmentName(section.heading, snapshot.garments))
+      .filter((name): name is string => Boolean(name)),
+  );
+  const uncoveredGarments = snapshot.garments.filter(
+    (garment) => !coveredCodes.has(garment.code) && !coveredNames.has(garment.nameBn),
+  );
 
   return (
     <section className="mx-auto max-w-[1280px] px-4 py-12 sm:px-6 sm:py-16">
@@ -57,77 +70,18 @@ export default async function ServicesPage() {
             </div>
           )}
           <ServiceCards sections={editorialServices} garments={snapshot.garments} />
+          {uncoveredGarments.length > 0 && (
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {uncoveredGarments.map((garment, index) => (
+                <GarmentServiceCard key={garment.id} garment={garment} index={index} />
+              ))}
+            </div>
+          )}
         </>
       ) : snapshot.garments.length > 0 ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {snapshot.garments.map((garment, index) => (
-            <Reveal key={garment.id} variant="scale" index={index % 3} className="h-full">
-              <article className="luxe lift group flex h-full flex-col overflow-hidden">
-                {garment.imageUrl && (
-                  <div className="img-zoom relative overflow-hidden">
-                    <Image
-                      src={garment.imageUrl}
-                      width={1000}
-                      height={700}
-                      sizes="(max-width: 768px) 100vw, 33vw"
-                      alt={locale === "en" ? garment.nameEn || garment.nameBn : garment.nameBn}
-                      className="h-40 w-full object-cover sm:h-44"
-                    />
-                    <div
-                      className="absolute inset-0 bg-gradient-to-t from-ink/45 via-transparent to-transparent"
-                      aria-hidden
-                    />
-                    {garment.category && (
-                      <span className="smallcaps absolute bottom-3 left-4 rounded-full bg-ink/55 px-3 py-1 text-gold-light backdrop-blur-sm">
-                        {garment.category}
-                      </span>
-                    )}
-                  </div>
-                )}
-                <div className="flex flex-1 flex-col p-4 sm:p-5">
-                  <h2 className="text-[20px] font-semibold leading-snug tracking-tight">
-                    {locale === "en" ? garment.nameEn || garment.nameBn : garment.nameBn}
-                  </h2>
-                  {garment.summary && (
-                    <p className="mt-2.5 whitespace-pre-line text-[15px] leading-relaxed text-ink-3">
-                      {garment.summary}
-                    </p>
-                  )}
-                  {garment.features.length > 0 && (
-                    <ul className="mt-4 space-y-1.5 text-sm text-ink-3">
-                      {garment.features.map((feature) => (
-                        <li key={feature} className="flex gap-2">
-                          <Check className="mt-0.5 size-4 shrink-0 text-gold-dark" />
-                          <span>{feature}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  <div className="mt-auto flex items-end justify-between gap-3 border-t border-ink/10 pt-4">
-                    <div>
-                      <div className="text-[11px] uppercase tracking-wide text-stone">
-                        {t.service.stitchingCharge}
-                      </div>
-                      <strong className="num text-[22px] font-semibold leading-tight">
-                        {money(locale, garment.basePrice)}
-                      </strong>
-                      <div className="mt-1 flex items-center gap-1.5 text-[12.5px] text-ink-3">
-                        <Clock3 className="size-3.5 text-gold-dark" />
-                        {t.service.usualDelivery}{" "}
-                        <span className="num">{digits(locale, garment.defaultDeliveryDays)}</span> {t.service.days}
-                      </div>
-                    </div>
-                    <Link
-                      href={`/book?garment=${encodeURIComponent(garment.nameBn)}`}
-                      className="sheen press inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-sm font-medium text-paper transition hover:bg-ink-2"
-                    >
-                      {t.service.appointment}
-                      <ArrowRight className="size-4 text-gold transition-transform group-hover:translate-x-0.5" />
-                    </Link>
-                  </div>
-                </div>
-              </article>
-            </Reveal>
+            <GarmentServiceCard key={garment.id} garment={garment} index={index} />
           ))}
         </div>
       ) : (

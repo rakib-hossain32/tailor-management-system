@@ -145,7 +145,7 @@ export default async function ReportsPage({
           <div key={k.label} className="stat-tile">
             <div className="smallcaps text-stone">{t(k.label)}</div>
             <div
-              className={`num mt-1.5 text-[24px] leading-none font-semibold sm:text-[27px] ${
+              className={`num ${
                 k.alert ? "text-chalk" : ""
               }`}
             >

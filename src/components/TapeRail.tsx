@@ -50,6 +50,8 @@ interface NavItem {
   /** Attention count key — a pill renders when the count is > 0. */
   badge?: keyof NavBadges;
   badgeTone?: "gold" | "red" | "soft";
+  /** Second attention pill (unresolved worker problems on tasks). */
+  badge2?: keyof NavBadges;
   /** Expandable sub-menu (Settings): each child is its own page. */
   children?: NavItem[];
   /** Rendered indented under a parent in the mobile drawer. */
@@ -112,6 +114,7 @@ const GROUPS: NavGroup[] = [
     title: "কারিগর ও কাজ",
     items: [
       { href: "/admin/tasks", label: "কাজ বণ্টন ও QC", icon: Scissors, badge: "tasks", badgeTone: "soft" },
+      { href: "/admin/problems", label: "কারিগরের সমস্যা", icon: AlertTriangle, badge: "problems", badgeTone: "red" },
       { href: "/admin/workers", label: "সব কারিগর", icon: HardHat },
       { href: "/admin/workers/payroll", label: "কারিগরের মজুরি", icon: Banknote },
     ],
@@ -198,6 +201,7 @@ function RailLink({ item, pathname, collapsed, badges }: { item: NavItem; pathna
       <Icon className={`size-4 shrink-0 ${active ? "text-gold" : "text-gold-dark/70 group-hover:text-gold-dark"}`} />
       {!collapsed && <span className="truncate">{t(item.label)}</span>}
       {!collapsed && <BadgePill value={badgeValue} tone={item.badgeTone} active={active} />}
+      {!collapsed && item.badge2 && <BadgePill value={badges?.[item.badge2] ?? 0} tone="red" active={active} />}
       {collapsed && badgeValue > 0 && (
         <span className={`absolute right-1 top-1 size-2 rounded-full ${item.badgeTone === "red" ? "bg-chalk" : "bg-gold"}`} aria-hidden />
       )}
@@ -420,6 +424,7 @@ export function TapeRail({ defaultCollapsed = false, badges, shopName = "রহ�
                     <Icon className={`size-4 ${active ? "text-gold" : "text-gold-dark"}`} />
                     <span>{t(item.label)}</span>
                     <BadgePill value={item.badge ? (badges?.[item.badge] ?? 0) : 0} tone={item.badgeTone} active={active} />
+                    {item.badge2 && <BadgePill value={badges?.[item.badge2] ?? 0} tone="red" active={active} />}
                   </Link>
                 );
               })}
@@ -454,6 +459,8 @@ export function TapeRail({ defaultCollapsed = false, badges, shopName = "রহ�
                         <Icon className={`size-4 ${active ? "text-gold" : "text-gold-dark"}`} />
                         <span>{t(item.label)}</span>
                         <BadgePill value={item.badge ? (badges?.[item.badge] ?? 0) : 0} tone={item.badgeTone} active={active} />
+                        {item.badge2 && <BadgePill value={badges?.[item.badge2] ?? 0} tone="red" active={active} />}
+                    {item.badge2 && <BadgePill value={badges?.[item.badge2] ?? 0} tone="red" active={active} />}
                       </Link>
                     );
                   })}

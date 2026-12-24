@@ -279,27 +279,108 @@ export async function listLiveWork(): Promise<LiveWorkRow[]> {
 
 export interface ProblemNoteRow {
   id: string;
-  body: string;
+  /** The worker's own words (body prefix stripped when parseable). */
+  note: string;
+  workerName: string | null;
+  garment: string | null;
+  orderNo: string | null;
   relatedOrderId: string | null;
   createdAt: Date;
 }
 
-/** Latest problem notes workers sent, for the manager board. */
-export async function listProblemNotes(limit = 10): Promise<ProblemNoteRow[]> {
-  return db
+/**
+ * Latest problem notes workers sent, for the manager board.
+ * Worker name and order number come from joins (recipient holds the
+ * worker id, relatedOrderId the order); the garment and the note
+ * itself are parsed back out of the stored body
+ * ("{worker} · {garment} · অর্ডার {orderNo}: {note}"), falling back
+ * to the full body so a note can never render blank.
+ */
+const unresolvedProblem = and(
+  eq(notifications.channel, "worker"),
+  eq(notifications.templateCode, "worker_problem"),
+  eq(notifications.status, "queued"),
+);
+
+export interface ProblemNoteQuery {
+  limit?: number;
+  offset?: number;
+  /** Search worker name, order number or the note text itself. */
+  q?: string;
+}
+
+function problemSearch(q?: string) {
+  const term = (q ?? "").trim();
+  if (!term) return undefined;
+  const like = `%${term.replace(/[\\%_]/g, "\\$&")}%`;
+  return sql`(${workers.name} ilike ${like} or ${orders.orderNo} ilike ${like} or ${notifications.body} ilike ${like})`;
+}
+
+export async function listProblemNotes(opts: ProblemNoteQuery = {}): Promise<ProblemNoteRow[]> {
+  const limit = opts.limit ?? 10;
+  const rows = await db
     .select({
       id: notifications.id,
       body: notifications.body,
       relatedOrderId: notifications.relatedOrderId,
       createdAt: notifications.createdAt,
+      workerName: workers.name,
+      orderNo: orders.orderNo,
     })
     .from(notifications)
-    .where(
-      and(
-        eq(notifications.channel, "worker"),
-        eq(notifications.templateCode, "worker_problem"),
-      ),
-    )
+    .leftJoin(workers, sql`${workers.id}::text = ${notifications.recipient}`)
+    .leftJoin(orders, eq(notifications.relatedOrderId, orders.id))
+    .where(and(unresolvedProblem, problemSearch(opts.q)))
     .orderBy(desc(notifications.createdAt))
-    .limit(limit);
+    .limit(Math.min(Math.max(limit, 1), 200))
+    .offset(Math.max(opts.offset ?? 0, 0));
+  return rows.map((r) => {
+    const m = r.body.match(/^.+? · (.+?) · অর্ডার [^:]+: ([\s\S]+)$/);
+    return {
+      id: r.id,
+      note: (m?.[2] ?? r.body).trim() || r.body,
+      workerName: r.workerName,
+      garment: m?.[1] ?? null,
+      orderNo: r.orderNo,
+      relatedOrderId: r.relatedOrderId,
+      createdAt: r.createdAt,
+    };
+  });
+}
+
+/** Unresolved problem count — board heading + sidebar badge. */
+export async function countProblemNotes(q?: string): Promise<number> {
+  const [row] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(notifications)
+    .leftJoin(workers, sql`${workers.id}::text = ${notifications.recipient}`)
+    .leftJoin(orders, eq(notifications.relatedOrderId, orders.id))
+    .where(and(unresolvedProblem, problemSearch(q)));
+  return row?.n ?? 0;
+}
+
+/**
+ * Manager marks a problem resolved. No migration: the notifications
+ * status text column carries it ("queued" = waiting, "resolved" =
+ * done, sentAt = resolved time); the row stays in the log.
+ */
+export async function resolveProblemNote(actor: Actor, idRaw: unknown): Promise<void> {
+  authorize(actor, "management");
+  const id = uuid(idRaw, "সমস্যার পরিচয়");
+  await db.transaction(async (tx) => {
+    const updated = await tx
+      .update(notifications)
+      .set({ status: "resolved", sentAt: new Date() })
+      .where(and(eq(notifications.id, id), unresolvedProblem))
+      .returning({ id: notifications.id });
+    if (updated.length === 0)
+      throw new ApiError(404, "NOT_FOUND", "সমস্যাটা পাওয়া যায়নি — হয়তো আগেই সমাধান হয়েছে");
+    await recordAudit(tx, {
+      actorId: actor.userId,
+      action: "problem_resolved",
+      entity: "notification",
+      entityId: id,
+      details: {},
+    });
+  });
 }

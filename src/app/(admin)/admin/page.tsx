@@ -5,7 +5,9 @@ import { Sparkles, Scissors, CheckCircle2, Clock, Users } from "lucide-react";
 import { QuickActions } from "@/components/QuickActions";
 import { BarcodeScanner } from "@/components/BarcodeScanner";
 import {
+  countNewBookings,
   getAssignmentPolicySetting,
+  listExpenseAmountsOn,
   listActiveWorkers,
   listAllFabrics,
   listDashboardOrderItems,
@@ -44,6 +46,8 @@ import { getLocale } from "@/lib/i18n/server";
 import { makeDt } from "@/lib/i18n/dashboard";
 import { dateLong, digits, money, relativeDay } from "@/lib/i18n/format";
 import { listUpcomingAppointments } from "@/server/services/appointment-lists";
+import { countProblemNotes, listLiveWork, listProblemNotes } from "@/server/services/worker-dashboard";
+import { dhakaDate, dhakaDayRange } from "@/lib/appointments";
 import { isOverdue } from "@/lib/order-status";
 import { autoDistributeTasks, moveTask, updateAssignmentPolicy } from "./actions";
 
@@ -85,6 +89,11 @@ export default async function DashboardPage({
     allWorkers,
     openTasks,
     policySetting,
+    todayExpenses,
+    problemTotal,
+    latestProblems,
+    liveWork,
+    newBookingCount,
   ] = await Promise.all([
     listDashboardOrders(),
     listDashboardOrderItems(),
@@ -96,6 +105,11 @@ export default async function DashboardPage({
     listActiveWorkers(),
     listOpenDashboardTasks(),
     getAssignmentPolicySetting(),
+    listExpenseAmountsOn(todayISO),
+    countProblemNotes(),
+    listProblemNotes({ limit: 3 }),
+    listLiveWork(),
+    countNewBookings(dhakaDayRange(dhakaDate()).start),
   ]);
 
   const savedPolicy = ((policySetting?.value as { mode?: string } | undefined)?.mode ?? "auto") as
@@ -115,6 +129,7 @@ export default async function DashboardPage({
   const dueToday = active.filter((r) => r.o.deliveryDate === todayISO);
   const overdue = active.filter((r) => isOverdue(r.o.status, r.o.deliveryDate));
   const incomeToday = todayPayments.reduce((s, p) => s + Number(p.amount), 0);
+  const expenseToday = todayExpenses.reduce((s, e) => s + Number(e.amount), 0);
   const totalDue = active.reduce((s, r) => s + Number(r.o.dueAmount), 0);
 
   const ledger = [
@@ -161,15 +176,35 @@ export default async function DashboardPage({
     .filter((r) => Number(r.o.dueAmount) > 0)
     .sort((a, b) => a.o.deliveryDate.localeCompare(b.o.deliveryDate))
     .slice(0, 5);
+  const newBookings = apptRows.filter((a) => a.status === "booked").slice(0, 5);
+  const newOrders = [...newToday]
+    .sort((a, b) => new Date(b.o.createdAt).getTime() - new Date(a.o.createdAt).getTime())
+    .slice(0, 5);
+  const overdueRows = [...overdue]
+    .sort((a, b) => a.o.deliveryDate.localeCompare(b.o.deliveryDate))
+    .slice(0, 5);
   const todayWorkCount =
-    todayAppts.length + trialToday.length + dueToday.length + qcWaiting.length + dueOrders.length;
+    newBookings.length +
+    newOrders.length +
+    todayAppts.length +
+    trialToday.length +
+    dueToday.length +
+    qcWaiting.length +
+    latestProblems.length +
+    overdueRows.length +
+    dueOrders.length;
 
   const kpis = [
-    { label: tr("আজকের নতুন অর্ডার"), value: digits(locale, newToday.length), sub: tr("নতুন এন্ট্রি") },
-    { label: tr("আজ ডেলিভারি"), value: digits(locale, dueToday.length), sub: tr("হাতে দিতে হবে") },
-    { label: tr("দেরি হওয়া অর্ডার"), value: digits(locale, overdue.length), sub: tr("দেরি হয়েছে"), alert: overdue.length > 0 },
-    { label: tr("আজকের আয়"), value: money(locale, incomeToday), sub: tr("ক্যাশ + ডিজিটাল") },
-    { label: tr("মোট বকেয়া"), value: money(locale, totalDue), sub: tr("{n}টি খোলা অর্ডার", { n: digits(locale, active.length) }) },
+    { label: tr("আজকের নতুন অর্ডার"), value: digits(locale, newToday.length), sub: tr("নতুন এন্ট্রি"), href: "/admin/orders" },
+    { label: tr("নতুন বুকিং"), value: digits(locale, newBookingCount), sub: tr("নিশ্চিত করা বাকি"), href: "/admin/appointments", alert: newBookingCount > 0 },
+    { label: tr("আজ ডেলিভারি"), value: digits(locale, dueToday.length), sub: tr("হাতে দিতে হবে"), href: "/admin/orders" },
+    { label: tr("দেরি হওয়া অর্ডার"), value: digits(locale, overdue.length), sub: tr("দেরি হয়েছে"), href: "/admin/orders/overdue", alert: overdue.length > 0 },
+    { label: tr("QC বাকি"), value: digits(locale, qcWaiting.length), sub: tr("যাচাই বাকি"), href: "/admin/tasks", alert: qcWaiting.length > 0 },
+    { label: tr("কারিগরের সমস্যা"), value: digits(locale, problemTotal), sub: tr("সমাধান বাকি"), href: "/admin/problems", alert: problemTotal > 0 },
+    { label: tr("এখন কাজ চলছে"), value: digits(locale, liveWork.length), sub: tr("কারিগর কাজে আছেন"), href: "/admin/tasks" },
+    { label: tr("আজকের আয়"), value: money(locale, incomeToday), sub: tr("ক্যাশ + ডিজিটাল"), href: "/admin/payments" },
+    { label: tr("আজকের খরচ"), value: money(locale, expenseToday), sub: tr("দৈনন্দিন খরচ"), href: "/admin/expenses" },
+    { label: tr("মোট বকেয়া"), value: money(locale, totalDue), sub: tr("{n}টি খোলা অর্ডার", { n: digits(locale, active.length) }), href: "/admin/payments" },
   ];
 
   return (
@@ -203,19 +238,19 @@ export default async function DashboardPage({
       {/* KPI Strip */}
       <Card className="overflow-hidden">
         <div className="ticks-h h-1.5" />
-        <div className="kpi-strip grid grid-cols-2 divide-ink/10 sm:grid-cols-3 lg:grid-cols-5 lg:divide-x">
+        <div className="kpi-strip grid grid-cols-2 divide-ink/10 sm:grid-cols-3 lg:grid-cols-5">
           {kpis.map((k) => (
-            <div key={k.label} className="border-b border-ink/10 px-5 py-4 lg:border-b-0">
+            <Link key={k.label} href={k.href} className="border-b border-ink/10 bg-white px-5 py-4 transition-colors hover:bg-gold-light/30">
               <div className="smallcaps text-stone">{k.label}</div>
               <div
-                className={`num mt-1.5 text-[26px] leading-none font-semibold ${
+                className={`num mt-1.5 leading-none ${
                   k.alert ? "text-chalk" : "text-ink"
                 }`}
               >
                 {k.value}
               </div>
               <div className="mt-1.5 text-[13px] text-ink-3">{k.sub}</div>
-            </div>
+            </Link>
           ))}
         </div>
       </Card>
@@ -242,6 +277,73 @@ export default async function DashboardPage({
             </p>
           ) : (
             <ul className="divide-y divide-ink/10">
+              {newBookings.map((a) => (
+                <li key={`newbook-${a.id}`}>
+                  <Link
+                    href="/admin/appointments"
+                    className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 py-2.5 hover:bg-gold-light/30"
+                  >
+                    <Badge variant="gold">{tr("নতুন বুকিং")}</Badge>
+                    <span className="font-medium">{a.name}</span>
+                    <span className="text-[13.5px] text-ink-3">
+                      <span className="num">{digits(locale, dateShort(a.startsAt))}</span>
+                      {" · "}
+                      <span className="num">
+                        {digits(locale, new Date(a.startsAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Dhaka" }))}
+                      </span>
+                      {" · "}
+                      {tr(a.purpose)}
+                    </span>
+                    <span className="ml-auto text-[14px] font-medium text-gold-dark">{tr("নিশ্চিত করুন →")}</span>
+                  </Link>
+                </li>
+              ))}
+              {newOrders.map(({ o, c }) => (
+                <li key={`neworder-${o.id}`}>
+                  <Link
+                    href={`/admin/orders/${o.id}`}
+                    className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 py-2.5 hover:bg-gold-light/30"
+                  >
+                    <Badge variant="info">{tr("নতুন অর্ডার")}</Badge>
+                    <span className="code font-medium">{o.orderNo}</span>
+                    <span className="text-[13.5px] text-ink-3">
+                      {c.name} · {tr("ডেলিভারি")} <span className="num">{digits(locale, dateShort(o.deliveryDate))}</span>
+                    </span>
+                    <span className="num ml-auto font-medium">{money(locale, o.total)}</span>
+                  </Link>
+                </li>
+              ))}
+              {latestProblems.map((n) => (
+                <li key={`problem-${n.id}`}>
+                  <Link
+                    href="/admin/problems"
+                    className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 py-2.5 hover:bg-gold-light/30"
+                  >
+                    <Badge variant="destructive">{tr("কারিগরের সমস্যা")}</Badge>
+                    <span className="min-w-0 flex-1 truncate font-medium">{n.note}</span>
+                    <span className="text-[13.5px] text-ink-3">
+                      {n.workerName ?? ""}
+                      {n.orderNo && <> · <span className="code">{n.orderNo}</span></>}
+                    </span>
+                    <span className="ml-auto text-[14px] font-medium text-gold-dark">{tr("সব সমস্যা দেখুন →")}</span>
+                  </Link>
+                </li>
+              ))}
+              {overdueRows.map(({ o, c }) => (
+                <li key={`overdue-${o.id}`}>
+                  <Link
+                    href={`/admin/orders/${o.id}`}
+                    className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 py-2.5 hover:bg-gold-light/30"
+                  >
+                    <Badge variant="destructive">{tr("দেরি হয়েছে")}</Badge>
+                    <span className="code font-medium">{o.orderNo}</span>
+                    <span className="text-[13.5px] text-ink-3">
+                      {c.name} · {tr("ডেলিভারি ছিল")} <span className="num">{digits(locale, dateShort(o.deliveryDate))}</span>
+                    </span>
+                    <span className="ml-auto text-[14px] font-medium text-gold-dark">{tr("অর্ডার খুলুন →")}</span>
+                  </Link>
+                </li>
+              ))}
               {todayAppts.map((a) => (
                 <li key={`appt-${a.id}`}>
                   <Link
