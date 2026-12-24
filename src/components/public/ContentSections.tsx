@@ -196,7 +196,7 @@ export async function ContentSections({
         </ol>
       )}
       {rest.length > 0 && (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className={`grid gap-4 sm:grid-cols-2 ${compact ? "" : "xl:grid-cols-3"}`}>
           {rest.map((section, index) => {
             const data = asRecord(section.data);
             if (data.sectionHeader === true) {
@@ -237,7 +237,7 @@ export async function ContentSections({
                 // not a whole one — equal height with its neighbour.
                 return (
                   <Reveal key={section.id} variant="rise" index={index % 3} className="h-full">
-                    <article className="luxe lift h-full p-4 sm:p-5">
+                    <article className="luxe lift h-full p-4">
                       {section.label && (
                         <div className="smallcaps text-gold-dark">{section.label}</div>
                       )}
