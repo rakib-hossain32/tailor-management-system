@@ -30,6 +30,7 @@ const bn = {
   },
   footer: {
     facebook: "ফেসবুক",
+    whatsapp: "হোয়াটসঅ্যাপ",
     email: "ইমেইল",
     infoAndServices: "তথ্য ও সেবা",
     customerService: "কাস্টমার পরিষেবা",
@@ -68,6 +69,7 @@ const bn = {
     eyebrow: "সার্ভিস",
     title: "সার্ভিস ও মূল্য",
     empty: "এখনো কোনো সার্ভিস প্রকাশ করা হয়নি।",
+    paymentMethods: "পেমেন্টের মাধ্যম",
   },
   about: {
     eyebrow: "আমাদের সম্পর্কে",
@@ -141,6 +143,7 @@ const bn = {
     findingTimes: "সময় খোঁজা হচ্ছে…",
     noFreeTime: "এই তারিখে খালি সময় নেই",
     pickTime: "সময় বেছে নিন",
+    booked: "বুক করা",
     noFreeTimeNote: "এই তারিখে কোনো খালি সময় নেই — অন্য তারিখ বেছে নিন বা ফোন করুন।",
     garmentsTitle: "কী বানাতে চান",
     garmentsHint: "এক বা একাধিক বেছে নিতে পারবেন",
@@ -270,6 +273,7 @@ const en: Dictionary = {
   },
   footer: {
     facebook: "Facebook",
+    whatsapp: "WhatsApp",
     email: "Email",
     infoAndServices: "Information & Services",
     customerService: "Customer Service",
@@ -308,6 +312,7 @@ const en: Dictionary = {
     eyebrow: "Services",
     title: "Services & Prices",
     empty: "No services have been published yet.",
+    paymentMethods: "Payment Methods",
   },
   about: {
     eyebrow: "About Us",
@@ -381,6 +386,7 @@ const en: Dictionary = {
     findingTimes: "Finding available times…",
     noFreeTime: "No free time on this date",
     pickTime: "Choose a time",
+    booked: "Booked",
     noFreeTimeNote: "There is no free time on this date — please choose another date or call us.",
     garmentsTitle: "What Would You Like Made?",
     garmentsHint: "You can choose one or more",

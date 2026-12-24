@@ -20,8 +20,8 @@ export async function generateMetadata() {
 /**
  * অ্যাপয়েন্টমেন্ট (v20) — modern two-column booking: a quiet ink rail
  * explaining the flow with the owner's address/hours, the form beside
- * it. Phone-first: rail collapses to a compact step strip above the
- * form. All booking logic lives in BookForm, untouched.
+ * it. Phone-first: the form comes FIRST (date + time dropdown
+ * immediately), the info rail sits compact below it. All booking logic lives in BookForm, untouched.
  */
 export default async function BookPage({
   searchParams,
@@ -47,7 +47,7 @@ export default async function BookPage({
     <section className="mx-auto w-full max-w-[1180px] px-4 py-10 sm:px-6 sm:py-14">
       <SectionHead eyebrow={t.book.eyebrow} title={t.book.title} sub={t.book.sub} />
       <div className="grid items-start gap-5 lg:grid-cols-[340px_1fr] lg:gap-8">
-        <Reveal variant="slide-left" className="lg:sticky lg:top-28">
+        <Reveal variant="slide-left" className="order-2 lg:order-1 lg:sticky lg:top-28">
           <aside className="relative overflow-hidden rounded-3xl bg-ink p-5 text-paper sm:p-6">
             <div className="pointer-events-none absolute -right-14 -top-14 size-44 rounded-full bg-gold/15 blur-3xl" aria-hidden />
             <div className="relative">
@@ -92,7 +92,7 @@ export default async function BookPage({
             </div>
           </aside>
         </Reveal>
-        <Reveal variant="slide-right">
+        <Reveal variant="slide-right" className="order-1 lg:order-2">
           <BookForm garments={garments} initialGarments={initialGarments} />
         </Reveal>
       </div>

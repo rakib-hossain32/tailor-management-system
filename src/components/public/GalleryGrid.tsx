@@ -89,7 +89,7 @@ export function GalleryGrid({ items }: { items: GalleryItem[] }) {
                   {item.title}
                 </span>
                 {item.caption && (
-                  <span className="mt-0.5 line-clamp-2 block whitespace-pre-line text-[13px] leading-snug text-paper/80">
+                  <span className="mt-0.5 block whitespace-pre-line text-[13px] leading-relaxed text-paper/80">
                     {item.caption}
                   </span>
                 )}

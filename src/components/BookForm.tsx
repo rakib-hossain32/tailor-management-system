@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CalendarIcon, Check, FileDown, X } from "lucide-react";
+import { CalendarIcon, Check, ChevronDown, FileDown, X } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -22,6 +22,7 @@ import { useMutationFeedback } from "@/components/feedback/FeedbackProvider";
 interface Slot {
   start: string;
   label: string;
+  available?: boolean;
 }
 
 export interface BookGarment {
@@ -233,25 +234,22 @@ export function BookForm({
                 {t.book.noFreeTimeNote}
               </p>
             ) : (
-              <div className="grid max-h-44 grid-cols-3 gap-2 overflow-y-auto pr-1" role="group" aria-label={t.book.timeSlot}>
-                {slots.map((s) => {
-                  const active = slot === s.start;
-                  return (
-                    <button
-                      key={s.start}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setSlot(s.start)}
-                      className={`num press min-h-11 rounded-full border px-2 text-[14px] font-medium transition ${
-                        active
-                          ? "border-ink bg-ink text-gold shadow-[0_10px_22px_-12px_rgba(15,26,44,0.7)]"
-                          : "border-ink/15 bg-[#fffdf9] text-ink hover:border-gold/70 hover:bg-gold-light/30"
-                      }`}
-                    >
+              <div className="relative">
+                <select
+                  aria-label={t.book.timeSlot}
+                  value={slot}
+                  onChange={(event) => setSlot(event.target.value)}
+                  className="num min-h-12 w-full appearance-none rounded-xl border border-ink/15 bg-[#fffdf9] px-4 pr-11 text-base font-medium text-ink shadow-[0_10px_24px_-18px_rgba(15,26,44,0.5)] transition focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/30"
+                >
+                  <option value="">{t.book.pickTime}</option>
+                  {slots.map((s) => (
+                    <option key={s.start} value={s.start} disabled={s.available === false}>
                       {slotLabel(locale, s.start)}
-                    </button>
-                  );
-                })}
+                      {s.available === false ? ` — ${t.book.booked}` : ""}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-4 top-1/2 size-4.5 -translate-y-1/2 text-gold-dark" aria-hidden />
               </div>
             )}
           </div>
@@ -407,7 +405,7 @@ export function BookForm({
         />
       </div>
 
-      <div className="sticky bottom-14 z-10 -mx-4 flex flex-col gap-2 border-t border-ink/10 bg-[#fffdf9]/92 px-4 py-3 backdrop-blur-md sm:static sm:mx-0 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+      <div className="sticky bottom-3 z-10 -mx-4 flex flex-col gap-2 border-t border-ink/10 bg-[#fffdf9]/92 px-4 py-3 backdrop-blur-md sm:static sm:mx-0 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
         <Button type="submit" variant="gold" size="lg" disabled={busy || !slot} className="sheen press min-h-12 w-full rounded-full text-base sm:w-auto sm:px-8">
           {busy ? t.book.confirming : t.book.confirm}
         </Button>

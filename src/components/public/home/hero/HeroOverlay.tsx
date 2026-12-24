@@ -29,7 +29,7 @@ export async function HeroOverlay({
   const tapeMarks = [34, 36, 38, 40, 42, 44, 46];
   return (
     <div className="relative flex flex-1 flex-col">
-      <div className="mx-auto flex w-full max-w-[880px] flex-1 flex-col items-center justify-center px-4 pb-36 pt-36 text-center sm:px-6 sm:pt-40">
+      <div className="mx-auto flex w-full max-w-[880px] flex-1 flex-col items-center justify-center px-4 pb-32 pt-32 text-center sm:px-6 sm:pt-40">
         <div className="hero-rise flex items-center gap-3" style={{ animationDelay: "0.15s" }}>
           <span className="h-px w-10 bg-gold/80" aria-hidden />
           <span className="text-[12.5px] font-semibold uppercase tracking-[0.24em] text-gold">
@@ -39,7 +39,7 @@ export async function HeroOverlay({
         </div>
 
         <h1
-          className="hero-rise mt-6 whitespace-pre-line text-[40px] font-semibold leading-[1.08] tracking-tight text-white [text-shadow:0_2px_30px_rgba(10,18,32,0.8)] sm:text-6xl lg:text-[72px]"
+          className="hero-rise mt-6 whitespace-pre-line text-[40px] font-semibold leading-[1.22] tracking-tight text-white [text-shadow:0_2px_30px_rgba(10,18,32,0.8)] sm:text-6xl lg:text-[72px]"
           style={{ animationDelay: "0.3s" }}
         >
           {heading}
@@ -81,10 +81,10 @@ export async function HeroOverlay({
           >
             {promises.slice(0, 3).map((promise, index) => (
               <div key={index} className="min-w-0">
-                <dd className="num truncate text-xl font-semibold leading-none text-white sm:text-[26px]">
+                <dd className="num text-xl font-semibold leading-none text-white sm:text-[26px]">
                   {digits(locale, asText(promise.value))}
                 </dd>
-                <dt className="mt-2 truncate text-[12px] leading-snug text-white/65 sm:text-[13px]">
+                <dt className="mt-2 text-[12px] leading-snug text-white/65 sm:text-[13px]">
                   {asText(promise.label)}
                 </dt>
               </div>

@@ -451,9 +451,17 @@ html {
 .reveal {
   transition:
     opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+    transform 0.85s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms);
+  will-change: opacity, transform;
+}
+/* Only the curtain variant ever clips, and only while revealing.
+   A permanent clip-path on the wrapper (the old inset(0) end state)
+   sliced card hover shadows off at the wrapper's top/bottom edge. */
+.reveal-curtain {
+  transition:
+    opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
     transform 0.85s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
     clip-path 0.95s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms);
-  will-change: opacity, transform;
 }
 .reveal[data-motion="armed"] { opacity: 0; }
 .reveal-rise[data-motion="armed"] { transform: translateY(44px); }
@@ -464,7 +472,16 @@ html {
 .reveal-curtain[data-motion="armed"] { clip-path: inset(6% 4% 6% 4% round 1.25rem); transform: scale(1.04); }
 .reveal-line[data-motion="armed"] { transform: scaleX(0); }
 .reveal-line { transform-origin: left center; }
-.reveal[data-motion="in"] { opacity: 1; transform: none; clip-path: inset(0 0 0 0 round 0); }
+.reveal[data-motion="in"] { opacity: 1; transform: none; clip-path: none; }
+/* Curtain opens past the box so shadows have room while it settles… */
+.reveal-curtain[data-motion="in"] { clip-path: inset(-64px -64px -64px -64px round 0); }
+/* …then Reveal.tsx flips to "done" and clipping is gone for good. */
+.reveal[data-motion="done"] {
+  opacity: 1;
+  transform: none;
+  clip-path: none;
+  will-change: auto;
+}
 
 /* scroll-linked journey thread (motion/ProgressLine.tsx) */
 .progress-line {
@@ -534,11 +551,13 @@ html {
 }
 @media (hover: hover) {
   .lift:hover {
-    transform: translateY(-5px);
+    position: relative;
+    z-index: 2;
+    transform: translateY(-4px);
     border-color: rgba(201, 150, 26, 0.45);
     box-shadow:
       0 2px 4px rgba(15, 26, 44, 0.05),
-      0 24px 44px -24px rgba(15, 26, 44, 0.35);
+      0 20px 36px -20px rgba(15, 26, 44, 0.32);
   }
   .img-zoom img {
     transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
@@ -629,3 +648,55 @@ html {
   .hero-chalk, .hero-rise { animation: none; stroke-dashoffset: 0; }
   .hero-parallax { transform: none; transition: none; }
 }
+
+/* v22 hero motion made unmistakable: seam glows as it sews itself
+   on load (HeroMotion timeline), needle halo pulses, chalk dust
+   drifts. Reduced-motion turns all of it off below. */
+.hero-seam { filter: drop-shadow(0 0 6px rgba(232, 200, 119, 0.75)); }
+.hero-needle-halo {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: hero-halo 1.6s ease-in-out infinite;
+}
+@keyframes hero-halo {
+  0%, 100% { opacity: 0.35; transform: scale(0.8); }
+  50% { opacity: 0.9; transform: scale(1.25); }
+}
+.hero-dust {
+  opacity: 0.25;
+  animation: hero-dust 7s ease-in-out infinite alternate;
+}
+@keyframes hero-dust {
+  from { transform: translateY(0); opacity: 0.12; }
+  to { transform: translateY(-26px); opacity: 0.45; }
+}
+.hero-fabric { animation: hero-fabric-breathe 9s ease-in-out infinite alternate; }
+@keyframes hero-fabric-breathe {
+  from { filter: brightness(1); }
+  to { filter: brightness(1.12); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-needle-halo, .hero-dust, .hero-fabric { animation: none; }
+  .hero-seam { filter: none; }
+}
+
+/* v22 cards: Bengali glyphs need taller line-height — headings in
+   cards never clip ascenders/descenders, cards auto-size to
+   content (min-height only, grid stretch for equal rows). */
+.luxe h2, .luxe h3 { line-height: 1.45; }
+.luxe p, .luxe li { overflow-wrap: break-word; }
+
+/* v22 shadow room: card grids get breathing padding (compensated
+   by negative margin, so layout does not shift) — the full soft
+   shadow renders below cards at rest and on hover, never sliced. */
+.grid:has(> .reveal .lift),
+.grid:has(> .reveal > .lift) {
+  padding-block: 14px;
+  margin-block: -14px;
+}
+.hero-ring {
+  transform-origin: 450px 380px;
+  animation: hero-ring-turn 70s linear infinite;
+}
+@keyframes hero-ring-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .hero-ring { animation: none; } }

@@ -7,7 +7,7 @@ import { getPublicSiteSnapshot } from "@/server/cms/service";
 import { publicPageMetadata } from "@/lib/public-page";
 import { digits, money } from "@/lib/i18n/format";
 import { SectionHead } from "@/components/public/PublicPage";
-import { ContentSections } from "@/components/public/ContentSections";
+import { ServiceDetails } from "@/components/public/ServiceDetails";
 import { ServiceCards } from "@/components/public/ServiceCard";
 import { SectionHeading } from "@/components/public/SectionHeading";
 import { Reveal } from "@/components/public/motion/Reveal";
@@ -138,7 +138,7 @@ export default async function ServicesPage() {
 
       {details.length > 0 && (
         <div className="mt-16">
-          <ContentSections sections={details} />
+          <ServiceDetails sections={details} />
         </div>
       )}
     </section>

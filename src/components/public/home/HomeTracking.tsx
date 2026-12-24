@@ -19,8 +19,10 @@ export async function HomeTracking({ section }: { section?: PublicSection }) {
   const benefits = asList(section.data.benefits).filter(
     (item): item is string => typeof item === "string",
   );
+  // overflow-x-clip only: vertical overflow stays visible so the
+  // form card's shadow is never sliced at the section edge.
   return (
-    <section id="track" className="scroll-mt-24 overflow-hidden bg-paper-2/50">
+    <section id="track" className="scroll-mt-24 overflow-x-clip bg-paper-2/50">
       <div className="mx-auto grid max-w-[1280px] items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[.92fr_1.08fr] lg:gap-16">
         <Reveal variant="slide-left">
           <SectionHeading

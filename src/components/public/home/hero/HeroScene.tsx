@@ -32,6 +32,15 @@ export function HeroScene() {
 
       <rect width="900" height="700" fill="url(#hero-glow)" />
 
+      {/* slowly turning chalk ring behind the garment */}
+      <circle
+        className="hero-ring"
+        cx="450" cy="380" r="300"
+        fill="none" stroke="#e8c877" strokeOpacity="0.22" strokeWidth="1.6"
+        strokeDasharray="4 14" strokeLinecap="round"
+      />
+      <circle cx="450" cy="380" r="252" fill="none" stroke="#f8f5ef" strokeOpacity="0.10" strokeWidth="1" strokeDasharray="2 9" />
+
       {/* chalk construction lines — the pattern-maker's grid */}
       <g stroke="#f8f5ef" strokeOpacity="0.14" strokeWidth="1" strokeDasharray="3 7">
         <line x1="450" y1="40" x2="450" y2="660" />
@@ -48,8 +57,8 @@ export function HeroScene() {
       <g
         fill="rgba(248,245,239,0.045)"
         stroke="#f8f5ef"
-        strokeOpacity="0.78"
-        strokeWidth="2.2"
+        strokeOpacity="0.92"
+        strokeWidth="2.6"
         strokeLinecap="round"
         strokeLinejoin="round"
       >
@@ -88,27 +97,44 @@ export function HeroScene() {
         d="M318 478 C408 412 492 538 582 462"
         fill="none"
         stroke="url(#hero-thread)"
-        strokeWidth="3"
+        strokeWidth="4.2"
         strokeLinecap="round"
         className="hero-seam"
       />
       {/* needle riding the seam (HeroMotion places it; rests at the
           seam's end with no JS / reduced motion) */}
       <g data-needle transform="translate(582 462) rotate(-38)">
+        <circle className="hero-needle-halo" cx="0" cy="0" r="16" fill="rgba(232,200,119,0.35)" />
         <path
-          d="M-34 0 L14 0"
+          d="M-44 0 L18 0"
           stroke="#e9edf4"
-          strokeWidth="3.4"
+          strokeWidth="4.2"
           strokeLinecap="round"
         />
-        <ellipse cx="-27" cy="0" rx="6" ry="2.6" fill="none" stroke="#e9edf4" strokeWidth="2" />
+        <ellipse cx="-35" cy="0" rx="7.5" ry="3.2" fill="none" stroke="#e9edf4" strokeWidth="2" />
         <path
-          d="M-33 0 C-48 -14 -62 -4 -74 -18"
+          d="M-42 0 C-60 -18 -76 -5 -92 -24"
           fill="none"
           stroke="url(#hero-thread)"
-          strokeWidth="2.4"
+          strokeWidth="3"
           strokeLinecap="round"
         />
+      </g>
+      {/* chalk dust drifting over the fabric — ambient life */}
+      <g fill="#f8f5ef">
+        {[
+          [210, 180, 0], [660, 150, 1.2], [300, 540, 2.1], [620, 560, 0.6],
+          [450, 90, 1.7], [180, 420, 2.8], [720, 400, 0.3], [520, 640, 1.9],
+        ].map(([cx, cy, delay]) => (
+          <circle
+            key={`${cx}-${cy}`}
+            className="hero-dust"
+            cx={cx}
+            cy={cy}
+            r="2.4"
+            style={{ animationDelay: `${delay}s` }}
+          />
+        ))}
       </g>
     </svg>
   );

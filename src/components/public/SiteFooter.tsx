@@ -31,26 +31,34 @@ export function SiteFooter() {
   const socials: [string, string][] = [
     ...(shop.facebookUrl ? [[t.footer.facebook, shop.facebookUrl] as [string, string]] : []),
     ...(shop.whatsapp
-      ? [["WhatsApp", `https://wa.me/${shop.whatsapp.replace(/\D/g, "")}`] as [string, string]]
+      ? [[t.footer.whatsapp, `https://wa.me/${shop.whatsapp.replace(/\D/g, "")}`] as [string, string]]
       : []),
     ...(shop.email ? [[t.footer.email, `mailto:${shop.email}`] as [string, string]] : []),
   ];
 
   return (
-    <footer className="no-print relative overflow-hidden bg-ink text-paper">
+    <footer className="no-print hero-fabric relative overflow-hidden text-paper">
+      <div className="pointer-events-none absolute inset-x-0 top-0" aria-hidden>
+        <div className="border-t-2 border-dashed border-gold/50" />
+        <span className="absolute -top-[5px] left-1/2 size-2.5 -translate-x-1/2 rotate-45 rounded-[2px] bg-gold shadow-[0_0_14px_rgba(232,200,119,0.9)]" />
+      </div>
+      {/* giant chalk-outline shop name along the bottom edge */}
       <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold/70 to-transparent"
+        className="pointer-events-none absolute -bottom-6 left-1/2 -translate-x-1/2 select-none whitespace-nowrap text-[19vw] font-bold leading-none tracking-tight text-transparent lg:text-[190px]"
+        style={{ WebkitTextStroke: "1px rgba(248,245,239,0.10)" }}
         aria-hidden
-      />
+      >
+        {name}
+      </div>
       <div
         className="pointer-events-none absolute -top-40 right-0 size-96 rounded-full bg-gold/10 blur-3xl"
         aria-hidden
       />
-      <div className="relative mx-auto max-w-[1280px] px-4 py-12 sm:px-6 sm:py-16">
+      <div className="relative mx-auto max-w-[1280px] px-4 pb-24 pt-14 sm:px-6 sm:pb-28 sm:pt-16">
         <div className="grid gap-10 lg:grid-cols-[1.35fr_1.6fr_1.15fr] lg:gap-14">
           <div>
             <div className="flex items-center gap-3">
-              <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-gold/15 text-gold ring-1 ring-gold/30">
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white/5 text-gold shadow-[0_16px_36px_-18px_rgba(0,0,0,0.7)] ring-1 ring-gold/40 backdrop-blur">
                 <ShopLogo size={30} />
               </span>
               <div className="min-w-0">
@@ -85,7 +93,7 @@ export function SiteFooter() {
                     href={href}
                     target={href.startsWith("http") ? "_blank" : undefined}
                     rel={href.startsWith("http") ? "noreferrer" : undefined}
-                    className="press rounded-full border border-white/15 px-4 py-2 text-sm text-paper/85 transition hover:border-gold/60 hover:text-white"
+                    className="press rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm text-paper/85 backdrop-blur transition hover:-translate-y-0.5 hover:border-gold/60 hover:text-white"
                   >
                     {label}
                   </a>
@@ -111,8 +119,9 @@ export function SiteFooter() {
                     <li key={href}>
                       <Link
                         href={href}
-                        className="text-[14.5px] leading-snug text-paper/80 transition hover:text-white"
+                        className="group inline-flex items-center gap-2 text-[14.5px] leading-relaxed text-paper/80 transition hover:translate-x-1 hover:text-white"
                       >
+                        <span className="h-px w-0 bg-gold transition-all duration-300 group-hover:w-4" aria-hidden />
                         {label}
                       </Link>
                     </li>
@@ -122,7 +131,7 @@ export function SiteFooter() {
             ))}
           </div>
 
-          <div>
+          <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-5 shadow-[0_24px_50px_-30px_rgba(0,0,0,0.8)] backdrop-blur sm:p-6">
             <h2 className="smallcaps mb-4 flex items-center gap-2.5 text-gold">
               <span className="h-px w-6 bg-gold/70" aria-hidden />
               {t.footer.contactAndHours}
@@ -180,7 +189,7 @@ export function SiteFooter() {
           </div>
         </div>
       </div>
-      <div className="relative border-t border-white/10 px-4 py-5 text-center text-xs text-paper/60">
+      <div className="relative border-t border-dashed border-white/15 px-4 py-5 text-center text-xs text-paper/60">
         © <span className="num">{digits(locale, new Date().getFullYear())}</span>{" "}
         {name}
         <Link href="/staff-login" className="ml-5 text-gold transition hover:text-gold-light">

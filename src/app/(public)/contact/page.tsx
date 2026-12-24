@@ -133,7 +133,7 @@ export default async function ContactPage() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="smallcaps block text-gold-dark">{channel.label}</span>
-                      <span className={`block truncate text-[16.5px] font-medium leading-snug ${channel.numeric ? "num" : ""}`}>
+                      <span className={`block break-words text-[16.5px] font-medium leading-snug ${channel.numeric ? "num" : ""}`}>
                         {channel.value}
                       </span>
                     </span>

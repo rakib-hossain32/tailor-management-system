@@ -43,20 +43,33 @@ export function Reveal({
     if (!el) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     el.dataset.motion = "armed";
+    let doneTimer: ReturnType<typeof setTimeout> | undefined;
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
             el.dataset.motion = "in";
             observer.disconnect();
+            // After the reveal settles, drop clip-path/will-change for
+            // good — a lingering clip on this wrapper sliced card
+            // hover shadows off at its top/bottom edge (owner report).
+            doneTimer = setTimeout(
+              () => {
+                el.dataset.motion = "done";
+              },
+              Math.min(index, 8) * 90 + 1050,
+            );
           }
         }
       },
       { threshold: 0.12, rootMargin: "0px 0px -6% 0px" },
     );
     observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
+    return () => {
+      observer.disconnect();
+      if (doneTimer) clearTimeout(doneTimer);
+    };
+  }, [index]);
 
   const style = {
     "--reveal-delay": `${Math.min(index, 8) * 90}ms`,

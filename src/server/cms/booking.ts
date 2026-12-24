@@ -39,11 +39,11 @@ export async function getBusinessSlots(date: string) {
     .where(and(lt(appointmentRecords.startsAt, range.end), gt(appointmentRecords.endsAt, range.start),
       ne(appointmentRecords.status, "cancelled"), ne(appointmentRecords.status, "no_show")));
   const now = Date.now();
-  const slots: { start: string; label: string }[] = [];
+  const slots: { start: string; label: string; available: boolean }[] = [];
   for (let minute = policy.opensAtMinute; minute + policy.slotMinutes <= policy.closesAtMinute; minute += policy.slotMinutes) {
     const slot = String(Math.floor(minute / 60)).padStart(2, "0") + ":" + String(minute % 60).padStart(2, "0");
     const start = new Date(date + "T" + slot + ":00+06:00"), end = new Date(start.getTime() + policy.slotMinutes * 60_000);
-    if (start.getTime() > now && !booked.some((booking) => start < booking.end && end > booking.start)) slots.push({ start: slot, label: bengaliSlotLabel(slot) });
+    if (start.getTime() > now) slots.push({ start: slot, label: bengaliSlotLabel(slot), available: !booked.some((booking) => start < booking.end && end > booking.start) });
   }
   return { date, slots };
 }

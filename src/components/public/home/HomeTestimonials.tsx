@@ -43,11 +43,11 @@ export function HomeTestimonials({
                     {(section.personName || section.heading).trim().charAt(0)}
                   </span>
                   <span className="min-w-0">
-                    <span className="block truncate font-medium">
+                    <span className="block break-words font-medium">
                       {section.personName || section.heading}
                     </span>
                     {section.subtitle && (
-                      <span className="block truncate text-sm text-ink-3">
+                      <span className="block break-words text-sm text-ink-3">
                         {section.subtitle}
                       </span>
                     )}

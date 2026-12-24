@@ -39,15 +39,22 @@ export function HeroMotion() {
       );
     };
 
+    // The seam sews itself on load — no scroll needed to see the
+    // motion (v21 waited for scroll, so it looked static). Load
+    // animation carries it most of the way; scrolling finishes it.
+    const started = performance.now();
+    const LOAD_MS = 3400;
     const update = () => {
       raf = 0;
       const rect = section.getBoundingClientRect();
-      // Stitching starts as the hero settles and completes as it
-      // scrolls away — the seam sews itself while you read.
-      const raw = 0.25 + (-rect.top / Math.max(1, rect.height)) * 0.9;
-      progress = Math.min(1, Math.max(0.08, raw));
+      const t = Math.min(1, (performance.now() - started) / LOAD_MS);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const load = 0.04 + eased * 0.82;
+      const scroll = 0.86 + (-rect.top / Math.max(1, rect.height)) * 0.5;
+      progress = Math.min(1, Math.max(load, Math.min(scroll, 1)));
       section.style.setProperty("--stitch", progress.toFixed(3));
       placeNeedle(progress);
+      if (t < 1) queue();
     };
     const queue = () => {
       if (!raf) raf = requestAnimationFrame(update);
